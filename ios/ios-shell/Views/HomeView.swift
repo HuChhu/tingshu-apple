@@ -1,0 +1,301 @@
+import SwiftUI
+
+/// 发现：摸鱼式推荐（2026-11-29 重做）。
+///
+/// 结构：最近收听大卡 → 总榜 / 新书精选 / 猜你喜欢 / 口味分区。
+/// 每块是白色圆角容器内 3 列 × 2 行、最多 6 张卡；首页不再直接铺旧 FeedModel 的 blocks，
+/// 旧 FeedModel / DiscoverFallback 仍在 DiscoverFeed.swift 里，给非喜马拉雅主页源做兜底数据。
+struct HomeView: View {
+    @State private var recent: [LocalStore.Recent] = []
+    @StateObject private var model = HomeSectionsModel()
+    /// 点「继续收听」卡 → 推专辑详情。
+    /// 用 isPresented 而不是 item: BookCard —— BookCard 不是 Hashable，
+    /// navigationDestination(item:) 要求 Identifiable & Hashable，编译不过。
+    @State private var showAlbum = false
+    @State private var pushAlbum: SharedBridge.BookCard?
+    @State private var pushSourceId: String = ""
+    /// 推荐偏好设置页
+    @State private var showPrefs = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: Layout.sectionSpacing) {
+                    // 继续收听（没有播放记录时整块不出现）
+                    if let r = recent.first {
+                        continueCard(r)
+                    }
+
+                    if model.refreshFailed {
+                        refreshBanner
+                    }
+
+                    if model.sections.isEmpty {
+                        if model.loading {
+                            skeleton
+                        } else if let err = model.errorText {
+                            unit(title: "没能加载推荐", detail: err, showRetry: true)
+                        } else {
+                            unit(title: "暂时没有推荐", detail: "下拉刷新，或点右上角「换一批」", showRetry: true)
+                        }
+                    } else {
+                        ForEach(displaySections) { section in
+                            sectionView(section)
+                        }
+                    }
+
+                    // 底部留白：迷你条是 overlay 不占系统 safe area，补 56+6+16+12=90，避免最后一行/页脚被盖
+                    Color.clear.frame(height: Layout.miniBarHeight + Layout.miniBarGap + Layout.dockBaseline + 12)
+                }
+                .padding(.top, 8)
+            }
+            .navigationTitle("发现")
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        showPrefs = true
+                    } label: {
+                        Image(systemName: "slider.horizontal.3")
+                    }
+                    .accessibilityLabel("推荐偏好")
+                    Button {
+                        Task { await model.reload() }
+                    } label: {
+                        Image(systemName: "arrow.2.squarepath")
+                    }
+                    .disabled(model.loading)
+                    .accessibilityLabel("换一批")
+                }
+            }
+            .navigationDestination(isPresented: $showAlbum) {
+                if let card = pushAlbum {
+                    AlbumView(card: card, sourceId: pushSourceId)
+                }
+            }
+            .refreshable { await model.reload() }
+            .sheet(isPresented: $showPrefs) {
+                RecommendPrefsView()
+            }
+            .task {
+                // 铺首页分区；顺手把「继续收听」那本书的详情预热进缓存
+                Task.detached(priority: .utility) {
+                    await DetailCache.prefetchRecent()
+                }
+                await model.start()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: SourceSettings.changed)) { _ in
+                // 只有主页源真的换了才重算；勾选搜索源不刷首页
+                Task { await model.reloadIfHomeChanged() }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: RecommendPrefs.changed)) { _ in
+                Task { await model.reload() }
+            }
+            .onAppear {
+                CrashLog.write("UI", "home appear")
+                recent = LocalStore.loadRecent()
+            }
+            .onDisappear { CrashLog.write("UI", "home disappear") }
+        }
+    }
+
+    // MARK: - 分区
+
+    private func sectionView(_ section: HomeSection) -> some View {
+        VStack(alignment: .leading, spacing: Layout.titleGap) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(section.title)
+                    .font(.title2.bold())
+                Spacer()
+                if section.id == "home-ranks" {
+                    NavigationLink {
+                        RankBoardView(focusTitle: "")
+                    } label: {
+                        Text("看更多")
+                            .font(.caption)
+                            .foregroundStyle(Theme.accent)
+                    }
+                }
+            }
+            .padding(.horizontal, Layout.hPadding)
+
+            LazyVGrid(columns: gridColumns, spacing: 16) {
+                ForEach(section.books, id: \.bookUrl) { card in
+                    NavigationLink {
+                        AlbumView(card: card, sourceId: albumSource(card, section: section))
+                    } label: {
+                        SectionPosterCard(card: card)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: 328)
+            .background(RoundedRectangle(cornerRadius: 16).fill(.background))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.secondary.opacity(0.16), lineWidth: 1))
+            .padding(.horizontal, Layout.hPadding)
+        }
+    }
+
+    private var gridColumns: [GridItem] {
+        [GridItem(.flexible(), spacing: 16),
+         GridItem(.flexible(), spacing: 16),
+         GridItem(.flexible(), spacing: 16)]
+    }
+
+    /// 首页跨块去重：按总榜→新书→猜你喜欢→口味的展示顺序，后面的块跳过前面已出现的书。
+    private var displaySections: [HomeSection] {
+        var seen: Set<String> = []
+        var out: [HomeSection] = []
+        for section in model.sections {
+            let books = section.books.filter { seen.insert(HomeBookKey.of($0)).inserted }
+            if !books.isEmpty {
+                out.append(HomeSection(id: section.id, title: section.title,
+                                       books: books, sourceId: section.sourceId))
+            }
+        }
+        return out
+    }
+
+    /// 卡片进详情：卡片自带源优先，卡片没源用所在分区的源
+    private func albumSource(_ card: SharedBridge.BookCard, section: HomeSection) -> String {
+        card.sourceId.isEmpty ? section.sourceId : card.sourceId
+    }
+
+    // MARK: - 继续收听
+
+    private func continueCard(_ r: LocalStore.Recent) -> some View {
+        VStack(alignment: .leading, spacing: Layout.titleGap) {
+            Text("继续收听").font(.headline).padding(.horizontal, Layout.hPadding)
+            HStack(spacing: 12) {
+                CoverImage(r.coverUrl)
+                    .frame(width: Layout.thumbContinue, height: Layout.thumbContinue)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(r.bookTitle).font(.subheadline).lineLimit(1)
+                    Text(r.episodeTitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    if let p = LocalStore.progress(for: r.bookUrl), p.durationMs > 0 {
+                        ProgressView(value: p.fraction)
+                            .tint(Theme.accent)
+                            .background(Capsule().fill(Color.secondary.opacity(0.18)).frame(height: 3))
+                            .padding(.top, 2)
+                        Text("已听 \(Int(p.fraction * 100))%")
+                            .font(.caption2).foregroundStyle(.tertiary)
+                    }
+                }
+                Spacer()
+                Button {
+                    playRecent(r, openFullScreen: false)
+                } label: {
+                    Image(systemName: "play.circle.fill")
+                        .font(.system(size: 30))
+                        .foregroundStyle(Theme.accent)
+                        .frame(width: Layout.hitTarget, height: Layout.hitTarget)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("继续播放 \(r.episodeTitle)")
+            }
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: Layout.radiusCard).fill(Layout.cardFill))
+            .contentShape(Rectangle())
+            .onTapGesture { showAlbumForRecent(r) }
+        }
+        .padding(.horizontal, Layout.hPadding)
+    }
+
+    private func playRecent(_ r: LocalStore.Recent, openFullScreen: Bool) {
+        Player.shared.playEpisode(LocalStore.recentEpisode(r),
+                                  book: LocalStore.recentBook(r),
+                                  sourceId: r.sourceId)
+        if openFullScreen { Player.shared.showFullScreen = true }
+    }
+
+    private func showAlbumForRecent(_ r: LocalStore.Recent) {
+        let card = LocalStore.recentBook(r)
+        if card.albumId > 0 || !r.bookUrl.isEmpty {
+            pushAlbum = card
+            pushSourceId = r.sourceId
+            showAlbum = true
+        } else {
+            playRecent(r, openFullScreen: true)
+        }
+    }
+
+    // MARK: - 状态
+
+    private var refreshBanner: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle")
+            Text("刷新失败，先保留这一批")
+            Spacer()
+            Button("重试") {
+                Task { await model.reload() }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, Layout.hPadding)
+    }
+
+    /// 首屏骨架：4 个分区占位；已有部分区块时由 pendingSections 补在后面
+    private var skeleton: some View {
+        VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
+            ForEach(0..<4, id: \.self) { _ in
+                sectionSkeleton
+            }
+        }
+        .accessibilityLabel("正在加载推荐")
+    }
+
+    private var sectionSkeleton: some View {
+        VStack(alignment: .leading, spacing: Layout.titleGap) {
+            RoundedRectangle(cornerRadius: 4)
+                .fill(Layout.skeletonFill)
+                .frame(width: 100, height: 22)
+                .padding(.horizontal, Layout.hPadding)
+            LazyVGrid(columns: gridColumns, spacing: 16) {
+                ForEach(0..<6, id: \.self) { _ in
+                    VStack(alignment: .leading, spacing: 6) {
+                        RoundedRectangle(cornerRadius: Layout.radiusImage)
+                            .fill(Layout.skeletonFill)
+                            .aspectRatio(0.72, contentMode: .fit)
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Layout.skeletonFill)
+                            .frame(height: 12)
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Layout.skeletonFill)
+                            .frame(width: 48, height: 10)
+                    }
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: 328)
+            .background(RoundedRectangle(cornerRadius: 16).fill(.background))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.secondary.opacity(0.16), lineWidth: 1))
+            .padding(.horizontal, Layout.hPadding)
+        }
+    }
+
+    private func unit(title: String, detail: String, showRetry: Bool = false) -> some View {
+        VStack(spacing: 10) {
+            Image(systemName: "books.vertical").font(.system(size: 32)).foregroundStyle(.secondary)
+            Text(title).font(.subheadline)
+            Text(detail).font(.caption).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, Layout.hPadding)
+            if showRetry {
+                Button {
+                    Task { await model.reload() }
+                } label: {
+                    Label("重新加载", systemImage: "arrow.clockwise")
+                        .font(.footnote)
+                }
+                .buttonStyle(.bordered)
+                .disabled(model.loading)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 40)
+    }
+}

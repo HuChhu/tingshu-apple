@@ -1,0 +1,186 @@
+package com.local.audiobook.core.engine
+
+/**
+ * 免登录端点（Open Routes）
+ *
+ * 【来源】反编译 sources_by_agg.jar 的 XimalayaLogin 类时发现：
+ * 源作者根本没走 webtk，而是用了另外三个域名的端点。
+ *
+ * 【实测结果 2026-11-23】
+ *   搜索   search.ximalaya.com/front/v1            → 200, 40KB, 完整 docs
+ *   详情   www.ximalaya.com/revision/album/v1/simple → 200, ret:200, 7.2KB
+ *   曲目   www.ximalaya.com/revision/album/getTracksList → 200, 64 首
+ *   曲目   mobwsa.ximalaya.com/mobile/playlist/album/page → 200, **含 playUrl64 直链**
+ *   音频   aod.cos.tx.xmcdn.com/.../xxx.mp3       → 200（只要带 UA）
+ *
+ * 【关键结论】
+ *   ① 不需要登录
+ *   ② 不需要 webtk
+ *   ③ 不需要过极验
+ *   ④ 音频 CDN 只校验 User-Agent，不校验 Referer / 签名
+ *
+ * 这推翻了之前「必须登录才能用」的判断。
+ */
+object OpenRoutes {
+
+    /** 搜索：返回 response.docs[] */
+    const val SEARCH = "https://search.ximalaya.com/front/v1"
+
+    /**
+     * 搜索联想：返回 albumResultList[]（**单条**），结构与 front/v1 完全不同。
+     *
+     * 【2026-11-25 实测发现，很关键】front/v1 和 suggest 是**两个不同的池子**：
+     *   · front/v1（网页搜索池）：免费优先。搜「在暴雪时分」返回 19 条，numFound=19 就封顶，
+     *     VIP 专辑一条都没有。
+     *   · suggest（官方运营联想池）：每个词只给 1 条，但给的是**官方主推那张** ——
+     *     正是官方 App 搜索页第一名的那个。
+     * 对照实测（同一时刻）：
+     *   在暴雪时分 → 77615573（1510 万播放，边江工作室，VIP）
+     *   三体       → 40121646（王明军单播）
+     *   盗墓笔记   → 3544633（周建龙经典版）
+     *   鬼吹灯     → 59325711（潘粤明影视原著）
+     *   雪中悍刀行 → 2684034（大斌精品有声）
+     *   诡秘之主   → 49808826（多人有声剧）
+     * 全都是那条「用户觉得应该有、我们却搜不到」的官方扛把子。
+     * 所以主搜之后必须再打一次 suggest 合并，否则用户永远看不到官方主推。
+     */
+    const val SUGGEST = "https://search.ximalaya.com/suggest"
+
+    /** 专辑详情：返回 data.albumPageMainInfo */
+    const val ALBUM_SIMPLE = "https://www.ximalaya.com/revision/album/v1/simple"
+
+    /** 曲目列表（PC）：返回 data.tracks[] */
+    const val TRACKS_PC = "https://www.ximalaya.com/revision/album/getTracksList"
+
+    /** 曲目列表（移动）：返回 list[] 且**含 playUrl64/playUrl32 直链** */
+    const val TRACKS_MOBILE = "https://mobwsa.ximalaya.com/mobile/playlist/album/page"
+
+    /** 曲目列表（移动备用）：返回 data.list[] */
+    const val TRACKS_MOBILE2 = "https://mobile.ximalaya.com/mobile/v1/album/track"
+
+    /** 分类列表 */
+    const val CATEGORY = "https://www.ximalaya.com/revision/category/queryCategoryPageAlbums"
+
+    /** 桌面 UA：搜索/详情端点需要它才不触发风控 */
+    const val DESKTOP_UA =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36"
+
+    /**
+     * 音频 CDN 必需的 UA（实测规律 2026-11-23）：
+     *   "Mozilla/5.0"（太短）        → 403
+     *   ""（curl 默认）              → 403
+     *   完整 Chrome UA               → 200 ✓
+     *   "ting_6.6.90(Galaxy,Android15)" → 200 ✓
+     *
+     * 规律：CDN 校验 UA 的「像不像真实客户端」，短 UA 会被拦。
+     * 2026-11-25 复测修正：xmcdn 不校验 Referer（带不带都 206），真正的边界是缺 UA。
+     */
+    const val AUDIO_UA =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
+    // ---------- URL 构造 ----------
+
+    fun search(keyword: String, page: Int, rows: Int = 20): String =
+        SEARCH +
+            "?core=album&kw=" + SearchRoutes.enc(keyword) +
+            "&page=" + page +
+            "&rows=" + rows +
+            "&spellchecker=true&condition=relation&device=android&version=9.0.75"
+
+    fun suggest(keyword: String): String = SUGGEST + "?kw=" + SearchRoutes.enc(keyword)
+
+    fun albumSimple(albumId: Long): String =
+        ALBUM_SIMPLE + "?albumId=" + albumId
+
+    fun tracksPc(albumId: Long, page: Int, size: Int = 30): String =
+        TRACKS_PC + "?albumId=" + albumId + "&pageNum=" + page + "&pageSize=" + size
+
+    fun tracksMobile(albumId: Long, page: Int, size: Int = 20): String =
+        // 【P0 v1.4.9】mobwsa 的分页参数是 pageId，不是 pageNum。
+        // 写错的话每页都返回第 1 页：1300 集的专辑只能拿到 20 集，而且这 20 集会被反复 addAll。
+        TRACKS_MOBILE + "?albumId=" + albumId + "&pageId=" + page + "&pageSize=" + size
+
+    /**
+     * 单集播放信息（**客户端通道**，不需要 xm-sign）。
+     *
+     * 【2026-11-25 破局】`www.ximalaya.com/revision/play/v1/audio` 被 dws 风控接管，
+     * 要浏览器指纹算出的 xm-sign，命令行侧复刻不了，全部 404。
+     * 但官方客户端走的是这条 mobile 通道，只要登录 Cookie，不要指纹：
+     *   · 免费集：isAuthorized=true，playUrl64 = /mobile/redirect/free/play/{id}/1，302 到 audiopay CDN
+     *   · 会员集：带会员 Cookie 时 isAuthorized=true，同样给 redirect 链
+     *   · 无权限：isAuthorized=false、playUrl64=null（不是报错，是「你没权限」）
+     * UA 必须是**客户端 UA**，用浏览器 UA 会被限流成 ret:999。
+     */
+    const val TRACK_BASE_INFO = "https://mobile.ximalaya.com/mobile/v1/track/baseInfo"
+
+    /** 客户端 UA —— 用浏览器 UA 打这个接口会 ret:999 */
+    const val CLIENT_UA = "ting_9.2.62(Galaxy,Android15)"
+
+    fun trackBaseInfo(trackId: Long, nowMs: Long): String =
+        TRACK_BASE_INFO + "/" + nowMs + "?device=android&trackId=" + trackId
+
+    fun clientHeaders(): Map<String, String> = mapOf(
+        "User-Agent" to CLIENT_UA,
+        "Accept" to "application/json",
+    )
+
+    fun tracksMobile2(albumId: Long, page: Int, size: Int = 10): String =
+        TRACKS_MOBILE2 + "?albumId=" + albumId + "&pageId=" + page + "&pageSize=" + size + "&device=android"
+
+    fun category(categoryId: Long, page: Int, size: Int = 20): String =
+        CATEGORY + "?categoryId=" + categoryId + "&pageNum=" + page + "&pageSize=" + size + "&sort=1"
+
+    /** 请求头：桌面端点用 */
+    fun desktopHeaders(): Map<String, String> = mapOf(
+        "User-Agent" to DESKTOP_UA,
+        "Referer" to "https://www.ximalaya.com/",
+        "Accept" to "application/json",
+    )
+
+    /**
+     * 请求头：音频 CDN 只发 UA。
+     * 不带 Referer 是「够用、变量最少」，不是因为带了会挂。
+     * 实测（2026-11-25 复测修正）：带不带 Referer 都是 206；缺 UA 才 403。
+     */
+    fun audioHeaders(): Map<String, String> = mapOf(
+        "User-Agent" to AUDIO_UA,
+    )
+
+    /** 判断是否音频 CDN 域名 */
+    fun isAudioCdn(url: String): Boolean {
+        val h = AudioUrlHeaders.hostOf(url) ?: return false
+        return h == "xmcdn.com" || h.endsWith(".xmcdn.com") ||
+            h == "xmcdn.cn" || h.endsWith(".xmcdn.cn")
+    }
+
+    // ---------- 发现 / 分类（2026-11-29 追加：喜马拉雅官方匿名接口，调研见 docs/research/ximalaya-discover-endpoints.md） ----------
+    // 请求头一律 desktopHeaders()；全部匿名可用、不带 Cookie。
+
+    /** 分类树：18 个顶层分类，只有一层（parentId 全 0） */
+    fun discoverCategories(): String =
+        "https://www.ximalaya.com/revision/category/v2/allCategory"
+
+    /**
+     * 分类下的专辑（v2）。pageNum 上限 50（超出被服务端钳到 50）、pageSize 上限 100；
+     * sort：1 热门（综合）/ 2 最新 / 3 播放最多（4、5 与 1 等价）。
+     * 上面旧的 category() 走 queryCategoryPageAlbums，字段名不同，留给老调用方。
+     */
+    fun categoryV2Albums(categoryId: Long, page: Int, pageSize: Int, sort: Int): String =
+        "https://www.ximalaya.com/revision/category/v2/albums?categoryId=" + categoryId +
+            "&pageNum=" + page + "&pageSize=" + pageSize + "&sort=" + sort
+
+    /**
+     * 官方榜（rank v3）。一次返回 6 个榜 × 各前 10 条（精选 / 人气 / 热播 / 飙升 / 畅销书 / 每月上新）。
+     * rankId / rankType 实测被忽略（传 1 或 2 结果相同）；网页版 rank v4 要 xm-sign，匿名不可用。
+     */
+    fun rankElementV3(): String =
+        "https://www.ximalaya.com/revision/rank/v3/element?rankId=48&rankType=2"
+
+    /** 官方首页推荐（explore v2）：5 张卡 × 21–31 张专辑 + 每卡 6 个热搜词；网页不传任何参数 */
+    fun exploreRecommend(): String =
+        "https://www.ximalaya.com/revision/explore/v2/getRecommend"
+
+    /** 热搜词：data.hots[]，默认要 10 个 */
+    fun hotWords(size: Int = 10): String =
+        "https://www.ximalaya.com/revision/search/hotWord?size=" + size
+}

@@ -1,0 +1,2023 @@
+import SwiftUI
+
+/// 沉浸式海报播放页。所有视觉数据均来自 Player 的字符串/标量快照。
+struct PlayerView: View {
+    @ObservedObject private var player = Player.shared
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var dragValue: Double?
+    @State private var activeSheet: PlayerSheet?
+    @State private var sleepByChapter = false
+    @State private var sleepHours = 0
+    @State private var sleepMinutes = 30
+    @State private var sleepChapters = 3
+    @State private var speedDraft = 1.0
+    @State private var volumeDraft = 0.0
+    // 播放设置（跳过片头片尾）
+    @State private var skipIntroDraft = 0
+    @State private var skipOutroDraft = 0
+    @State private var skipUseGlobal = true
+    @State private var isFavorite = false
+    // 音质：档位只列当前集真实可用的，选择按源记在本机
+    @State private var qualityLevels: [AudioQualityOption] = []
+    @State private var qualityLookupDone = false
+    @State private var qualityLookupToken = 0
+    /// 本次打开面板时真实探测返回的档位（用来标「实测可播」）
+    @State private var qualityProbeLabels: Set<String> = []
+    /// 本次是否真的发起过探测（区分「探测没返回」和「根本没探测」）
+    @State private var qualityProbeAttempted = false
+    /// 音效面板的当前选中项（nil = 原声）。UI 立刻刷新用；真实值以 AudioEffects.currentXmlyId 为准
+    @State private var effectsSelection: String?
+
+    private enum PlayerSheet: Identifiable {
+        case chapters, sleep, speed, volume, sources, login, setup, quality, effects
+        var id: Int {
+            switch self {
+            case .chapters: return 0
+            case .sleep: return 1
+            case .speed: return 2
+            case .volume: return 3
+            case .sources: return 4
+            case .login: return 5
+            case .setup: return 6
+            case .quality: return 7
+            case .effects: return 8
+            }
+        }
+    }
+
+    /// 换源状态：正在搜 / 搜到了没 / 为什么没搜到
+    @State private var sourceSwitching = false
+    @State private var sourceSwitchMessage: String?
+
+    var body: some View {
+        // 【v1.4.8 修「播放页整屏发白」】
+        // 原来把背景当主体、内容是它的 overlay：overlay 的布局提议受背景尺寸影响，
+        // 而背景又 ignoresSafeArea 撑到全屏 —— 某些尺寸下内容区被算成 0，整页只剩底色。
+        // 改成同级 ZStack：背景沉底（zIndex 0、不吃触摸），内容在上层按 safeArea 排。
+        ZStack(alignment: .top) {
+            ImmersivePosterBackground(url: coverURL)
+                .ignoresSafeArea(.all, edges: .all)
+                .zIndex(0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+
+            GeometryReader { geo in
+                    // 375pt 宽：contentWidth = 335，transport 5 键合计 44*4+72 = 248 + 32 = 280 有余；
+                    // posterSize = 303，叠上标题/进度/按钮 ≈ 620pt，一屏放得下（iPhone SE 667pt）。
+                    // 560/528 上限是给 iPad 的，避免大屏海报拉满。
+                    let contentWidth = min(max(0, geo.size.width - 40), 560)
+                    let posterSize = min(max(0, min(geo.size.width - 64, geo.size.height * 0.38)), 520)
+
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(spacing: 0) {
+                            dismissButton
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, 8)
+
+                            poster(size: posterSize)
+                                .frame(maxWidth: .infinity)
+                                .padding(.top, 12)
+
+                            titleBlock
+                                .padding(.horizontal, 24)
+                                .frame(width: contentWidth)
+                                .padding(.top, 20)
+
+                            // 【2026-11-28 布局】用户反馈「下面那么空旷、中间又太挤」。
+                            // 原因是整块内容顶部对齐后全挤在上半屏。这里用弹性空白把
+                            // 「进度 + 播放键 + 工具条」这组控制统一下压到底部，视觉重心变稳。
+                            Spacer(minLength: 12)
+
+                            progressBlock
+                                .frame(width: contentWidth)
+                                .padding(.top, 8)
+
+                            transportControls
+                                .frame(width: contentWidth)
+                                .padding(.top, 16)
+
+                            utilityControls
+                                .frame(width: contentWidth)
+                                .padding(.top, 22)
+                                .padding(.bottom, 18)
+
+                            if let error = player.errorText {
+                                errorBlock(error)
+                                    .frame(width: contentWidth)
+                                    .padding(.top, 16)
+                            }
+                        }
+                        .frame(width: contentWidth, alignment: .center)
+                        .padding(.bottom, 28)
+                        .frame(width: geo.size.width)
+                        .frame(minHeight: geo.size.height, alignment: .top)
+                    }
+                    // 只约束宽度：高度锁死成 geo.size.height 会让内容超长时被截断
+                    // （配合 .clipped() 直接看不到底部控件）；这里让 ScrollView 自己撑。
+                    .frame(width: geo.size.width)
+                    .scrollBounceBehavior(.basedOnSize)
+            }
+            .zIndex(1)
+        }
+        .background(Color.black.ignoresSafeArea(.all, edges: .all))
+            // 强制深色：本页所有前景色都是 .white / .white.opacity(...)，
+            // 浅色模式下 presentationDetents 的 sheet 与状态栏对比会反过来，所以锁死深色。
+            .preferredColorScheme(.dark)
+            .toolbar(.hidden, for: .navigationBar)
+            .onAppear {
+                refreshFavorite()
+                CrashLog.write("UI", "player appear track=\(player.nowPlaying)")
+            }
+            .onChange(of: player.currentBookUrl) { _, _ in refreshFavorite() }
+            // 面板关闭（activeSheet 置空）就取消在飞的章节请求：
+            // 之前只在下一轮请求开始时 cancel，关掉面板后旧请求还占着单飞限速队列。
+            .onChange(of: activeSheet) { _, sheet in
+                if sheet == nil {
+                    _ = Player.shared.cancelEpisodeReload()
+                }
+            }
+            // 换集/换书/换源都要重新读一次「这一集真实有哪些档位」
+            // 打开音质面板也要重跑：探测被收窄到"面板打开时"，这里负责触发
+            .task(id: qualityLookupKey + "|" + (activeSheet == .quality ? "q" : "-")) {
+                await reloadQualityLevels()
+            }
+            .sheet(item: $activeSheet) { sheet in
+                sheetPanel(sheet)
+            }
+    }
+
+    private var coverURL: URL? {
+        // 统一走 Layout.coverURL：无协议/协议相对/带空格中文都能归一（ui-detail 应修-5）
+        // 播放页海报在 3x 屏上要 640px，240 会糊；背景虚化仍走 240（review-swift-b Y1）
+        Layout.coverURL(player.currentCoverUrl, side: 640)
+    }
+
+    private var dismissButton: some View {
+        Button {
+            player.showFullScreen = false
+        } label: {
+            Image(systemName: "chevron.down")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background {
+                    Circle().fill(.ultraThinMaterial)
+                        .overlay(
+                            Circle().fill(
+                                LinearGradient(colors: [.white.opacity(0.26), .clear],
+                                               startPoint: .top, endPoint: .bottom)
+                            ).blendMode(.plusLighter)
+                        )
+                        .overlay(Circle().stroke(.white.opacity(0.22), lineWidth: 0.6))
+                }
+        }
+        .accessibilityLabel("收起播放页")
+    }
+
+    private func poster(size: CGFloat) -> some View {
+        PlayerPosterImage(url: coverURL)
+            .aspectRatio(1, contentMode: .fit)
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .shadow(color: .black.opacity(0.48), radius: 30, y: 16)
+            .accessibilityLabel("当前专辑封面")
+    }
+
+    /// 播放页固定深色：所有文字/控件都按白字设计，
+    /// 不跟随系统浅色模式，否则浅色模式下标题是黑字、压在深色虚化图上几乎看不见。
+    private var titleBlock: some View {
+        VStack(spacing: 8) {
+            Text(player.currentBookTitle.isEmpty ? "未选择书籍" : player.currentBookTitle)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            Text(player.currentAuthor.isEmpty ? "演播未知" : player.currentAuthor)
+                .font(.system(size: 13))
+                .foregroundStyle(.white.opacity(0.7))
+                .lineLimit(1)
+            Text(player.nowPlaying.isEmpty ? "未选择曲目" : player.nowPlaying)
+                .font(.system(size: 15))
+                .foregroundStyle(.white.opacity(0.9))
+                .lineLimit(1)
+            // 起播阶段必须让用户看到「卡在哪一步」：取地址 / 连接源站 / 解码。
+            // 没有这行的话，加载中就只是一个转圈，用户无法判断是慢还是坏了。
+            if player.state == .loading {
+                Text(player.stageHint.label)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.72))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(.white.opacity(0.12), in: Capsule())
+                    .accessibilityLabel("播放状态：" + player.stageHint.label)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .multilineTextAlignment(.center)
+    }
+
+    private var progressBlock: some View {
+        VStack(spacing: 8) {
+            Slider(
+                value: Binding(
+                    get: { dragValue ?? player.position },
+                    set: { dragValue = $0 }
+                ),
+                in: 0...1,
+                onEditingChanged: { editing in
+                    if !editing, let value = dragValue {
+                        player.seek(toFraction: value)
+                        dragValue = nil
+                    }
+                }
+            )
+            .tint(.white)
+            .controlSize(.small)
+            .frame(height: 3)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+            .disabled(player.state != .playing && player.state != .paused)
+            .accessibilityLabel("播放进度")
+            .accessibilityValue("\(Int(player.position * 100))%")
+            HStack {
+                Text(player.elapsedText)
+                Spacer()
+                Text(player.durationText)
+            }
+            .font(.system(size: 12).monospacedDigit())
+            .foregroundStyle(.white.opacity(0.66))
+        }
+        .padding(.horizontal, 24)
+    }
+
+    private var transportControls: some View {
+        HStack(spacing: 0) {
+            transportButton(icon: "backward.end.fill", label: "上一章",
+                            enabled: player.canGoPreviousChapter) {
+                player.goToChapter(offset: -1)
+            }
+            transportButton(icon: "gobackward.\(seekSecs)", label: "后退 \(seekSecs) 秒",
+                            enabled: player.canSeek, grayCircle: true) {
+                player.skip(false)
+            }
+            Button {
+                if player.state == .playing {
+                    player.pause()
+                } else {
+                    player.resume()
+                }
+            } label: {
+                Image(systemName: mainIcon)
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 74, height: 74)
+                    // 【2026-11-28】主键也改成液态玻璃（用户要求「所有按键都要有玻璃效果」）。
+                    // 纯白实心在深色海报上太抢眼，玻璃材质 + 白色描边既统一又保持可点性。
+                    .background {
+                        Circle().fill(.ultraThinMaterial)
+                            .overlay(
+                                Circle().fill(
+                                    LinearGradient(colors: [.white.opacity(0.30), .white.opacity(0.04), .clear],
+                                                   startPoint: .top, endPoint: .bottom)
+                                ).blendMode(.plusLighter)
+                            )
+                            .overlay(Circle().stroke(.white.opacity(0.34), lineWidth: 0.8))
+                            .shadow(color: .black.opacity(0.28), radius: 14, y: 5)
+                    }
+                    // 【2026-11-28 修「播放/暂停重影」】
+                    // 两帧状态切换时，如果有隐式动画在作用域里，SF Symbol 会做交叉淡入，
+                    // 中间那几帧两个图标同时可见 —— 就是用户看到的重影。
+                    // 这里明确禁掉过渡与动画，让它瞬间替换。
+                    .contentTransition(.identity)
+                    .animation(nil, value: player.state)
+                    .transaction { $0.animation = nil }
+            }
+            .frame(maxWidth: .infinity, minHeight: 72)
+            .disabled(player.state == .stopped)
+            .accessibilityLabel(player.state == .playing ? "暂停" : "播放")
+            transportButton(icon: "goforward.\(seekSecs)", label: "前进 \(seekSecs) 秒",
+                            enabled: player.canSeek, grayCircle: true) {
+                player.skip(true)
+            }
+            transportButton(icon: "forward.end.fill", label: "下一章",
+                            enabled: player.canGoNextChapter) {
+                player.goToChapter(offset: 1)
+            }
+        }
+        .padding(.horizontal, 16)
+        .foregroundStyle(.white)
+    }
+
+    private func transportButton(icon: String, label: String, enabled: Bool,
+                                 grayCircle: Bool = false,
+                                 action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 21, weight: .medium))
+                .frame(width: 42, height: 42)
+                .background {
+                    {
+                        // 液态玻璃圆钮：材质 + 顶部高光 + 细描边（和底部 dock 同一套语言）
+                        Circle().fill(.ultraThinMaterial)
+                            .overlay(
+                                Circle().fill(
+                                    LinearGradient(colors: [.white.opacity(0.30), .clear],
+                                                   startPoint: .top, endPoint: .bottom)
+                                ).blendMode(.plusLighter)
+                            )
+                            .overlay(Circle().stroke(.white.opacity(0.20), lineWidth: 0.6))
+                    }()
+                }
+        }
+        .frame(width: 46, height: 46)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.32)
+        .accessibilityLabel(label)
+    }
+
+    private var utilityControls: some View {
+        HStack(spacing: 0) {
+            utilityButton(icon: "list.bullet", title: "章节", label: "章节列表") {
+                activeSheet = .chapters
+            }
+            utilityButton(icon: "moon.zzz", title: "定时", label: "定时停止播放") {
+                prefillSleepDraft()
+                activeSheet = .sleep
+            }
+            utilityButton(icon: "speedometer", title: "倍速", label: "播放倍速调整") {
+                speedDraft = player.currentSpeed
+                activeSheet = .speed
+            }
+            // 音质入口：没有当前集时不出；有起播证据时按钮直接写实际档位（128k/标准），
+            // 没有真实档位时才显示「标准」，绝不列一个只能看不能选的假档位。
+            if hasPlayableTrack {
+                utilityButton(icon: "waveform", title: qualityButtonTitle,
+                              label: qualityAccessibilityLabel) {
+                    activeSheet = .quality
+                }
+            }
+            // 音效入口：23 个喜马预设 + 原声，本地 DSP，不联网
+            utilityButton(icon: "slider.horizontal.3", title: "音效", label: "音效") {
+                openEffects()
+            }
+            utilityButton(icon: "gobackward", title: "跳过", label: "跳过片头片尾") {
+                let cur = player.currentSkip
+                skipIntroDraft = cur.intro
+                skipOutroDraft = cur.outro
+                skipUseGlobal = player.isUseGlobalSkip
+                activeSheet = .setup
+            }
+            utilityButton(icon: "speaker.wave.2", title: "音量", label: "音量增强减弱") {
+                volumeDraft = player.currentVolumeGainDb
+                activeSheet = .volume
+            }
+            // 没有当前书时 toggleFavorite() 会直接 return —— 按钮却仍可点，
+            // 表现为「点了没反应」。这里直接把按钮禁用并降透明度。
+            utilityButton(icon: isFavorite ? "heart.fill" : "heart",
+                          title: "收藏",
+                          label: isFavorite ? "取消收藏" : "收藏",
+                          enabled: canFavorite) {
+                toggleFavorite()
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 10)
+        .background {
+            // 工具条整条玻璃化：之前只有图标，浮在虚化背景上看不出层次
+            Capsule(style: .continuous).fill(.ultraThinMaterial)
+                .overlay(
+                    Capsule(style: .continuous).fill(
+                        LinearGradient(colors: [.white.opacity(0.22), .clear],
+                                       startPoint: .top, endPoint: .bottom)
+                    ).blendMode(.plusLighter)
+                )
+                .overlay(
+                    Capsule(style: .continuous).stroke(.white.opacity(0.16), lineWidth: 0.6)
+                )
+        }
+    }
+
+    private func utilityButton(icon: String, title: String, label: String,
+                               enabled: Bool = true,
+                               action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 22))
+                    .frame(height: 24)
+                Text(title)
+                    .font(.system(size: 10))
+                    .lineLimit(1)
+            }
+            // 禁用态必须看得出来：disabled 不会自动改色
+            .foregroundStyle(.white.opacity(enabled ? 0.85 : 0.3))
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .disabled(!enabled)
+        .accessibilityLabel(label)
+    }
+
+    /// 能收藏的前提：有当前书（toggleFavorite 内部也判一次，这里是给 UI 用的镜像）
+    private var canFavorite: Bool {
+        !player.currentBookUrl.isEmpty
+    }
+
+    private func errorBlock(_ message: String) -> some View {
+        VStack(spacing: 10) {
+            Text(message)
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.9))
+                .multilineTextAlignment(.center)
+            if player.canRetry {
+                Button("重试这一集") { player.retry() }
+                    .foregroundStyle(.white)
+                    .frame(minHeight: 44)
+                    .accessibilityLabel("重试这一集")
+            }
+            // 以前换源要：播放页 → 返回 → 书架 → 分类页 → 选源重搜，四步。
+            // 现在原地一步：这个源不行就换一个，不用离开播放页。
+            Button("换个源听") {
+                sourceSwitchMessage = nil
+                activeSheet = .sources
+            }
+            .foregroundStyle(.white.opacity(0.9))
+            .frame(minHeight: 44)
+            .disabled(sourceSwitching)
+            .accessibilityLabel("换个源听")
+
+            // 付费集：给一个能走下去的动作，别让用户对着原因干瞪眼。
+            // 已登录但没会员 → 去开通；未登录 → 去登录。文案统一，动作一致。
+            if player.errorText?.contains("付费内容") == true {
+                Button("去登录 / 开通会员") {
+                    sourceSwitchMessage = nil
+                    activeSheet = .login
+                }
+                .foregroundStyle(.white)
+                .frame(minHeight: 44)
+            }
+        }
+        .padding(.horizontal, 32)
+    }
+
+    private var seekSecs: Int { LocalStore.loadPlayPrefs().seekSeconds }
+
+    private var mainIcon: String {
+        switch player.state {
+        case .playing: return "pause.fill"
+        case .loading: return "hourglass"
+        case .error: return "arrow.clockwise"
+        case .paused, .stopped: return "play.fill"
+        }
+    }
+
+    private func refreshFavorite() {
+        isFavorite = player.currentIsFavorite
+    }
+
+    private func toggleFavorite() {
+        guard !player.currentBookUrl.isEmpty else { return }
+        isFavorite = player.toggleCurrentFavorite()
+    }
+
+    @ViewBuilder
+    private func sheetContent(_ sheet: PlayerSheet) -> some View {
+        switch sheet {
+        case .chapters:
+            // 【build195 修 P1】ChapterSheet 直接观察 Player：以前只传快照数组，
+            // 刷新完成 objectWillChange 只让 PlayerView 重算，已呈现的 sheet 内容不保证重建，
+            // 用户会看到「刷新转完但目录还是 20 章」。
+            ChapterSheet(player: player,
+                         onSelect: { trackId in
+                             player.playChapter(trackId: trackId)
+                             activeSheet = nil
+                         })
+        case .sleep:
+            sleepSheet
+        case .speed:
+            speedSheet
+        case .quality:
+            qualitySheet
+        case .effects:
+            effectsSheet
+        case .volume:
+            volumeSheet
+        case .setup:
+            setupSheet
+        case .sources:
+            sourceSwitcher
+        case .login:
+            WebViewContainer(
+                urls: LoginEndpoints.candidates,
+                onLoggedIn: {
+                    SharedBridge.invalidateSession()
+                    NotificationCenter.default.post(name: .loginStateChanged, object: nil)
+                    activeSheet = nil
+                },
+                onCancel: { activeSheet = nil }
+            )
+            .presentationBackground(Color(uiColor: .systemBackground))
+        }
+    }
+
+    // sheet 面板的修饰层。单独抽成一个返回 some View 的函数：
+    // 直接在 .sheet(item:) 的 @ViewBuilder 闭包里对 sheetContent(sheet) 链修饰会报
+    // 「value of type 'some View' has no member 'onDismiss'」——构建器里对不透明类型做成员查找不成立。
+    // 面板关闭的取消动作改由 body 上的 onChange(of: activeSheet) 承担（onDismiss 在不透明 View 上编译不过）。
+    private func sheetPanel(_ sheet: PlayerSheet) -> some View {
+        sheetContent(sheet)
+            // 章节/音效都是长列表：给大号 detent，半屏放不下 24 项
+            .presentationDetents(sheet == .chapters || sheet == .effects ? [.medium, .large] : [.medium])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(24)
+            // 显式给不透明底：播放页背景是 ignoresSafeArea 的虚化图，
+            // sheet 若取默认半透明材质，会透出后面的海报色，看起来「sheet 变透明」。
+            .presentationBackground(Color(uiColor: .systemBackground))
+    }
+
+    // MARK: - 音质
+
+    /// 有没有「当前这一集」。没有的话工具条不出音质入口（避免对着空状态弹面板）。
+    private var hasPlayableTrack: Bool {
+        (player.currentTrackId ?? 0) > 0 || !player.nowPlaying.isEmpty
+    }
+
+    /// 换集 / 换书 / 换源都要重新读档位，作为 .task(id:) 的身份
+    private var qualityLookupKey: String {
+        [player.currentSourceId, player.currentBookUrl,
+         String(player.currentTrackId ?? 0)].joined(separator: "|")
+    }
+
+    /// 实测码率的短名（96k）。空 = 还没测出来或明确无法测量 —— 不拿 label 冒充。
+    private var measuredBitrateShort: String {
+        guard let ev = player.currentActualBitrate, let kbps = ev.kbps,
+              kbps.isFinite, kbps > 0 else { return "" }
+        return "\(Int(kbps.rounded()))k"
+    }
+
+    /// 实际档位的短名（128k / 标准）。空 = 还没起播或判断不出 —— 不能拿偏好冒充。
+    private var actualQualityShort: String {
+        let label = player.currentActualQualityLabel
+        guard !label.isEmpty, label != "未标注" else { return "" }
+        return label.components(separatedBy: "（").first ?? label
+    }
+
+    /// 底部按钮显示**实际**档位（需求 3）：起播了就写实际（128k / 标准）；
+    /// 还没起播才退回旧语义（有可选档 = 音质，没有 = 标准）。
+    private var qualityButtonTitle: String {
+        // 有实测就显示实测（唯一能证明实际码率的数字）；否则退回地址标记。
+        if !measuredBitrateShort.isEmpty { return measuredBitrateShort }
+        if !actualQualityShort.isEmpty { return actualQualityShort }
+        if qualityLookupDone && qualityLevels.count <= 1 { return "标准" }
+        return "音质"
+    }
+
+    /// 这个源记住的档位
+    private var currentQualityLabel: String {
+        SourceSettings.quality(for: player.currentSourceId)
+    }
+
+    /// 记住的档位可能在这一集不存在（比如换到只有 64k 的集）：按自动算，
+    /// 面板里另起一行说清楚，别让勾落在空气上。
+    private var effectiveQualityLabel: String {
+        let stored = currentQualityLabel
+        if stored != SourceSettings.qualityAuto,
+           !qualityLevels.contains(where: { $0.label == stored }) {
+            return SourceSettings.qualityAuto
+        }
+        return stored
+    }
+
+    private var qualityAccessibilityLabel: String {
+        if let kbps = player.currentActualBitrate?.kbps {
+            return "音质，实测 " + String(Int(kbps.rounded())) + " kbps"
+        }
+        let actual = player.currentActualQualityLabel
+        if !actual.isEmpty { return "音质，地址标记 " + actual }
+        return "音质，当前 " + SourceSettings.displayQuality(effectiveQualityLabel)
+    }
+
+    /// 读当前集真实档位：详情缓存里同一本书的章节表（内存优先，未命中再后台读盘）。
+    /// 不联网、不猜：读不到就是没有，面板按「本次未实测」标注。
+    private func reloadQualityLevels() async {
+        qualityLookupToken += 1
+        let token = qualityLookupToken
+        let key = qualityLookupKey
+        let sourceId = player.currentSourceId
+        let bookUrl = player.currentBookUrl
+        let trackId = player.currentTrackId ?? 0
+        qualityLookupDone = false
+        // 本次探测证据先清空：换集/换书后旧证据不能挂在新一集上
+        qualityProbeAttempted = false
+        qualityProbeLabels = []
+        guard trackId > 0, !bookUrl.isEmpty else {
+            if token == qualityLookupToken, key == qualityLookupKey {
+                qualityLevels = []
+                qualityLookupDone = true
+            }
+            return
+        }
+        var rows: [SharedBridge.EpisodeRow]?
+        if let hit = DetailCache.peek(sourceId: sourceId, bookUrl: bookUrl) {
+            rows = hit.rows
+        } else if let loaded = await DetailCache.loadOffMain(sourceId: sourceId, bookUrl: bookUrl) {
+            rows = loaded.rows
+        }
+        // 等读盘期间可能已经换集/换书了：旧结果直接丢，不能盖掉新一轮
+        guard token == qualityLookupToken, key == qualityLookupKey else { return }
+        let row = rows?.first { $0.trackId == trackId }
+        var raw = row?.qualityOptions ?? ""
+        if raw.isEmpty { raw = row?.bitrateOptions ?? "" }
+        // 详情缓存通常只有 64k/32k；喜马登录态的 128k/320k 要按需探测一次。
+        // 引擎保证失败原样返回 known（未登录/404/无 cookie 都不抛），不会拖垮面板。
+        // [复查H R3] 引擎契约写得很清楚：高码率探测是"打开面板时调一次"，
+        // 不要放进换集路径 —— 那是一集一次请求（喜马每章 4s 级），
+        // 会占掉同源 1req/s 的单飞额度、拖慢取地址甚至触发限流。
+        // 现在只有音质面板真的打开时才探测；body 上的 .task(id:) 把「面板是否打开」也算进 id，
+        // 打开面板会重新触发一次，换集/换书同理。
+        var probeLabels: Set<String> = []
+        var probeAttempted = false
+        if trackId > 0, activeSheet == .quality {
+            // [复核2 R1] 引擎契约是「失败原样返回 known、成功返回 known ∪ probed」，
+            // 所以返回串里**天然包含缓存档位**。直接整串当探测结果，会把 64k/32k 缓存
+            // 也标成「实测可播」——探测失败时甚至全部档位都这么标，正好违背这块的初衷。
+            // 先记下已知集合，事后做差集，只有差集里的才是本次真测出来的。
+            let knownLabels = Set(SourceSettings.qualityOptions(from: raw).map { $0.label })
+            let probed = await SharedBridge.qualities(sourceId: sourceId, trackId: trackId, known: raw)
+            let parsed = SourceSettings.qualityOptions(from: probed)
+            if !parsed.isEmpty {
+                raw = probed
+                probeLabels = Set(parsed.map { $0.label }).subtracting(knownLabels)
+            }
+            // 探测返回空也是一次「探测过」：面板要把缓存档位标成「本次探测未返回」，
+            // 不能假装它们是本次实测出来的（需求 4：每个档位要标来源）。
+            probeAttempted = true
+        }
+        // 探测可能花掉 1.5 秒：回来再确认一次没换集/换书，否则旧结果会盖掉新一轮
+        guard token == qualityLookupToken, key == qualityLookupKey else { return }
+        qualityProbeLabels = probeLabels
+        qualityProbeAttempted = probeAttempted
+        qualityLevels = SourceSettings.qualityOptions(from: raw)
+        qualityLookupDone = true
+        CrashLog.write("UI", "quality levels=\(qualityLevels.count) src=\(sourceId) track=\(trackId)")
+    }
+
+    /// 单档说明（review R9）：0 档用「仅标准」兜底；1 档把真实档位名写出来，
+    /// 不再给它配一个「自动」（两者等价）。
+    private var singleQualityText: String {
+        if let only = qualityLevels.first {
+            return "这个源这一集只有「\(only.label)」这一档，没有可切换的音质。"
+        }
+        return "这个源这一集只给了一档标准音质，没有可切换的档位。"
+    }
+
+    private var qualitySheet: some View {
+        SheetContainer {
+            SheetTitle(icon: "waveform", title: "音质")
+            VStack(alignment: .leading, spacing: 4) {
+                Text(SourceSettings.displayName(player.currentSourceId))
+                    .font(.subheadline.weight(.semibold))
+                Text(player.nowPlaying.isEmpty ? "当前没有播放中的章节" : player.nowPlaying)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            // 需求 2：面板顶部先给「当前实际」——来自起播时的最终 URL（player 真实状态），
+            // 不是用户偏好；两者不一致会当场写出来，避免「面板有 128k 但实际 64k」的错觉。
+            actualQualityBanner
+
+            if !qualityLookupDone {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("正在读取这一集的档位…")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                // 档位列表按喜马阶梯固定成 4 行（task-73）：0 标准 / 1 高清 / 2 超清 / 3 无损。
+                // 源没给的档位明确写「源未提供」且不可点；有 ≥2 个可选档才出「自动」行
+                // （R9：只有一档时自动和那一档等价，不造两个选项）。
+                if !qualityLevels.isEmpty {
+                    // [诊断] 源这次到底返回了哪些档位，原样列出来 —— 用户可在手机/平板上直接对照，
+                    // 判断是「服务端没给」还是「我们没取」。
+                    Text("源返回档位：" + qualityLevels.map { $0.label }.joined(separator: " · "))
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 2)
+                }
+                if qualityLevels.isEmpty {
+                    Text(singleQualityText)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                VStack(spacing: 0) {
+                    if qualityLevels.count >= 2 {
+                        qualityRow(label: SourceSettings.qualityAuto,
+                                   detail: autoQualityDetail,
+                                   selected: effectiveQualityLabel == SourceSettings.qualityAuto) {
+                            selectQuality(SourceSettings.qualityAuto)
+                        }
+                        Divider().opacity(0.3)
+                    }
+                    ForEach(QualityTier.allCases) { tier in
+                        qualityTierRow(tier)
+                        if tier != .lossless { Divider().opacity(0.3) }
+                    }
+                }
+            }
+
+            if qualityLookupDone, currentQualityLabel != effectiveQualityLabel {
+                // 需求 4：记住的档位本集源没给 —— 标成「源未提供」，不装成可选项
+                qualityMissingRow(currentQualityLabel)
+            }
+
+            Text("按源记住，只影响「\(SourceSettings.displayName(player.currentSourceId))」：下一次取地址（换集或重新播放）生效。顶部「实测码率」= 总字节 ÷ 时长（Content-Range / HEAD / 本地文件），拿不到就写无法测量，不按档位猜。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button("关闭") { activeSheet = nil }
+                .buttonStyle(SheetSecondaryButtonStyle())
+        }
+    }
+
+    private func qualityRow(label: String, detail: String, selected: Bool,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label).font(.callout)
+                    if !detail.isEmpty {
+                        Text(detail)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 8)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(selected ? Theme.accent : Color.secondary.opacity(0.45))
+            }
+            .contentShape(Rectangle())
+            .frame(minHeight: 46)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label + (selected ? "，当前选择" : ""))
+        .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : [])
+    }
+
+    // MARK: - 喜马档位阶梯（task-73：0 标准 / 1 高清 / 2 超清 / 3 无损）
+
+    /// 引擎的 qualityOptions 只有「label|url」，没有 level 字段：
+    /// 这里按码率/关键字把真实档位映射到喜马的 0..3 阶梯，用于固定 4 行展示。
+    private enum QualityTier: Int, CaseIterable, Identifiable {
+        case standard = 0
+        case high = 1
+        case ultra = 2
+        case lossless = 3
+
+        var id: Int { rawValue }
+
+        var title: String {
+            switch self {
+            case .standard: return "0 标准"
+            case .high: return "1 高清"
+            case .ultra: return "2 超清"
+            case .lossless: return "3 无损"
+            }
+        }
+
+        /// 源未提供时补一句这一档大概是什么，别让用户对着四个名字猜。
+        var hint: String {
+            switch self {
+            case .standard: return "24k / 32k"
+            case .high: return "64k"
+            case .ultra: return "128k 及以上"
+            case .lossless: return "FLAC 无损"
+            }
+        }
+    }
+
+    /// 按 label 里的数字映射阶梯（"128k" / "M4A_128" 都取 128；"标准/高清" 走关键字）。
+    private func qualityTier(ofLabel label: String) -> QualityTier {
+        let text = label.lowercased()
+        if text.contains("flac") || text.contains("lossless") || text.contains("无损") {
+            return .lossless
+        }
+        // 用声明码率解析（能认出 "2 超清 128kbps"），不要把所有数字糊在一起当码率
+        let kbps = declaredKbps(label) ?? 0
+        if kbps >= 96 { return .ultra }      // 128k / 320k
+        if kbps >= 48 { return .high }       // 64k
+        if kbps > 0 { return .standard }     // 24k / 32k
+        if text.contains("超清") { return .ultra }
+        if text.contains("高清") { return .high }
+        return .standard
+    }
+
+    private func qualityTier(of option: AudioQualityOption) -> QualityTier {
+        qualityTier(ofLabel: option.label)
+    }
+
+    /// 同一阶梯里源给了多条（如 24k + 32k）时取最高那条作为这一档的代表。
+    private func bestQualityOption(in tier: QualityTier) -> AudioQualityOption? {
+        qualityLevels
+            .filter { qualityTier(of: $0) == tier }
+            .max { (declaredKbps($0.label) ?? $0.bitrateKbps ?? 0) < (declaredKbps($1.label) ?? $1.bitrateKbps ?? 0) }
+    }
+
+    /// 固定档位行：有档可选 → 勾选/可点；源未提供 → 灰掉、不可点（task-73 要求 2）。
+    private func qualityTierRow(_ tier: QualityTier) -> some View {
+        let option = bestQualityOption(in: tier)
+        // [审查3 R2] 勾选按真实 label，不按"档"：
+        // 源同时给 128k 与 320k 时两档都归"超清"，只比档会让存的 128k 在 320k 那行打勾，
+        // 用户点一下就被改成 320k（弱网/流量用户直接退步）。
+        let selected = effectiveQualityLabel != SourceSettings.qualityAuto
+            && effectiveQualityLabel == option?.label
+        return Button {
+            if let option { selectQuality(option.label) }
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(tier.title).font(.callout)
+                    Text(option.map { qualityLevelDetail($0) } ?? "源未提供 · \(tier.hint)")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+                if let option, let alt = siblingLabels(option).first {
+                    // [审查3 R2] 同档还有其它档位时明确写出来，避免用户以为这一档只有最高那条。
+                    Text(alt).font(.caption2).foregroundStyle(.tertiary)
+                }
+                if option != nil {
+                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundStyle(selected ? Theme.accent : Color.secondary.opacity(0.45))
+                } else {
+                    Image(systemName: "minus.circle")
+                        .font(.title3)
+                        .foregroundStyle(Color.secondary.opacity(0.35))
+                }
+            }
+            .contentShape(Rectangle())
+            .frame(minHeight: 46)
+            .opacity(option == nil ? 0.55 : 1)
+        }
+        .buttonStyle(.plain)
+        .disabled(option == nil)
+        .accessibilityLabel(tier.title + (option == nil ? "，源未提供" : (selected ? "，当前选择" : "")))
+        .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : [])
+    }
+
+    /// 同档里的其它档位（如超清同时有 128k/320k），只用于在行尾提示，不影响点击。
+    private func siblingLabels(_ option: AudioQualityOption) -> [String] {
+        let tier = qualityTier(of: option)
+        return qualityLevels
+            .filter { qualityTier(of: $0) == tier && $0.label != option.label }
+            .map { $0.label }
+    }
+
+    /// 顶部「实测码率」横幅：字节 ÷ 时长，来自 AVPlayer 实际拿到的总字节与解码时长。
+    /// 档位 label 只作为「地址标记」参考，不拿它冒充实际 —— 这是 task-83 的核心。
+    private var actualQualityBanner: some View {
+        let ev = player.currentActualBitrate
+        let label = player.currentActualQualityLabel
+        let host = player.currentActualQualityHost
+        let measured = ev?.kbps != nil
+        return HStack(alignment: .top, spacing: 8) {
+            Image(systemName: measured ? "checkmark.seal.fill" : (ev == nil ? "waveform" : "questionmark.circle"))
+                .font(.footnote)
+                .foregroundStyle(measured ? Theme.accent : Color.secondary)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(bitrateHeadline(ev))
+                    .font(.footnote.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                if let ev {
+                    Text(bitrateEvidenceText(ev))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(bitrateCompareText(ev))
+                        .font(.caption2)
+                        .foregroundStyle(measured ? Color.primary.opacity(0.85) : Color.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if !label.isEmpty || !host.isEmpty {
+                    Text("地址标记 \(label.isEmpty ? "未标注" : label)（仅标记，不是实测）"
+                         + (host.isEmpty ? "" : " · host \(host)"))
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func bitrateHeadline(_ ev: Player.BitrateEvidence?) -> String {
+        guard let ev else {
+            return player.currentActualQualityLabel.isEmpty
+                ? "当前还没有起播，暂无实测码率"
+                : "正在按字节/时长测量…"
+        }
+        guard let kbps = ev.kbps else { return "无法测量实际码率" }
+        return "实测 \(Int(kbps.rounded())) kbps（字节 ÷ 时长）"
+    }
+
+    private func bitrateEvidenceText(_ ev: Player.BitrateEvidence) -> String {
+        if ev.kbps != nil {
+            var text = "\(bytesText(ev.bytes)) ÷ \(secondsText(ev.seconds)) · 来源 \(evidenceSourceText(ev.source))"
+            if !ev.note.isEmpty { text += " · \(ev.note)" }
+            return text
+        }
+        return ev.note.isEmpty ? "没有总字节或时长，按规则不猜" : ev.note
+    }
+
+    /// 实测值 vs 所选档位：按声明的 kbps 对照（不是按 label 推算实际）。
+    /// 容差 18%：128k 的 MP3 实测通常 120~135，AAC 66k 实测 ~64~68。
+    private func bitrateCompareText(_ ev: Player.BitrateEvidence) -> String {
+        guard let measured = ev.kbps else { return "不按档位 label 推算实际码率" }
+        let requested = currentQualityLabel
+        let candidates = declaredLevels(include: requested)
+        let mInt = Int(measured.rounded())
+        if requested != SourceSettings.qualityAuto, let selKbps = declaredKbps(requested) {
+            if abs(measured - Double(selKbps)) <= kbpsTolerance(selKbps) {
+                return "实测 \(mInt) kbps · 与所选 \(requested) 的声明值吻合"
+            }
+            let nearest = candidates.min {
+                abs(Double($0.kbps) - measured) < abs(Double($1.kbps) - measured)
+            }
+            if let n = nearest, abs(Double(n.kbps) - measured) <= kbpsTolerance(n.kbps) {
+                return "实测 \(mInt) kbps（所选 \(requested)，声明 \(n.kbps)k）——CDN 实际码率与档名不一定一致"
+            }
+            let below = candidates.filter { Double($0.kbps) < measured }.max { $0.kbps < $1.kbps }
+            let above = candidates.filter { Double($0.kbps) > measured }.min { $0.kbps < $1.kbps }
+            if let b = below, let a = above {
+                return "实测 \(mInt) kbps（所选 \(requested)，声明档位 \(b.label)/\(a.label) 之间）"
+            }
+            return "实测 \(mInt) kbps（所选 \(requested)，无对应声明档位）"
+        }
+        if requested == SourceSettings.qualityAuto {
+            let nearest = candidates.min {
+                abs(Double($0.kbps) - measured) < abs(Double($1.kbps) - measured)
+            }
+            if let n = nearest, abs(Double(n.kbps) - measured) <= kbpsTolerance(n.kbps) {
+                return "自动档：实测 \(mInt) kbps ≈ \(n.label)"
+            }
+            return "自动档：实测 \(mInt) kbps 没有对应的声明档位"
+        }
+        return "所选「\(requested)」没有声明码率，无法对照；实测 \(mInt) kbps"
+    }
+
+    /// 从 label 里读「声明码率」，只用于把实测值归到哪一档；
+    /// 支持 128k / 128kbps / "2 超清 128kbps"；Q2/默认 这种没有数字的不猜。
+    private func declaredKbps(_ label: String) -> Int? {
+        let lower = label.lowercased()
+        if let r = lower.range(of: "[0-9]{1,4}\\s*k(bps)?", options: .regularExpression) {
+            let digits = lower[r].filter { $0.isNumber }
+            if let n = Int(digits), n >= 8, n <= 2000 { return n }
+        }
+        let prefix = lower.prefix { $0.isNumber }
+        if !prefix.isEmpty, let n = Int(prefix), n >= 8, n <= 2000 { return n }
+        return nil
+    }
+
+    private func kbpsTolerance(_ declared: Int) -> Double {
+        max(12.0, Double(declared) * 0.18)
+    }
+
+    private func declaredLevels(include requested: String) -> [(label: String, kbps: Int)] {
+        var out: [(label: String, kbps: Int)] = qualityLevels.compactMap { opt in
+            guard let d = declaredKbps(opt.label) else { return nil }
+            return (opt.label, d)
+        }
+        if requested != SourceSettings.qualityAuto, !out.contains(where: { $0.label == requested }),
+           let d = declaredKbps(requested) {
+            out.append((requested, d))
+        }
+        return out
+    }
+
+    private func bytesText(_ bytes: Int64) -> String {
+        guard bytes > 0 else { return "未知大小" }
+        return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+
+    private func secondsText(_ seconds: Double) -> String {
+        guard seconds.isFinite, seconds > 0 else { return "未知时长" }
+        return "\(Int(seconds.rounded())) 秒"
+    }
+
+    private func evidenceSourceText(_ source: String) -> String {
+        var parts: [String] = []
+        if source.contains("content-range") { parts.append("Content-Range") }
+        if source.contains("head") { parts.append("HEAD") }
+        if source.contains("local-file") { parts.append("本地文件") }
+        if source.contains("item-duration") { parts.append("解码时长") }
+        if source.contains("url-duration") { parts.append("URL duration") }
+        return parts.isEmpty ? "未知" : parts.joined(separator: " + ")
+    }
+
+    /// 每个档位标注来源（需求 4）：本次探测真的返回了 = 实测可播；否则照实说没返回。
+    private func qualityLevelDetail(_ option: AudioQualityOption) -> String {
+        var parts: [String] = []
+        if qualityProbeAttempted {
+            parts.append(qualityProbeLabels.contains(option.label) ? "本次探测到" : "本次未探测到 · 缓存档位")
+        } else {
+            parts.append("源档位")
+        }
+        // 声明码率只用来「把实测值归到哪一档」，不是实际码率本身。
+        let declared = declaredKbps(option.label) ?? option.bitrateKbps
+        if let declared {
+            parts.append("声明 \(declared) kbps")
+            if let measured = player.currentActualBitrate?.kbps,
+               abs(measured - Double(declared)) <= kbpsTolerance(declared) {
+                parts.append("当前实测吻合")
+            }
+        } else if !option.detailText.isEmpty {
+            parts.append(option.detailText)
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private var autoQualityDetail: String {
+        // 只有本次探测真的返回了档位才算「实测最高」；缓存档位不能冒充
+        // [复核2 R2] 差集为空 = 本次没测出任何比缓存更高的档位，不能说「实测最高」。
+        if qualityProbeAttempted, !qualityProbeLabels.isEmpty,
+           let best = qualityLevels.max(by: { ($0.bitrateKbps ?? 0) < ($1.bitrateKbps ?? 0) }) {
+            return "本次实测最高：\(best.label)"
+        }
+        return "在源给的档位里挑最高的一档"
+    }
+
+    /// 记住的档位本集源没给：标「源未提供」，且不可选（需求 4）
+    private func qualityMissingRow(_ label: String) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Text("源未提供（本集没有这一档，选了不会生效）")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "xmark.circle")
+                .font(.title3)
+                .foregroundStyle(Color.secondary.opacity(0.45))
+        }
+        .frame(minHeight: 44)
+        .accessibilityLabel(label + "，源未提供")
+    }
+
+    /// 选档：只写偏好，不打断当前播放。
+    /// 本集已经取出地址在播了，换档要等下一次取地址（换集/重试）才生效 —— 这里不偷偷重启。
+    private func selectQuality(_ label: String) {
+        SourceSettings.setQuality(label, for: player.currentSourceId)
+        // 旧档位解析出来的地址立刻作废：下一次取地址按新档位来（不打断正在播的这集）
+        player.clearResolvedURLCache()
+        CrashLog.write("UI", "quality pick=\(label) src=\(player.currentSourceId) track=\(player.currentTrackId ?? 0)")
+        activeSheet = nil
+    }
+
+    // MARK: - 音效（喜马 23 预设 + 原声，本地 DSP）
+
+    /// 打开面板前把真实生效值同步到 UI 状态：原声 = 喜马 id 为 nil。
+    private func openEffects() {
+        effectsSelection = AudioEffects.shared.currentXmlyId
+        activeSheet = .effects
+    }
+
+    /// 点选立即生效并持久化（AudioEffects 落 UserDefaults；这里不碰网络、不重起播放）。
+    private func applyEffect(_ id: String?) {
+        effectsSelection = id
+        if let id {
+            AudioEffects.shared.applyXmly(id: id)
+        } else {
+            // 原声要把内置预设也关掉：applyXmly(nil) 只管喜马预设，内置预设是另一条路。
+            if player.audioEffectPreset != .original {
+                player.setAudioEffectPreset(.original)
+            }
+            AudioEffects.shared.applyXmly(id: nil)
+        }
+        CrashLog.write("UI", "effect pick=\(id ?? "original")")
+    }
+
+    private var effectsSheet: some View {
+        SheetContainer {
+            SheetTitle(icon: "slider.horizontal.3", title: "音效")
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("音效强度").font(.caption)
+                    Spacer()
+                    Text(String(format: "%.0f%%", AudioEffects.shared.intensity * 100))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: Binding(
+                    get: { Double(AudioEffects.shared.intensity) },
+                    set: { AudioEffects.shared.setIntensity(Float($0)) }
+                ), in: 0...1.5, step: 0.05)
+                Text("100% = 原始参数；调低更自然，调高更明显（上限 150%）")
+                    .font(.caption2).foregroundStyle(.tertiary)
+            }
+            .padding(.bottom, 4)
+            Text("喜马拉雅 23 个音效预设。标「近似」的是环境音/降噪/修复类：单条 DSP 链只能复刻频谱倾向，听感不等于原版；其余为实测参数。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            // DSP 自证（task-82）：每秒刷一次。列表有 24 项，放最底部要滚很久才看得到，
+            // 这里放在 intro 下方 —— 点开面板第一屏就能看到 tap 到底有没有在跑。
+            // health=未收到音频（notRunning）时用橙色，表示 audioMix 没生效/没收到 buffer。
+            TimelineView(.periodic(from: Date(), by: 1)) { _ in
+                // 原声（旁路）时 samples 恒为 0，dspHealth 可能是 .pending 或上次的 .notRunning：
+                // 这不是故障，不能亮橙色（task-82 补充判据）。
+                let enabled = AudioEffects.shared.isEffectEnabled
+                let health = AudioEffects.shared.dspHealth
+                let text = enabled
+                    ? "DSP 自检 · " + AudioEffects.shared.debugStatusText
+                    : "DSP 未启用（原声）"
+                Text(text)
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(enabled && health == .notRunning ? Color.orange : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityLabel(text)
+            }
+
+            if let builtIn = currentBuiltInEffectNote {
+                Text(builtIn)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            VStack(spacing: 0) {
+                effectRow(id: nil, name: "原声",
+                          detail: "关闭音效链，旁路零开销",
+                          selected: effectsSelection == nil && player.audioEffectPreset == .original)
+                ForEach(XmlyEffects.all) { preset in
+                    Divider().opacity(0.3)
+                    effectRow(id: preset.id, name: preset.name,
+                              // 带官方场景音素材的，直接标「原版场景音」——那部分是原始音频，不是近似。
+                              detail: preset.ambience != nil ? "原版场景音" : (preset.isApproximate ? "近似" : "实测参数"),
+                              selected: effectsSelection == preset.id)
+                }
+            }
+
+            Button("关闭") { activeSheet = nil }
+                .buttonStyle(SheetSecondaryButtonStyle())
+        }
+    }
+
+    /// 内置 6 预设还开着时提醒一句：本面板的勾选只代表喜马预设。
+    private var currentBuiltInEffectNote: String? {
+        guard player.audioEffectPreset != .original, AudioEffects.shared.currentXmlyId == nil else { return nil }
+        return "当前用的是内置预设「\(player.audioEffectPreset.title)」（设置 → 音效）。点下面任意一项会替换它。"
+    }
+
+    private func effectRow(id: String?, name: String, detail: String, selected: Bool) -> some View {
+        Button {
+            applyEffect(id)
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name).font(.callout)
+                    Text(detail)
+                        .font(.caption2)
+                        .foregroundStyle(detail == "近似" ? Color.orange.opacity(0.85) : Color.secondary)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(selected ? Theme.accent : Color.secondary.opacity(0.45))
+            }
+            .contentShape(Rectangle())
+            .frame(minHeight: 46)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(name + (detail == "近似" ? "，近似" : "") + (selected ? "，当前选择" : ""))
+        .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : [])
+    }
+
+    // MARK: - 换个源听
+
+    /// 可选源清单：排除当前源；用户若在「源管理」里限定了启用集，只列启用的。
+    private var switchableSources: [SharedBridge.SourceItem] {
+        // 全部列出来，只排除当前正在用的那个源。
+        // 这里**不**按「源管理」里的启用集过滤：那个设置控制的是浏览页里显示哪些站，
+        // 不是「播放失败时允许换到哪些站」—— 换源本来就是救命动作，不该被限量。
+        SharedBridge.allSources().filter { $0.id != player.currentSourceId && $0.detail && $0.audio && SourceSettings.isPhaseOne($0.id) }
+    }
+
+    private var sourceSwitcher: some View {
+        SheetContainer {
+            SheetTitle(icon: "square.stack.3d.up.fill", title: "换个源听")
+            if sourceSwitching {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("正在这个源里找同一本书…").font(.footnote).foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 8)
+            }
+            if let msg = sourceSwitchMessage {
+                Text(msg)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.vertical, 6)
+            }
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(switchableSources, id: \.id) { src in
+                        Button {
+                            switchToSource(src.id)
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(src.name).font(.callout)
+                                    if !src.desc.isEmpty {
+                                        Text(src.desc).font(.caption2).foregroundStyle(.secondary)
+                                    }
+                                }
+                                Spacer()
+                            }
+                            .contentShape(Rectangle())
+                            .padding(.vertical, 10)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(sourceSwitching)
+                        Divider().opacity(0.3)
+                    }
+                }
+            }
+            .frame(maxHeight: 340)
+            // 允许中途关闭（review R10）：搜索/取详情继续跑，成功照常起播，
+            // 但面板已关时不再回填结果（见 showSwitchMessage）。
+            Button("关闭") { activeSheet = nil }
+        }
+    }
+
+    /// 换源：用书名在新源里搜 → 取详情 → 找同名/同 trackId 的集 → 原地起播。
+    /// 找不到就如实说，不偷偷播另一本。
+    private func switchToSource(_ sourceId: String) {
+        guard !sourceSwitching else { return }
+        let title = player.currentBookTitle
+        let trackId = player.currentTrackId
+        let episodeTitle = player.nowPlaying
+        guard !title.isEmpty else {
+            sourceSwitchMessage = "当前播放没有书名信息，去书架里重新打开这本书再换源"
+            return
+        }
+        sourceSwitching = true
+        sourceSwitchMessage = nil
+        Task { @MainActor in
+            defer { sourceSwitching = false }
+            guard let result = await SharedBridge.search(sourceId: sourceId, keywords: title, page: 1) else {
+                showSwitchMessage("这个源搜索失败，换个源试试")
+                return
+            }
+            let cards = SharedBridge.cards(from: result)
+            guard !cards.isEmpty else {
+                showSwitchMessage("这个源没有《\(title)》")
+                return
+            }
+            // 优先完全同名；没有再取第一条（用户比过一眼就能判断是不是同一本）
+            let match = cards.first { $0.title == title } ?? cards[0]
+            guard let detail = await SharedBridge.bookDetail(sourceId: sourceId, bookUrl: match.bookUrl) else {
+                showSwitchMessage(SharedBridge.lastDetailError ?? "这个源读取章节失败")
+                return
+            }
+            let episodes = SharedBridge.rows(from: detail)
+            let book = SharedBridge.card(from: detail.book)
+            // 匹配顺序（review R7）：标题是跨源唯一可靠的「同一集」依据；
+            // trackId 是源内 ID（喜马 soundId / 酷我 rid），跨源数值撞车会静默播另一集，
+            // 所以只在同源时才比较，最后才退回第 1 集。
+            let wantedTitle = episodeTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+            let byTitle: SharedBridge.EpisodeRow? = wantedTitle.isEmpty
+                ? nil
+                : episodes.first(where: {
+                    $0.title.trimmingCharacters(in: .whitespacesAndNewlines) == wantedTitle
+                })
+            let byTrack: SharedBridge.EpisodeRow? = sourceId == player.currentSourceId
+                ? episodes.first(where: { (trackId ?? 0) > 0 && $0.trackId == (trackId ?? -1) })
+                : nil
+            guard let episode = byTitle ?? byTrack ?? episodes.first else {
+                showSwitchMessage("这个源里没有可播章节")
+                return
+            }
+            player.playEpisode(episode, book: book, sourceId: sourceId, episodes: episodes)
+            // 成功也留一句人话（review R8）：定位到同一集就说同一集，否则说清从第几集开始。
+            let target = SourceSettings.displayName(sourceId)
+            let number = episode.index > 0 ? Int(episode.index) : 1
+            showSwitchMessage(byTitle != nil
+                ? "已切到\(target)，定位到同一集「\(episode.title)」"
+                : "已切到\(target)，从第 \(number) 集开始播放")
+        }
+    }
+
+    /// 换源结果只在面板还开着时回填（review R10：允许中途关闭，回来不弹旧结果）
+    private func showSwitchMessage(_ msg: String) {
+        guard activeSheet == .sources else { return }
+        sourceSwitchMessage = msg
+    }
+
+    /// 打开定时面板前回填正在跑的定时（review R6）：
+    /// 按章节 → 章节模式 + 剩余章数；按时间 → 「分钟:秒」向上取整到分钟；没定时 → 0 时 0 分。
+    /// 以前无脑回 30 分，看起来像已经定了 30 分，一点确认就把别的定时顶掉。
+    private func prefillSleepDraft() {
+        sleepByChapter = false
+        sleepHours = 0
+        sleepMinutes = 0
+        sleepChapters = 3
+        guard let text = player.sleepRemainingText else { return }
+        if text.hasSuffix("章") {
+            if let n = Int(text.filter(\.isNumber)), n > 0 {
+                sleepByChapter = true
+                sleepChapters = min(50, n)
+            }
+            return
+        }
+        // sleepRemainingText 的时间格式是「定时 分钟:秒」
+        let clock = text.split(separator: " ").last.map(String.init) ?? ""
+        let parts = clock.split(separator: ":").compactMap { Int($0) }
+        guard let minutes = parts.first else { return }
+        let rounded = minutes + ((parts.count > 1 && parts[1] > 0) ? 1 : 0)
+        sleepHours = min(12, rounded / 60)
+        sleepMinutes = rounded % 60
+    }
+
+    private var sleepSheet: some View {
+        SheetContainer {
+            SheetTitle(icon: "moon.zzz.fill", title: "定时停止播放")
+            Picker("定时方式", selection: $sleepByChapter) {
+                Text("按时间").tag(false)
+                Text("按章节").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityLabel("定时方式")
+            if sleepByChapter {
+                Stepper("听完 \(sleepChapters) 章后停止",
+                        value: $sleepChapters, in: 1...50)
+                    .frame(minHeight: 52)
+            } else {
+                HStack(spacing: 0) {
+                    Picker("小时", selection: $sleepHours) {
+                        ForEach(0...12, id: \.self) { Text("\($0) 时").tag($0) }
+                    }
+                    .pickerStyle(.wheel)
+                    .accessibilityLabel("小时")
+                    Picker("分钟", selection: $sleepMinutes) {
+                        ForEach(0...59, id: \.self) { Text("\($0) 分").tag($0) }
+                    }
+                    .pickerStyle(.wheel)
+                    .accessibilityLabel("分钟")
+                }
+                .frame(height: 150)
+            }
+            Toggle("自动开启", isOn: Binding(
+                get: { LocalStore.loadPlayPrefs().sleepAutoEnable },
+                set: { value in
+                    var prefs = LocalStore.loadPlayPrefs()
+                    prefs.sleepAutoEnable = value
+                    LocalStore.savePlayPrefs(prefs)
+                }
+            ))
+            .frame(minHeight: 44)
+            Button("关闭定时") {
+                player.cancelSleepTimer()
+                activeSheet = nil
+            }
+            .foregroundStyle(.red)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .accessibilityLabel("关闭定时")
+            Button("确认开启") {
+                if sleepByChapter {
+                    player.startSleepTimer(minutes: 0, chapters: sleepChapters)
+                } else {
+                    player.startSleepTimer(minutes: sleepHours * 60 + sleepMinutes,
+                                           chapters: 0)
+                }
+                activeSheet = nil
+            }
+            .buttonStyle(SheetPrimaryButtonStyle())
+            .disabled(!sleepByChapter && sleepHours == 0 && sleepMinutes == 0)
+            .accessibilityLabel("确认开启定时")
+        }
+    }
+
+    private var speedSheet: some View {
+        SheetContainer {
+            HStack {
+                Text("播放倍速调整")
+                    .font(.title3.weight(.semibold))
+                Spacer()
+                Button("恢复默认") { speedDraft = 1.0 }
+                    .font(.subheadline)
+                    .frame(minHeight: 44)
+                    .accessibilityLabel("恢复默认倍速")
+            }
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(spacing: 16) { speedValue; speedStepButtons }
+                } else {
+                    HStack(spacing: 24) { speedStepButtons; speedValue }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            Slider(value: $speedDraft, in: 0.5...3.0, step: 0.05)
+                .tint(.blue)
+                .accessibilityLabel("倍速")
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: 8)], spacing: 8) {
+                ForEach([0.5, 0.8, 1.0, 1.25, 1.5, 1.75, 2.0, 3.0], id: \.self) { value in
+                    Button(String(format: "%.2gx", value)) { speedDraft = value }
+                        .font(.subheadline.weight(.medium))
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(speedDraft == value ? Color.blue.opacity(0.16) : Color.secondary.opacity(0.1),
+                                    in: Capsule())
+                        .accessibilityLabel("\(value) 倍速")
+                }
+            }
+            HStack(spacing: 12) {
+                Button("取消") { activeSheet = nil }
+                    .buttonStyle(SheetSecondaryButtonStyle())
+                Button("完成设置") {
+                    player.setSpeed(speedDraft)
+                    activeSheet = nil
+                }
+                .buttonStyle(SheetPrimaryButtonStyle())
+            }
+        }
+    }
+
+    private var speedValue: some View {
+        Text(String(format: "%.2fx", speedDraft))
+            .font(.system(size: 36, weight: .semibold).monospacedDigit())
+            .frame(minWidth: 132)
+    }
+
+    private var speedStepButtons: some View {
+        HStack(spacing: 24) {
+            stepButton(icon: "minus", label: "降低倍速") {
+                speedDraft = max(0.5, speedDraft - 0.05)
+            }
+            stepButton(icon: "plus", label: "提高倍速") {
+                speedDraft = min(3.0, speedDraft + 0.05)
+            }
+        }
+    }
+
+    /// 播放设置：跳过片头 / 跳尾 + 倒序（对标摸鱼听书的「播放设置」面板）
+    private var setupSheet: some View {
+        SheetContainer {
+            HStack {
+                SheetTitle(icon: "gobackward", title: "跳过片头片尾")
+                Spacer()
+                Button("清空数值") {
+                    skipIntroDraft = 0
+                    skipOutroDraft = 0
+                }
+                .font(.subheadline)
+                .frame(minHeight: 44)
+                .accessibilityLabel("清空数值")
+            }
+
+            // 全局开关
+            Toggle(isOn: $skipUseGlobal) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("所有书通用")
+                    Text(skipUseGlobal ? "保存后对所有书生效" : "只对当前这本书生效")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .tint(.blue)
+            .accessibilityLabel("所有书通用")
+
+            // 倒序播放（和章节面板里的开关同一个状态）
+            Toggle(isOn: Binding(get: { player.isReverseOrder },
+                                set: { player.setReverseOrder($0) })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("倒序播放")
+                    Text("下一章/上一章互换").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .tint(.blue)
+            .accessibilityLabel("倒序播放")
+
+            SkipRowView(title: "跳过片头", icon: "forward.end", value: $skipIntroDraft)
+            SkipRowView(title: "跳过片尾", icon: "backward.end", value: $skipOutroDraft)
+
+            Text("起播后自动跳到片头第 N 秒；剩余 N 秒时直接进下一集。可直接输入任意秒数（0–600）。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 12) {
+                Button("取消") { activeSheet = nil }
+                    .buttonStyle(SheetSecondaryButtonStyle())
+                Button("保存配置") {
+                    player.saveSkipSettings(intro: skipIntroDraft,
+                                            outro: skipOutroDraft,
+                                            useGlobal: skipUseGlobal)
+                    activeSheet = nil
+                }
+                .buttonStyle(SheetPrimaryButtonStyle())
+            }
+        }
+    }
+
+    // skipRow 已由文件末尾的 SkipRowView 取代（支持精确秒数输入）
+
+    private var volumeSheet: some View {
+        SheetContainer {
+            SheetTitle(icon: "speaker.wave.2.fill", title: "音量增强/减弱")
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(spacing: 16) { volumeValue; volumeStepButtons }
+                } else {
+                    HStack(spacing: 24) { volumeStepButtons; volumeValue }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 24)
+            Text("正增益受系统输出上限约束，过高可能失真。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button("确定") {
+                player.setVolumeGain(volumeDraft)
+                activeSheet = nil
+            }
+            .buttonStyle(SheetPrimaryButtonStyle())
+            .accessibilityLabel("确定音量增益")
+        }
+    }
+
+    private var volumeValue: some View {
+        VStack(spacing: 8) {
+            Text(volumeName)
+                .font(.title2.weight(.semibold))
+            Text(String(format: "%+.0f dB", volumeDraft))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+            HStack(spacing: 5) {
+                ForEach(-6...6, id: \.self) { dot in
+                    Circle()
+                        .fill(dot * 2 == Int(volumeDraft) ? Color.blue : Color.secondary.opacity(0.25))
+                        .frame(width: 6, height: 6)
+                }
+            }
+            .accessibilityHidden(true)
+        }
+        .frame(minWidth: 140)
+    }
+
+    private var volumeStepButtons: some View {
+        HStack(spacing: 24) {
+            stepButton(icon: "minus", label: "降低音量增益") {
+                volumeDraft = max(-12, volumeDraft - 1)
+            }
+            stepButton(icon: "plus", label: "提高音量增益") {
+                volumeDraft = min(12, volumeDraft + 1)
+            }
+        }
+    }
+
+    private var volumeName: String {
+        if volumeDraft >= 8 { return "显著增强" }
+        if volumeDraft > 0 { return "适度增强" }
+        if volumeDraft == 0 { return "原始音量" }
+        if volumeDraft > -8 { return "适度减弱" }
+        return "显著减弱"
+    }
+
+    private func stepButton(icon: String, label: String,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.title3.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .background(Color.secondary.opacity(0.12), in: Circle())
+        }
+        .accessibilityLabel(label)
+    }
+}
+
+private struct ImmersivePosterBackground: View {
+    let url: URL?
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Theme.accent.opacity(0.7), .black],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            // 背景图必须被父级尺寸约束：只用 maxWidth/.infinity 会让 AsyncImage 按
+            // 图片原始比例算出超大 ideal 尺寸，把整个 ZStack 撑到宽于屏幕。
+            GeometryReader { g in
+                PlayerPosterImage(url: url)
+                    .frame(width: g.size.width, height: g.size.height)
+                    .clipped()
+                    .blur(radius: 50)
+                    .scaleEffect(1.2)
+                    .drawingGroup()
+            }
+            Color.black.opacity(0.62)
+            LinearGradient(stops: [
+                .init(color: .black.opacity(0.35), location: 0),
+                .init(color: .clear, location: 0.22),
+                .init(color: .clear, location: 0.72),
+                .init(color: .black.opacity(0.72), location: 1)
+            ], startPoint: .top, endPoint: .bottom)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct PlayerPosterImage: View {
+    let url: URL?
+
+    var body: some View {
+        AsyncImage(url: url) { phase in
+            switch phase {
+            case .success(let image):
+                image.resizable().aspectRatio(contentMode: .fill)
+            case .failure, .empty:
+                placeholder
+            @unknown default:
+                placeholder
+            }
+        }
+    }
+
+    private var placeholder: some View {
+        LinearGradient(colors: [Theme.accent, Color.indigo, Color.black],
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
+private struct ChapterSheet: View {
+    /// 【build195 P1】直接观察 Player：章节是 Player 的非 @Published 状态，
+    /// 只传值快照时面板不会跟着刷新重建。
+    @ObservedObject var player: Player
+    let onSelect: (Int64) -> Void
+    @State private var refreshing = false
+    @State private var refreshMessage: String?
+    /// 上一次补全是不是真的失败（用来决定要不要给「重试」按钮；
+    /// 「另一个请求在跑」不是失败，不该出现重试）
+    @State private var refreshFailed = false
+
+    private var chapters: [Player.ChapterSnapshot] { player.chapterSnapshots }
+    private var currentTrackId: Int64? { player.currentTrackId }
+
+    private var ordered: [Player.ChapterSnapshot] {
+        player.isReverseOrder
+            ? chapters.sorted { $0.number > $1.number }
+            : chapters.sorted { $0.number < $1.number }
+    }
+
+    /// 「目录 20/67 章」：总数来自专辑头（0 = 上游没给，就只显示已加载数）。
+    /// 只显示 20 章又不说总数，用户会以为书就 20 集（本次修的就是这个认知错位）。
+    private var chapterCountText: String {
+        let total = player.currentChapterTotal
+        if total > chapters.count {
+            return "目录 \(chapters.count)/\(total)章"
+        }
+        return "目录 \(chapters.count)章"
+    }
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Text("章节列表")
+                .font(.title3.weight(.semibold))
+                .frame(maxWidth: .infinity)
+            HStack(spacing: 12) {
+                Text(chapterCountText)
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(Color(uiColor: .darkGray), in: RoundedRectangle(cornerRadius: 12))
+                    .foregroundStyle(.white)
+                Button(player.isReverseOrder ? "倒序" : "正序") {
+                    player.setReverseOrder(!player.isReverseOrder)
+                }
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Color.secondary.opacity(0.12),
+                            in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityLabel("切换章节排序")
+            }
+            .padding(.horizontal, 20)
+            if refreshing {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("正在加载全部章节…").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if let msg = refreshMessage {
+                VStack(spacing: 8) {
+                    Text(msg)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    if refreshFailed {
+                        Button("重试") { Task { await refresh() } }
+                            .buttonStyle(.bordered)
+                            .disabled(refreshing)
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+            if chapters.isEmpty {
+                // 空态也给 refreshable：以前只有「没有目录」的文案，下拉什么都不会发生
+                List {
+                    Section {
+                        VStack(spacing: 14) {
+                            Text("这个来源还没返回章节目录")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            Button("加载全部章节") { Task { await refresh() } }
+                                .buttonStyle(.borderedProminent)
+                                .disabled(refreshing)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 160)
+                        .listRowSeparator(.hidden)
+                    }
+                }
+                .listStyle(.plain)
+                .refreshable { await refresh() }
+            } else {
+                List {
+                    ForEach(ordered) { chapter in
+                        Button {
+                            onSelect(chapter.trackId)
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(chapter.title)
+                                        .font(.system(size: 17))
+                                        .lineLimit(2)
+                                    Text("第 \(chapter.number) 章")
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer(minLength: 8)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption)
+                            }
+                            .foregroundStyle(chapter.trackId == currentTrackId ? Color.blue : Color.primary)
+                            .frame(minHeight: 52)
+                        }
+                        .accessibilityLabel("播放第 \(chapter.number) 章 \(chapter.title)")
+                    }
+                    // 补全中：列表末尾挂几条骨架，用户知道「后面还有，正在来」，
+                    // 而不是以为全书就这 20 章。行数固定 3 条，不随总数变。
+                    if refreshing {
+                        ForEach(0..<3, id: \.self) { _ in
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text("正在加载的章节标题占位")
+                                    .font(.system(size: 17))
+                                    .lineLimit(1)
+                                Text("第 0 章")
+                                    .font(.system(size: 12))
+                            }
+                            .redacted(reason: .placeholder)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(minHeight: 52)
+                            .listRowSeparator(.hidden)
+                            .accessibilityHidden(true)
+                        }
+                    }
+                }
+                .listStyle(.plain)
+                .refreshable { await refresh() }
+            }
+        }
+        .padding(.top, 16)
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+        // 面板一打开就补全量：以前只有下拉/点按钮才会补，用户看到的永远是详情首屏那 20 章
+        .task { await autoLoadIfNeeded() }
+    }
+
+    /// 面板打开时自动补全：先详情缓存（秒开），缓存没有/不全才翻网络全量。
+    /// 已经齐了 / 正在补就不折腾；失败保留现有列表，消息区给「重试」。
+    private func autoLoadIfNeeded() async {
+        guard !refreshing, !player.hasAllEpisodes else { return }
+        refreshing = true
+        refreshMessage = nil
+        refreshFailed = false
+        let ok = await player.ensureAllEpisodesLoaded()
+        refreshing = false
+        let loaded = player.chapterSnapshots.count
+        let total = player.currentChapterTotal
+        if ok {
+            // 拿回来了但还不够总数：源只给了这些。别装没事，如实说 + 留重试。
+            if total > loaded {
+                refreshFailed = true
+                refreshMessage = "只拿到 \(loaded)/\(total) 章：这个源只给了这些，点「重试」再要一次"
+            }
+            return
+        }
+        if player.isEpisodeReloading {
+            // 不是失败：另一个章节请求在跑（比如起播时自动补章节），排队而已
+            refreshMessage = "另一个章节请求还在跑，稍后再看"
+        } else {
+            refreshFailed = true
+            refreshMessage = "章节没补齐（可能网络差或源在限流），点「重试」再来一次"
+        }
+    }
+
+    /// 统一刷新入口：用户主动下拉 / 点「加载全部章节」走这里，强制走网络，失败要能看见原因。
+    private func refresh() async {
+        guard !refreshing else { return }
+        refreshing = true
+        refreshMessage = nil
+        refreshFailed = false
+        let before = chapters.count
+        let ok = await player.reloadEpisodesForCurrentBook()
+        refreshing = false
+        if ok {
+            let after = player.chapterSnapshots.count
+            let total = player.currentChapterTotal
+            if after > before {
+                refreshMessage = "已更新：\(before) → \(after) 章"
+            } else if total > after {
+                refreshFailed = true
+                refreshMessage = "已是最新：\(after)/\(total) 章，源只给了这些"
+            } else {
+                refreshMessage = "已是最新（\(after) 章）"
+            }
+        } else if player.isEpisodeReloading {
+            // 不是失败：另一个请求（自动补章节）还在跑，排队而已
+            refreshMessage = "另一个章节请求还在跑，稍后再看"
+        } else {
+            refreshFailed = true
+            refreshMessage = "刷新失败：换网络重试，或从专辑页进入"
+        }
+    }
+}
+
+private struct SheetContainer<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 18) { content }
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+                .padding(.bottom, 24)
+        }
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+        .scrollDismissesKeyboard(.interactively)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility5)
+    }
+}
+
+private struct SheetTitle: View {
+    let icon: String
+    let title: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.headline)
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(Color.blue, in: Circle())
+            Text(title)
+                .font(.title3.weight(.semibold))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct SheetPrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(
+                LinearGradient(colors: [Color.blue, Color.blue.opacity(0.72)],
+                               startPoint: .leading, endPoint: .trailing),
+                in: RoundedRectangle(cornerRadius: 14)
+            )
+            .opacity(configuration.isPressed ? 0.72 : 1)
+    }
+}
+
+private struct SheetSecondaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(Color.secondary.opacity(0.12),
+                        in: RoundedRectangle(cornerRadius: 14))
+            .opacity(configuration.isPressed ? 0.65 : 1)
+    }
+}
+
+
+/// 精确秒数行：数字可直接输入（0–600），左右按钮 ±1 秒，下面一排快捷值。
+/// 旧版只能 5 秒 5 秒加减，用户想设 1/2/3/7/8 秒做不到。
+private struct SkipRowView: View {
+    let title: String
+    let icon: String
+    @Binding var value: Int
+
+    @State private var text: String = ""
+    @FocusState private var focused: Bool
+
+    private let quickValues = [0, 5, 10, 15, 30, 60]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(title, systemImage: icon)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                stepper(icon: "minus", label: "减少 1 秒") { commit(max(0, value - 1)) }
+                HStack(spacing: 4) {
+                    TextField("0", text: $text)
+                        .keyboardType(.numberPad)
+                        .multilineTextAlignment(.center)
+                        .font(.title3.monospacedDigit().weight(.semibold))
+                        .frame(width: 72)
+                        .focused($focused)
+                        .onChange(of: text) { _, newValue in
+                            let digits = newValue.filter(\.isNumber)
+                            if digits != newValue { text = digits }
+                            if let v = Int(digits) { value = min(600, max(0, v)) }
+                        }
+                        .onChange(of: focused) { _, isFocused in
+                            if !isFocused { commit(text.isEmpty ? 0 : value) }
+                        }
+                    Text("秒")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+                .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+                stepper(icon: "plus", label: "增加 1 秒") { commit(min(600, value + 1)) }
+            }
+            HStack(spacing: 8) {
+                ForEach(quickValues, id: \.self) { v in
+                    Button {
+                        commit(v)
+                    } label: {
+                        Text(v == 0 ? "关" : "\(v)s")
+                            .font(.caption)
+                            .frame(minWidth: 38, minHeight: 30)
+                            .background(
+                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    .fill(value == v ? Theme.accent.opacity(0.18) : Color.secondary.opacity(0.08))
+                            )
+                            .foregroundStyle(value == v ? Theme.accent : .secondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .onAppear { text = "\(value)" }
+        .onChange(of: value) { _, v in
+            // 外部「清空数值」也要把输入框同步掉；只在失焦时同步会留下旧文本
+            if Int(text) != v { text = "\(v)" }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("完成") { focused = false }
+            }
+        }
+    }
+
+    private func commit(_ v: Int) {
+        let clamped = min(600, max(0, v))
+        value = clamped
+        text = "\(clamped)"
+    }
+
+    private func stepper(icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.title3.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .background(Color.secondary.opacity(0.12), in: Circle())
+        }
+        .accessibilityLabel(label)
+    }
+}

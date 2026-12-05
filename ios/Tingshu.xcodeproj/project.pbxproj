@@ -1,0 +1,585 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		BF6DA7A57E0C1822F4E2C0D6 /* HomeSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEA84286D2EFB128496B7A6D /* HomeSections.swift */; };
+		BF4BB7643D08BF75E7FF02C0 /* CategoryTiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEB65B4AE506A6C3C49671D3 /* CategoryTiles.swift */; };
+		FE5600000000000000000001 /* DownloadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5600000000000000000002 /* DownloadView.swift */; };
+		FE5700000000000000000001 /* XmlyEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5700000000000000000002 /* XmlyEffects.swift */; };
+		BF4BB7643D08BF75E7FF02C1 /* GenreCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEB65B4AE506A6C3C49671D4 /* GenreCatalog.swift */; };
+		BF4BB7653D08BF75E7FF02C2 /* AudioEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEB65B4BE506A6C3C49671D5 /* AudioEffects.swift */; };
+		BF9F71BB70CC46E5BC79671A /* TabRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE7CF42432692A2087517CA0 /* TabRouter.swift */; };
+		BF03AC7512438964C6482D1F /* RecommendPrefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE7FC9DD7DCF20E57606098A /* RecommendPrefs.swift */; };
+		BFF4A1A2CD27F9346C38667D /* FavCoverFix.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE902CB8723C5D602AD5AD2A /* FavCoverFix.swift */; };
+		BFC2161184D1037DDD4C9154 /* RecommendPrefsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE67D1237DEFBF1FDEA17AA5 /* RecommendPrefsView.swift */; };
+		BFFA8D2AC38FE3D63306E02F /* SourceSpeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEAFA940C731BA661E82FD20 /* SourceSpeed.swift */; };
+		BF4918D1AF10BD460155E06B /* RankBoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF3C9E101C636A1ECB41F07 /* RankBoardView.swift */; };
+		BFB908F821BD2341FE5A9EDF /* DetailCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE35F0E663CE8465507581BC /* DetailCache.swift */; };
+		BF204DC7634ED1C42AB59821 /* MultiSourceSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE4CA7D3957D9ADF9FB742CF /* MultiSourceSearch.swift */; };
+		BF06FA149700D3EC2BA84D35 /* DiscoverFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE1185EAEA1F7FEA5B3681AD /* DiscoverFeed.swift */; };
+		BFF1097A67F6150B0B7B1D5D /* CategoryBrowse.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEC8723CC2CCA36B929B879A /* CategoryBrowse.swift */; };
+		BF8BF306D306DCA74D925DFB /* SourceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE7540291140566F6E12AE5B /* SourceSettings.swift */; };
+		BFBF680CB295ED672A001C28 /* CoverImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE39EE945A029E829DB4AB9D /* CoverImage.swift */; };
+		BF6D34BC71B8A07A8D00455E /* AlbumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE295CAD6EC5DB7AA5498238 /* AlbumView.swift */; };
+		BF0000000000000000000001 /* ios_shellApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000001 /* ios_shellApp.swift */; };
+		BF0000000000000000000002 /* ShelfView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000002 /* ShelfView.swift */; };
+		BF0000000000000000000003 /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000003 /* PlayerView.swift */; };
+		BF0000000000000000000004 /* SharedBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000004 /* SharedBridge.swift */; };
+		BF0000000000000000000005 /* WebViewSniffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000005 /* WebViewSniffer.swift */; };
+		BF0000000000000000000006 /* WebViewContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000006 /* WebViewContainer.swift */; };
+		BF0000000000000000000007 /* CookieStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000007 /* CookieStore.swift */; };
+		BF0000000000000000000008 /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000008 /* Player.swift */; };
+		BF0000000000000000000009 /* BackgroundSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000009 /* BackgroundSession.swift */; };
+		BF000000000000000000000D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000000D /* SettingsView.swift */; };
+		BF000000000000000000000E /* LocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000000E /* LocalStore.swift */; };
+		BF500000000000000000000000 /* CrashLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE500000000000000000000000 /* CrashLog.swift */; };
+		BF5100000000000000000000 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5100000000000000000000 /* HomeView.swift */; };
+		BF5200000000000000000000 /* MineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5200000000000000000000 /* MineView.swift */; };
+		BF5300000000000000000000 /* MiniPlayerBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5300000000000000000000 /* MiniPlayerBar.swift */; };
+		BF410000000000000000000000 /* DiskCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE410000000000000000000000 /* DiskCache.swift */; };
+		BF400000000000000000000000 /* ChapterPager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE400000000000000000000000 /* ChapterPager.swift */; };
+		BF000000000000000000000F /* Layout.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000000F /* Layout.swift */; };
+		BF0000000000000000000010 /* WebSearchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000010 /* WebSearchBridge.swift */; };
+		BF0000000000000000000011 /* BrowseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000011 /* BrowseView.swift */; };
+		BF0000000000000000000021 /* SourcesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000021 /* SourcesView.swift */; };
+		BF0000000000000000000012 /* LoginEndpoints.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000012 /* LoginEndpoints.swift */; };
+		BF0000000000000000000013 /* AudioCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000013 /* AudioCache.swift */; };
+		BF5400000000000000000000 /* BottomDock.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5400000000000000000000 /* BottomDock.swift */; };
+		BF5500000000000000000000 /* VipStatusProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5500000000000000000000 /* VipStatusProbe.swift */; };
+		BF000000000000000000000A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FE000000000000000000000A /* Assets.xcassets */; };
+		BF000000000000000000000B /* shared.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FE000000000000000000000B /* shared.framework */; };
+		BF000000000000000000000C /* shared.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = FE000000000000000000000B /* shared.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		BF5800000000000000000001 /* Ambience in Resources */ = {isa = PBXBuildFile; fileRef = FE5800000000000000000001 /* Ambience */; };
+		BF5900000000000000000001 /* CatalogStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5900000000000000000001 /* CatalogStore.swift */; };
+		BF5900000000000000000002 /* Catalog.json in Resources */ = {isa = PBXBuildFile; fileRef = FE5900000000000000000002 /* Catalog.json */; };
+		BF5A0000000000000000001 /* XmlyDSP.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5A0000000000000000001 /* XmlyDSP.swift */; };
+		BF5A0000000000000000000002 /* XmlyDSP.json in Resources */ = {isa = PBXBuildFile; fileRef = FE5A0000000000000000002 /* XmlyDSP.json */; };
+		BF5B0000000000000000001 /* HqBooksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5B0000000000000000001 /* HqBooksView.swift */; };
+		BF5B0000000000000000002 /* HqBooks.json in Resources */ = {isa = PBXBuildFile; fileRef = FE5B0000000000000000002 /* HqBooks.json */; };
+		BF5C0000000000000000001 /* TagStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5C0000000000000000001 /* TagStore.swift */; };
+		BF5C0000000000000000002 /* BooksTagged.json in Resources */ = {isa = PBXBuildFile; fileRef = FE5C0000000000000000002 /* BooksTagged.json */; };
+		BF5D0000000000000000001 /* IRStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5D0000000000000000001 /* IRStore.swift */; };
+		BF5D0000000000000000002 /* ir_08.f32 in Resources */ = {isa = PBXBuildFile; fileRef = FE5D0000000000000000002 /* ir_08.f32 */; };
+		BF5D0000000000000000003 /* ir_13.f32 in Resources */ = {isa = PBXBuildFile; fileRef = FE5D0000000000000000003 /* ir_13.f32 */; };
+		BF5D0000000000000000004 /* ir_14.f32 in Resources */ = {isa = PBXBuildFile; fileRef = FE5D0000000000000000004 /* ir_14.f32 */; };
+		BF5B0000000000000000000002 /* HqBooks.json in Resources */ = {isa = PBXBuildFile; fileRef = FE5B0000000000000000002 /* HqBooks.json */; };
+		BF5C0000000000000000000002 /* BooksTagged.json in Resources */ = {isa = PBXBuildFile; fileRef = FE5C0000000000000000002 /* BooksTagged.json */; };
+		BF5D0000000000000000000002 /* ir_08.f32 in Resources */ = {isa = PBXBuildFile; fileRef = FE5D0000000000000000002 /* ir_08.f32 */; };
+		BF5D0000000000000000003 /* ir_13.f32 in Resources */ = {isa = PBXBuildFile; fileRef = FE5D0000000000000000003 /* ir_13.f32 */; };
+		BF5D0000000000000000004 /* ir_14.f32 in Resources */ = {isa = PBXBuildFile; fileRef = FE5D0000000000000000004 /* ir_14.f32 */; };
+		BF5D0000000000000000000003 /* ir_13.f32 in Resources */ = {isa = PBXBuildFile; fileRef = FE5D0000000000000000003 /* ir_13.f32 */; };
+		BF5D0000000000000000000004 /* ir_14.f32 in Resources */ = {isa = PBXBuildFile; fileRef = FE5D0000000000000000004 /* ir_14.f32 */; };
+		BF5E0000000000000000000001 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5E0000000000000000001 /* DesignTokens.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		FEA84286D2EFB128496B7A6D /* HomeSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeSections.swift; sourceTree = "<group>"; };
+		FEB65B4AE506A6C3C49671D3 /* CategoryTiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryTiles.swift; sourceTree = "<group>"; };
+		FE5600000000000000000002 /* DownloadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadView.swift; sourceTree = "<group>"; };
+		FE5700000000000000000002 /* XmlyEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XmlyEffects.swift; sourceTree = "<group>"; };
+		FEB65B4AE506A6C3C49671D4 /* GenreCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenreCatalog.swift; sourceTree = "<group>"; };
+		FEB65B4BE506A6C3C49671D5 /* AudioEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEffects.swift; sourceTree = "<group>"; };
+		FE7CF42432692A2087517CA0 /* TabRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabRouter.swift; sourceTree = "<group>"; };
+		FE7FC9DD7DCF20E57606098A /* RecommendPrefs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendPrefs.swift; sourceTree = "<group>"; };
+		FE902CB8723C5D602AD5AD2A /* FavCoverFix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavCoverFix.swift; sourceTree = "<group>"; };
+		FE67D1237DEFBF1FDEA17AA5 /* RecommendPrefsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendPrefsView.swift; sourceTree = "<group>"; };
+		FEAFA940C731BA661E82FD20 /* SourceSpeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceSpeed.swift; sourceTree = "<group>"; };
+		FEF3C9E101C636A1ECB41F07 /* RankBoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RankBoardView.swift; sourceTree = "<group>"; };
+		FE35F0E663CE8465507581BC /* DetailCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailCache.swift; sourceTree = "<group>"; };
+		FE4CA7D3957D9ADF9FB742CF /* MultiSourceSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultiSourceSearch.swift; sourceTree = "<group>"; };
+		FE1185EAEA1F7FEA5B3681AD /* DiscoverFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoverFeed.swift; sourceTree = "<group>"; };
+		FEC8723CC2CCA36B929B879A /* CategoryBrowse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryBrowse.swift; sourceTree = "<group>"; };
+		FE7540291140566F6E12AE5B /* SourceSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceSettings.swift; sourceTree = "<group>"; };
+		FE39EE945A029E829DB4AB9D /* CoverImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverImage.swift; sourceTree = "<group>"; };
+		FE295CAD6EC5DB7AA5498238 /* AlbumView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumView.swift; sourceTree = "<group>"; };
+		FE0000000000000000000001 /* ios_shellApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ios_shellApp.swift; sourceTree = "<group>"; };
+		FE0000000000000000000002 /* ShelfView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShelfView.swift; sourceTree = "<group>"; };
+		FE0000000000000000000003 /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
+		FE0000000000000000000004 /* SharedBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedBridge.swift; sourceTree = "<group>"; };
+		FE0000000000000000000005 /* WebViewSniffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebViewSniffer.swift; sourceTree = "<group>"; };
+		FE0000000000000000000006 /* WebViewContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebViewContainer.swift; sourceTree = "<group>"; };
+		FE0000000000000000000007 /* CookieStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CookieStore.swift; sourceTree = "<group>"; };
+		FE0000000000000000000008 /* Player.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Player.swift; sourceTree = "<group>"; };
+		FE0000000000000000000009 /* BackgroundSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundSession.swift; sourceTree = "<group>"; };
+		FE000000000000000000000A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		FE000000000000000000000B /* shared.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = shared.framework; path = "../shared/build/bin/iosArm64/ReleaseFramework/shared.framework"; sourceTree = "<group>"; };
+		FE000000000000000000000C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		FE000000000000000000000D /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		FE000000000000000000000E /* LocalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalStore.swift; sourceTree = "<group>"; };
+		FE500000000000000000000000 /* CrashLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashLog.swift; sourceTree = "<group>"; };
+		FE5100000000000000000000 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		FE5200000000000000000000 /* MineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MineView.swift; sourceTree = "<group>"; };
+		FE5300000000000000000000 /* MiniPlayerBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPlayerBar.swift; sourceTree = "<group>"; };
+		FE410000000000000000000000 /* DiskCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiskCache.swift; sourceTree = "<group>"; };
+		FE400000000000000000000000 /* ChapterPager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterPager.swift; sourceTree = "<group>"; };
+		FE000000000000000000000F /* Layout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Layout.swift; sourceTree = "<group>"; };
+		FE0000000000000000000010 /* WebSearchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebSearchBridge.swift; sourceTree = "<group>"; };
+		FE0000000000000000000011 /* BrowseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseView.swift; sourceTree = "<group>"; };
+		FE0000000000000000000021 /* SourcesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourcesView.swift; sourceTree = "<group>"; };
+		FE0000000000000000000012 /* LoginEndpoints.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginEndpoints.swift; sourceTree = "<group>"; };
+		FE0000000000000000000013 /* AudioCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCache.swift; sourceTree = "<group>"; };
+		FE5400000000000000000000 /* BottomDock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BottomDock.swift; sourceTree = "<group>"; };
+		FE5500000000000000000000 /* VipStatusProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VipStatusProbe.swift; sourceTree = "<group>"; };
+		FD0000000000000000000001 /* Tingshu.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tingshu.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FE5800000000000000000001 /* Ambience */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Ambience; sourceTree = "<group>"; };
+		FE5900000000000000000001 /* CatalogStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogStore.swift; sourceTree = "<group>"; };
+		FE5900000000000000000002 /* Catalog.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Catalog.json; sourceTree = "<group>"; };
+		FE5A0000000000000000001 /* XmlyDSP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XmlyDSP.swift; sourceTree = "<group>"; };
+		FE5A0000000000000000002 /* XmlyDSP.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = XmlyDSP.json; sourceTree = "<group>"; };
+		FE5B0000000000000000001 /* HqBooksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HqBooksView.swift; sourceTree = "<group>"; };
+		FE5B0000000000000000002 /* HqBooks.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = HqBooks.json; sourceTree = "<group>"; };
+		FE5C0000000000000000001 /* TagStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagStore.swift; sourceTree = "<group>"; };
+		FE5C0000000000000000002 /* BooksTagged.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = BooksTagged.json; sourceTree = "<group>"; };
+		FE5D0000000000000000001 /* IRStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IRStore.swift; sourceTree = "<group>"; };
+		FE5D0000000000000000002 /* ir_08.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ir_08.f32; sourceTree = "<group>"; };
+		FE5D0000000000000000003 /* ir_13.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ir_13.f32; sourceTree = "<group>"; };
+		FE5D0000000000000000004 /* ir_14.f32 */ = {isa = PBXFileReference; lastKnownFileType = file; path = ir_14.f32; sourceTree = "<group>"; };
+		FE5E0000000000000000001 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		EC0000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BF000000000000000000000B /* shared.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		EC0000000000000000000004 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				BF000000000000000000000C /* shared.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXGroup section */
+		EB0000000000000000000001 /* ios-shell */ = {
+			isa = PBXGroup;
+			children = (
+				FE0000000000000000000001 /* ios_shellApp.swift */,
+				EB0000000000000000000002 /* Views */,
+				EB0000000000000000000009 /* Storage */,
+				EB0000000000000000000003 /* Shared */,
+				EB0000000000000000000004 /* Engine */,
+				FE000000000000000000000C /* Info.plist */,
+				FE000000000000000000000A /* Assets.xcassets */,
+				EB5800000000000000000001 /* Resources */,
+			);
+			path = ios-shell;
+			sourceTree = "<group>";
+		};
+		EB0000000000000000000002 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				FE5B0000000000000000001 /* HqBooksView.swift */,
+				FE5C0000000000000000001 /* TagStore.swift */,
+				FEA84286D2EFB128496B7A6D /* HomeSections.swift */,
+				FEB65B4AE506A6C3C49671D3 /* CategoryTiles.swift */,
+				FEB65B4AE506A6C3C49671D4 /* GenreCatalog.swift */,
+				FE67D1237DEFBF1FDEA17AA5 /* RecommendPrefsView.swift */,
+				FEF3C9E101C636A1ECB41F07 /* RankBoardView.swift */,
+				FE4CA7D3957D9ADF9FB742CF /* MultiSourceSearch.swift */,
+				FE1185EAEA1F7FEA5B3681AD /* DiscoverFeed.swift */,
+				FEC8723CC2CCA36B929B879A /* CategoryBrowse.swift */,
+				FE39EE945A029E829DB4AB9D /* CoverImage.swift */,
+				FE295CAD6EC5DB7AA5498238 /* AlbumView.swift */,
+				FE0000000000000000000002 /* ShelfView.swift */,
+				FE0000000000000000000003 /* PlayerView.swift */,
+				FE000000000000000000000D /* SettingsView.swift */,
+				FE0000000000000000000011 /* BrowseView.swift */,
+				FE0000000000000000000021 /* SourcesView.swift */,
+				FE5100000000000000000000 /* HomeView.swift */,
+				FE5200000000000000000000 /* MineView.swift */,
+				FE5300000000000000000000 /* MiniPlayerBar.swift */,
+				FE5400000000000000000000 /* BottomDock.swift */,
+				FE5500000000000000000000 /* VipStatusProbe.swift */,
+				FE5600000000000000000002 /* DownloadView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		EB0000000000000000000009 /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				FE5A0000000000000000001 /* XmlyDSP.swift */,
+				FE5D0000000000000000001 /* IRStore.swift */,
+				FE5E0000000000000000001 /* DesignTokens.swift */,
+				FE5900000000000000000001 /* CatalogStore.swift */,
+				FE7CF42432692A2087517CA0 /* TabRouter.swift */,
+				FE7FC9DD7DCF20E57606098A /* RecommendPrefs.swift */,
+				FE902CB8723C5D602AD5AD2A /* FavCoverFix.swift */,
+				FEAFA940C731BA661E82FD20 /* SourceSpeed.swift */,
+				FE35F0E663CE8465507581BC /* DetailCache.swift */,
+				FE7540291140566F6E12AE5B /* SourceSettings.swift */,
+				FE000000000000000000000E /* LocalStore.swift */,
+				FE500000000000000000000000 /* CrashLog.swift */,
+				FE410000000000000000000000 /* DiskCache.swift */,
+				FE400000000000000000000000 /* ChapterPager.swift */,
+				FE000000000000000000000F /* Layout.swift */,
+				FE0000000000000000000012 /* LoginEndpoints.swift */,
+				FE0000000000000000000013 /* AudioCache.swift */,
+			);
+			path = Storage;
+			sourceTree = "<group>";
+		};
+		EB0000000000000000000003 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				FE0000000000000000000004 /* SharedBridge.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		EB0000000000000000000004 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				EB0000000000000000000005 /* Actual */,
+				EB000000000000000000000A /* Bridge */,
+			);
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		EB0000000000000000000005 /* Actual */ = {
+			isa = PBXGroup;
+			children = (
+				FE0000000000000000000005 /* WebViewSniffer.swift */,
+				FE0000000000000000000006 /* WebViewContainer.swift */,
+				FE0000000000000000000007 /* CookieStore.swift */,
+				FE0000000000000000000008 /* Player.swift */,
+				FEB65B4BE506A6C3C49671D5 /* AudioEffects.swift */,
+				FE5700000000000000000002 /* XmlyEffects.swift */,
+				FE0000000000000000000009 /* BackgroundSession.swift */,
+			);
+			path = Actual;
+			sourceTree = "<group>";
+		};
+		EB000000000000000000000A /* Bridge */ = {
+			isa = PBXGroup;
+			children = (
+				FE0000000000000000000010 /* WebSearchBridge.swift */,
+			);
+			path = Bridge;
+			sourceTree = "<group>";
+		};
+		EB0000000000000000000006 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FD0000000000000000000001 /* Tingshu.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		EB0000000000000000000007 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				FE000000000000000000000B /* shared.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		EB0000000000000000000008 /* main */ = {
+			isa = PBXGroup;
+			children = (
+				EB0000000000000000000001 /* ios-shell */,
+				EB0000000000000000000007 /* Frameworks */,
+				EB0000000000000000000006 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		EB5800000000000000000001 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				FE5B0000000000000000002 /* HqBooks.json */,
+				FE5C0000000000000000002 /* BooksTagged.json */,
+				FE5D0000000000000000002 /* ir_08.f32 */,
+				FE5D0000000000000000003 /* ir_13.f32 */,
+				FE5D0000000000000000004 /* ir_14.f32 */,
+				FE5A0000000000000000002 /* XmlyDSP.json */,
+				FE5900000000000000000002 /* Catalog.json */,
+				FE5800000000000000000001 /* Ambience */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AD0000000000000000000001 /* Tingshu */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CC0000000000000000000002 /* Build configuration list for PBXNativeTarget "Tingshu" */;
+			buildPhases = (
+				EC0000000000000000000001 /* Sources */,
+				EC0000000000000000000002 /* Frameworks */,
+				EC0000000000000000000003 /* Resources */,
+				EC0000000000000000000004 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Tingshu;
+			productName = Tingshu;
+			productReference = FD0000000000000000000001 /* Tingshu.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AE0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1540;
+				LastUpgradeCheck = 1540;
+				TargetAttributes = {
+					AD0000000000000000000001 = {
+						CreatedOnToolsVersion = 15.4;
+					};
+				};
+			};
+			buildConfigurationList = CC0000000000000000000001 /* Build configuration list for PBXProject */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = zh_CN;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"zh_CN",
+			);
+			mainGroup = EB0000000000000000000008 /* main */;
+			productRefGroup = EB0000000000000000000006 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AD0000000000000000000001 /* Tingshu */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		EC0000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BF000000000000000000000A /* Assets.xcassets in Resources */,
+				BF5800000000000000000001 /* Ambience in Resources */,
+				BF5900000000000000000002 /* Catalog.json in Resources */,
+				BF5A0000000000000000000002 /* XmlyDSP.json in Resources */,
+				BF5B0000000000000000000002 /* HqBooks.json in Resources */,
+				BF5C0000000000000000000002 /* BooksTagged.json in Resources */,
+				BF5D0000000000000000000002 /* ir_08.f32 in Resources */,
+				BF5D0000000000000000000003 /* ir_13.f32 in Resources */,
+				BF5D0000000000000000000004 /* ir_14.f32 in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		EC0000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BF6DA7A57E0C1822F4E2C0D6 /* HomeSections.swift in Sources */,
+				BF4BB7643D08BF75E7FF02C0 /* CategoryTiles.swift in Sources */,
+				FE5600000000000000000001 /* DownloadView.swift in Sources */,
+				FE5700000000000000000001 /* XmlyEffects.swift in Sources */,
+				BF5900000000000000000001 /* CatalogStore.swift in Sources */,
+				BF5A0000000000000000001 /* XmlyDSP.swift in Sources */,
+				BF5B0000000000000000001 /* HqBooksView.swift in Sources */,
+				BF5C0000000000000000001 /* TagStore.swift in Sources */,
+				BF5D0000000000000000001 /* IRStore.swift in Sources */,
+				BF5E0000000000000000000001 /* DesignTokens.swift in Sources */,
+				BF4BB7643D08BF75E7FF02C1 /* GenreCatalog.swift in Sources */,
+				BF4BB7653D08BF75E7FF02C2 /* AudioEffects.swift in Sources */,
+				BF9F71BB70CC46E5BC79671A /* TabRouter.swift in Sources */,
+				BF03AC7512438964C6482D1F /* RecommendPrefs.swift in Sources */,
+				BFF4A1A2CD27F9346C38667D /* FavCoverFix.swift in Sources */,
+				BFC2161184D1037DDD4C9154 /* RecommendPrefsView.swift in Sources */,
+				BFFA8D2AC38FE3D63306E02F /* SourceSpeed.swift in Sources */,
+				BF4918D1AF10BD460155E06B /* RankBoardView.swift in Sources */,
+				BFB908F821BD2341FE5A9EDF /* DetailCache.swift in Sources */,
+				BF204DC7634ED1C42AB59821 /* MultiSourceSearch.swift in Sources */,
+				BF06FA149700D3EC2BA84D35 /* DiscoverFeed.swift in Sources */,
+				BFF1097A67F6150B0B7B1D5D /* CategoryBrowse.swift in Sources */,
+				BF8BF306D306DCA74D925DFB /* SourceSettings.swift in Sources */,
+				BFBF680CB295ED672A001C28 /* CoverImage.swift in Sources */,
+				BF6D34BC71B8A07A8D00455E /* AlbumView.swift in Sources */,
+				BF0000000000000000000001 /* ios_shellApp.swift in Sources */,
+				BF0000000000000000000002 /* ShelfView.swift in Sources */,
+				BF0000000000000000000003 /* PlayerView.swift in Sources */,
+				BF0000000000000000000004 /* SharedBridge.swift in Sources */,
+				BF0000000000000000000005 /* WebViewSniffer.swift in Sources */,
+				BF0000000000000000000006 /* WebViewContainer.swift in Sources */,
+				BF0000000000000000000007 /* CookieStore.swift in Sources */,
+				BF0000000000000000000008 /* Player.swift in Sources */,
+				BF0000000000000000000009 /* BackgroundSession.swift in Sources */,
+				BF000000000000000000000D /* SettingsView.swift in Sources */,
+				BF000000000000000000000E /* LocalStore.swift in Sources */,
+				BF500000000000000000000000 /* CrashLog.swift in Sources */,
+				BF5100000000000000000000 /* HomeView.swift in Sources */,
+				BF5200000000000000000000 /* MineView.swift in Sources */,
+				BF5300000000000000000000 /* MiniPlayerBar.swift in Sources */,
+				BF5400000000000000000000 /* BottomDock.swift in Sources */,
+				BF5500000000000000000000 /* VipStatusProbe.swift in Sources */,
+				BF410000000000000000000000 /* DiskCache.swift in Sources */,
+				BF400000000000000000000000 /* ChapterPager.swift in Sources */,
+				BF000000000000000000000F /* Layout.swift in Sources */,
+				BF0000000000000000000010 /* WebSearchBridge.swift in Sources */,
+				BF0000000000000000000011 /* BrowseView.swift in Sources */,
+				BF0000000000000000000021 /* SourcesView.swift in Sources */,
+				BF0000000000000000000012 /* LoginEndpoints.swift in Sources */,
+				BF0000000000000000000013 /* AudioCache.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		CD0000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		CD0000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		CD0000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 248;
+				DEVELOPMENT_TEAM = "";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/../shared/build/bin/iosArm64/ReleaseFramework",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ios-shell/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.5.92;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dsh.tingshu;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+			};
+			name = Debug;
+		};
+		CD0000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 248;
+				DEVELOPMENT_TEAM = "";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/../shared/build/bin/iosArm64/ReleaseFramework",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ios-shell/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.5.92;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dsh.tingshu;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		CC0000000000000000000001 /* Build configuration list for PBXProject */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CD0000000000000000000001 /* Debug */,
+				CD0000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CC0000000000000000000002 /* Build configuration list for PBXNativeTarget "Tingshu" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CD0000000000000000000003 /* Debug */,
+				CD0000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AE0000000000000000000001 /* Project object */;
+}

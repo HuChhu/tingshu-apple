@@ -1,0 +1,45 @@
+name: swift-package-tests
+
+# [1.5.59 遗留 R3] ios/PlaybackTests 是独立 SwiftPM 包（3 个测试文件），以前不在任何 workflow 里，
+# 从来没在 CI 跑过。这里接进来：它不依赖 KMP framework、不依赖 UIKit，只要 macOS 自带的 swift。
+#
+# 现状（2026-12-02）：PlaybackCore 目标目前**汇编不过** —— 它 symlink 了 app 的 LocalStore.swift，
+# 而 LocalStore.swift:267 调用了 Layout.coverURL；测试包里的 Layout
+# （Sources/UILogic/Layout.swift）只搬了底部留白那一小段，没有 coverURL，跨 target 还得 import UILogic。
+# 所以拆两步：
+#   ① swift build --target UILogic  —— 必须过（拦住 Layout 副本的语法错误）
+#   ② swift test                     —— 先 continue-on-error 不阻塞，等 PlaybackCore 依赖补齐后
+#                                       删掉那行 continue-on-error 就自动转正
+on:
+  push:
+    branches: [main, 'ios-*', 'release-*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  swiftpm:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: swift version
+        run: swift --version
+
+      - name: build UILogic (底部留白副本必须能编译)
+        working-directory: ios/PlaybackTests
+        run: swift build --target UILogic
+
+      - name: swift test (接入中，暂不阻塞)
+        working-directory: ios/PlaybackTests
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee /tmp/swift-test.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: swift-test-log
+          path: /tmp/swift-test.log
+          if-no-files-found: ignore

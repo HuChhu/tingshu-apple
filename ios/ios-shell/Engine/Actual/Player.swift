@@ -1,0 +1,3696 @@
+import Foundation
+import AVFoundation
+import MediaPlayer
+import UIKit
+
+/// AVFoundation 的通知名在不同部署目标下是两套符号：
+/// 新名（AVPlayerItemFailedToPlayToEndTimeNotification）在 iOS 11.2+ 才存在，
+/// 老名（错误 key 字符串本身）在更老的系统上才是实际发出的那一个。
+/// 用同一个 Notification.Name 同时挂两路，保证任何系统版本都有人接。
+private enum AVCompatNames {
+    /// 与新名同值；单独命名是为了在 grep 里能审计「老系统路径」是否在位
+    static let failedToPlayToEnd = Notification.Name("AVPlayerItemFailedToPlayToEndTimeNotification")
+    /// AVPlayerItem.newErrorLogEntryNotification（解码/网络错误日志新增）
+    static let newErrorLogEntry = Notification.Name("AVPlayerItemNewErrorLogEntryNotification")
+    static let failedToPlayToEndErrorKey = "AVPlayerItemFailedToPlayToEndTimeErrorKey"
+}
+
+
+/// AVURLAsset 走自定义 scheme 时，由这个 delegate 真正发请求并回填数据。
+///
+/// 为什么必须换成 `dshmedia://` 这种自定义 scheme：
+/// AVFoundation 只在「系统网络栈认不出这个 scheme」时才调 resourceLoader。
+/// 原样传 https:// 的话 delegate 永远不会被调用，挂与不挂没区别。
+///
+/// 为什么必须自己发请求：
+/// ① `AVURLAssetHTTPHeaderFieldsKey` 是非公开 key，iOS 16+ 起不再稳定生效；
+/// ② 就算生效，302 跳转到真实 CDN 后 AVFoundation **不再带 header**，
+///    于是第二跳 403 → 永远不 readyToPlay → 起播超时（本次故障的直接成因）。
+/// 自己发请求时我们要手动跟随 302 并重新带上 header（`viaRedirect: true`）。
+///
+/// 线程：`setDelegate(_, queue: .main)` 让 resourceLoader 的请求同步跑在主队列；
+/// URLSession 也用 `delegateQueue: .main`，两边的回调因此落在同一个执行域。
+/// Apple 文档明确：resourceLoader 的请求「在你的队列上同步处理」，URLSession 的
+/// completion「在你的 operation queue 上调度」—— 都传主队列入即同域。
+/// AVAssetResourceLoadingRequest 不是线程安全的，跨线程回填会随机崩在
+/// `-[AVAssetResourceLoadingDataRequest respondWithData:]`。
+private final class ResourceLoaderDelegate: NSObject, AVAssetResourceLoaderDelegate, URLSessionDataDelegate {
+    /// 自定义 scheme。`dshmedia` 对应 http，`dshmedias` 对应 https。
+    static let scheme = "dshmedia"
+    /// URL 里的双斜杠（转义写法，避开注释剥离器）
+    static let sep: String = "//"
+
+    private let headers: [String: String]
+    /// var 而不是 let：init 里要先建一个占位 session，super.init() 之后才能用 self 当 delegate。
+    /// 回填没有独立队列：resourceLoader 与 URLSession 都落在主队列，见 init 注释。
+    private var session: URLSession
+
+    /// 已知容器类型（由 newItemWithLoader 按 URL 判定，和 AVURLAssetOutOfBandMIMETypeKey 同源）。
+    /// B站 CDN 一律回 application/octet-stream，而 AVPlayer 只看响应头里的 Content-Type：
+    /// 真机日志 loader resp mime=application/octet-stream + 只请求 bytes 0-1 就再无下文，
+    /// 就是被这个通用类型挡住。首包来不及嗅探（只有 2 字节），必须提前告诉它。
+    private let mimeHint: String?
+
+    init(headers: [String: String], mimeHint: String? = nil) {
+        self.headers = headers
+        self.mimeHint = mimeHint
+        // delegateQueue 必须给 .main：completionHandler 默认跑在 session 自己的后台队列，
+        // 那里拿到 AVAssetResourceLoadingRequest 再 respond 就是跨线程 —— 真机随机崩。
+        // 而 setDelegate(_, queue: .main) 也已指定主队列，两边同域后才安全。
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 15
+        cfg.timeoutIntervalForResource = 60
+        cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
+        // 单 host 连接压到 2：模板站普遍限并发，开太多会被风控
+        cfg.httpMaximumConnectionsPerHost = 2
+        // URLSession 必须挂 self 做 delegate：流式回填靠 didReceive response / didReceive data。
+        // delegateQueue 用 .main，和 setDelegate(_, queue: .main) 同域 ——
+        // AVAssetResourceLoadingRequest 不是线程安全的，跨线程回填会随机崩。
+        // 先建一个空 session 占位，super.init() 之后换成本类做 delegate
+        // （Swift 要求 super.init() 前不能用 self）。
+        self.session = URLSession(configuration: cfg, delegate: nil, delegateQueue: .main)
+        super.init()
+        self.session.invalidateAndCancel()
+        self.session = URLSession(configuration: cfg, delegate: self, delegateQueue: .main)
+    }
+
+    func tearDown() {
+        session.invalidateAndCancel()
+    }
+
+    // MARK: scheme 互转
+
+    static func isWrapped(_ u: URL) -> Bool {
+        let sch = u.scheme ?? ""
+        return sch.hasPrefix(scheme)
+    }
+
+    /// http(s)://host/path → dshmedia://host/path（https 走 dshmedias://）。
+    /// 系统网络栈不认识 dshmedia(s)，才会把请求交给 resourceLoader。
+    static func wrap(_ u: URL) -> URL? {
+        let s = (u.scheme ?? "").lowercased()
+        guard s == "http" || s == "https" else { return nil }
+        guard let marker = u.absoluteString.range(of: Self.sep) else { return nil }
+        let tail = String(u.absoluteString[marker.lowerBound...])
+        let prefix = (s == "https") ? "dshmedias" : "dshmedia"
+        return URL(string: prefix + ":" + tail)
+    }
+
+    /// dshmedia(s)://host/path → http(s)://host/path
+    static func unwrap(_ u: URL) -> URL? {
+        let s = (u.scheme ?? "").lowercased()
+        guard s == "dshmedia" || s == "dshmedias" else { return nil }
+        guard let marker = u.absoluteString.range(of: Self.sep) else { return nil }
+        let tail = String(u.absoluteString[marker.lowerBound...])
+        let prefix = (s == "dshmedias") ? "https" : "http"
+        return URL(string: prefix + ":" + tail)
+    }
+
+    // MARK: AVAssetResourceLoaderDelegate
+
+    /// 登记表：loadingRequest → 它的底层 dataTask。
+    /// 用途只有一个：didCancel 时真正把网络请求掐掉。没有它，用户快速切集会留下
+    /// 一堆还在下载的 task，把源站并发占满（模板站限 1~2 并发），下一集就永远拿不到数据。
+    private var tasks: [ObjectIdentifier: URLSessionDataTask] = [:]
+
+    func resourceLoader(_ resourceLoader: AVAssetResourceLoader,
+                        shouldWaitForLoadingOfRequestedResource loadingRequest: AVAssetResourceLoadingRequest) -> Bool {
+        guard let wrapped = loadingRequest.request.url, let orig = Self.unwrap(wrapped) else {
+            loadingRequest.finishLoading(with: NSError(domain: "dshmedia", code: -1,
+                                                       userInfo: [NSLocalizedDescriptionKey: "scheme 还原失败"]))
+            return false
+        }
+        var req = URLRequest(url: orig)
+        req.httpMethod = "GET"
+        req.timeoutInterval = 15
+        // identity：不接受 gzip，否则 AVFoundation 拿到的 length 和实际字节对不上
+        req.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+        for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
+
+        let offset = loadingRequest.dataRequest?.requestedOffset ?? 0
+        let len = loadingRequest.dataRequest?.requestedLength ?? 0
+        if loadingRequest.dataRequest == nil {
+            // AVFoundation 的第一条请求是纯 content-info（dataRequest == nil）：
+            // 它只想拿到「总长度 + 类型」，不想要任何音频字节。
+            // 这里如果不设 Range，就会变成整集 GET —— 60MB 的集在弱网下必然把
+            // 15 秒请求超时和 60 秒资源超时撞满，用户看到的就是「12 秒起播超时」。
+            // 用 bytes=0-1 探两个字节：长度信息就在 Content-Range 的 /TOTAL 里。
+            req.setValue("bytes=0-1", forHTTPHeaderField: "Range")
+        } else if offset > 0, len > 0 {
+            // 只要需要的那一段，不强求整集
+            req.setValue("bytes=\(offset)-\(offset + Int64(len) - 1)", forHTTPHeaderField: "Range")
+        } else if offset > 0 {
+            req.setValue("bytes=\(offset)-", forHTTPHeaderField: "Range")
+        } else if len > 0 {
+            // 从头读、且只要 len 个字节：首次起播就是这条，必须带上结束位置，
+            // 否则又退化成整集下载（流式能起播，但流量和内存都不该这么花）
+            req.setValue("bytes=0-\(Int64(len) - 1)", forHTTPHeaderField: "Range")
+        }
+
+        // 流式：dataTask 一收到 response / data 就回填，不等整集下完。
+        // 这是「12 秒不 ready」在新方案下仍会复现的根本原因：
+        // 60MB 的集用 dataTask 全缓冲，弱网下 60 秒才 finishLoading，AVPlayer 永远等不到首字节。
+        let task = session.dataTask(with: req)
+        tasks[ObjectIdentifier(loadingRequest)] = task
+        if let r = req.value(forHTTPHeaderField: "Range") {
+            originalRange[ObjectIdentifier(task)] = r
+        }
+        pendingRequests[task.taskIdentifier] = Pending(lr: loadingRequest, base: 0, written: 0, fulfilled: false)
+        task.resume()
+        return true
+    }
+
+    func resourceLoader(_ resourceLoader: AVAssetResourceLoader,
+                        didCancel loadingRequest: AVAssetResourceLoadingRequest) {
+        let key = ObjectIdentifier(loadingRequest)
+        guard let t = tasks.removeValue(forKey: key) else { return }
+        pendingRequests.removeValue(forKey: t.taskIdentifier)
+        t.cancel()                       // 必须真取消：否则切集后旧集还在后台吃带宽
+        CrashLog.write("PLAY", "loader cancel task=\(t.taskIdentifier)")
+    }
+
+    /// 每个任务的状态。acc 是「字节流里已经处理到哪」，不需要缓存整段 Data。
+    private struct Pending {
+        let lr: AVAssetResourceLoadingRequest
+        let base: Int64        // 本次响应 0 字节对应文件里的偏移（206 从 Content-Range 取，200 为 0）
+        var written: Int64     // 已经向 dataRequest 写过去的字节数
+        /// 已经写够 AVFoundation 要的区间，是**我们自己**主动 cancel 的。
+        /// 那种情况 didCompleteWithError 会带一个 -999 进来 —— 那是取消不是失败，
+        /// 必须按成功收尾，否则 item 被判 failed，界面报「请求被系统中断」，又播不了。
+        var fulfilled: Bool
+    }
+    private var pendingRequests: [Int: Pending] = [:]
+
+    // MARK: URLSessionDataDelegate
+
+    /// 收到响应头：立刻回填 contentInformationRequest 并放行。
+    /// 同时在这里就把 200/206 的基准偏移算好，后面切片全靠它。
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask,
+                    didReceive response: URLResponse,
+                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        guard var st = pendingRequests[dataTask.taskIdentifier] else {
+            completionHandler(.cancel)
+            return
+        }
+        // 首包实况必须在任何提前 return 之前记：4xx/5xx 走的是下面的 finishLoading 分支，
+        // 不先记的话起播超时会被误报成「没有任何响应」而不是「CDN 拒绝」。
+        let httpInfo = response as? HTTPURLResponse
+        let totalLength = Self.contentRangeTotal(response) ?? (httpInfo?.expectedContentLength ?? 0)
+        let acceptRanges = (httpInfo?.value(forHTTPHeaderField: "Accept-Ranges") ?? "").lowercased()
+        let rangeOK = (httpInfo?.statusCode == 206) || acceptRanges.contains("bytes")
+        Self.recordProbe(status: httpInfo?.statusCode ?? 0, totalLength: totalLength,
+                         rangeOK: rangeOK, mime: response.mimeType ?? "-")
+        if let http = response as? HTTPURLResponse, http.statusCode >= 400 {
+            st.lr.finishLoading(with: NSError(domain: NSURLErrorDomain, code: http.statusCode,
+                                              userInfo: [NSLocalizedDescriptionKey: "HTTP \(http.statusCode)"]))
+            pendingRequests.removeValue(forKey: dataTask.taskIdentifier)
+            tasks.removeValue(forKey: ObjectIdentifier(st.lr))
+            completionHandler(.cancel)
+            return
+        }
+        let base = Self.contentRangeStart(response)      // 200 → 0；206 → Content-Range 起点
+        let codeText = httpInfo.map { String($0.statusCode) } ?? "-"
+        let mimeText = response.mimeType ?? "-"
+        let crText = httpInfo?.value(forHTTPHeaderField: "Content-Range") ?? "-"
+        let acrText = httpInfo?.value(forHTTPHeaderField: "Accept-Ranges") ?? "-"
+        CrashLog.write("PLAY", "loader resp code=" + codeText + " mime=" + mimeText
+                        + " len=" + String(totalLength) + " range=" + (rangeOK ? "1" : "0")
+                        + " cr=" + crText + " acr=" + acrText)
+        st = Pending(lr: st.lr, base: base, written: 0, fulfilled: false)
+        pendingRequests[dataTask.taskIdentifier] = st
+
+        // 关键：contentLength 必须是整个文件长度（Content-Range 的 /total），
+        // contentType 必须是 UTI 而不是 MIME。填错 AVPlayer 会拒播或以为整集只有几十 KB。
+        if let info = st.lr.contentInformationRequest, let http = response as? HTTPURLResponse {
+            if totalLength > 0 {
+                info.contentLength = totalLength
+            }
+            // B 站 CDN 一律回 application/octet-stream：光看响应头 AVPlayer 认不出容器，
+            // 直接 -12847。同一个 URL 之前嗅到过就用缓存，没嗅到先沿用服务器的 MIME，
+            // 等第一块数据到了再按魔数纠正（见 didReceive data）。
+            let urlKey = st.lr.request.url?.absoluteString ?? ""
+            let cached = Self.sniffedMime[urlKey]
+            let serverMime = http.mimeType
+            // 顺序：嗅探缓存 > URL 已知容器(hint) > 服务器 MIME。
+            // 服务器给 application/octet-stream 时后两者必须有，否则 AVPlayer 直接放弃。
+            let useMime = Self.isGenericMime(serverMime)
+                ? (cached ?? mimeHint ?? serverMime)
+                : serverMime
+            info.contentType = Self.uti(forMime: useMime)
+            let mimeText = serverMime ?? "-"
+            let useText = useMime ?? "-"
+            let utiText = info.contentType ?? "-"
+            let cacheText = cached == nil ? "" : " sniff=cached"
+            let logLine = "loader mime→uti mime=" + mimeText + " use=" + useText + " uti=" + utiText + cacheText
+            CrashLog.write("PLAY", logLine)
+            // 只有服务器真接受 Range（206 或声明了 Accept-Ranges）才敢说支持，
+            // 否则 AVPlayer 会发起中段请求，而服务器只回 200 全量，等于白拉整集
+            // 【v1.4.9】只有 206，或 Accept-Ranges 明确含 "bytes" 时才算支持。
+            // 旧写法是「!= none」，nil（没这个头）也会被当成支持 —— 服务器根本没实现 Range，
+            // AVPlayer 却会一直发中段请求，拿到 200 全量后卡住。
+            info.isByteRangeAccessSupported = rangeOK
+        }
+        // 服务器忽略 Range 回了 200，但 AVFoundation 要的是中段：立刻判死，
+        // 别让用户对着"正在连接"等到 20 秒。
+        if base == 0, let dr = st.lr.dataRequest, dr.requestedOffset > 0,
+           let http = response as? HTTPURLResponse, http.statusCode == 200,
+           http.expectedContentLength > 0,
+           Int64(http.expectedContentLength) <= dr.requestedOffset {
+            st.lr.finishLoading(with: NSError(domain: "dshmedia", code: -2, userInfo: [
+                NSLocalizedDescriptionKey: "服务器忽略 Range 且长度不足（need \(dr.requestedOffset)）"]))
+            pendingRequests.removeValue(forKey: dataTask.taskIdentifier)
+            tasks.removeValue(forKey: ObjectIdentifier(st.lr))
+            completionHandler(.cancel)
+            return
+        }
+        completionHandler(.allow)
+    }
+
+    /// 收到数据块：按「当前需要的区间」切片立即 respond。
+    /// 连续流的偏移 = base + written；只有落在 [requestedOffset, +requestedLength) 里的部分才写。
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        guard var st = pendingRequests[dataTask.taskIdentifier] else { return }
+        // 第一块、且确实从文件 0 开始：按前 64 字节的容器魔数纠正 MIME。
+        // 只改 contentType（见 applySniffedMime），Range / 206 / 切片逻辑一律不碰。
+        if st.written == 0, st.base == 0, let reqURL = st.lr.request.url,
+           let sniffed = Self.sniffMIME(data) {
+            // ftyp 有两种：DASH 音频分片（.m4s/.m4a）和 durl 那种带视频轨的 .mp4。
+            // 后者标成 audio/mp4 会让 AVPlayer 按纯音频容器解析、一直不就绪，按 URL 分一下。
+            let mime = sniffed == "audio/mp4"
+                ? Self.mp4MIMEType(for: Self.unwrap(reqURL) ?? reqURL) : sniffed
+            let urlKey = reqURL.absoluteString
+            Self.rememberSniffedMime(mime, for: urlKey)
+            Self.applySniffedMime(mime, to: st.lr)
+            let hex = data.prefix(8).map { String(format: "%02X", Int($0)) }.joined(separator: " ")
+            CrashLog.write("PLAY", "loader sniff mime=" + mime
+                            + " uti=" + Self.uti(forMime: mime) + " head=" + hex)
+        }
+        Self.addProbeBytes(data.count)
+        guard let dr = st.lr.dataRequest else { st.written += Int64(data.count); pendingRequests[dataTask.taskIdentifier] = st; return }
+        let chunkStart = st.base + st.written
+        st.written += Int64(data.count)
+        pendingRequests[dataTask.taskIdentifier] = st
+
+        let wantLo = dr.requestedOffset
+        // requestedLength 是 Int，offsets 是 Int64 —— 必须显式转，不然编译期就报
+        // binary operator '+' cannot be applied to operands of type 'Int64' and 'Int'
+        let wantHi = wantLo + Int64(dr.requestedLength)
+        let chunkHi = chunkStart + Int64(data.count)
+        // 200 响应 + 要求中段：数据从 0 开始，要丢掉前面的 (wantLo - 0) 字节
+        let lo = max(wantLo, chunkStart)
+        let hi = min(wantHi, chunkHi)
+        if hi > lo {
+            let off = Int(lo - chunkStart)
+            let end = Int(hi - chunkStart)
+            if end <= data.count, off < end {
+                dr.respond(with: data.subdata(in: off..<end))
+            }
+        }
+        // 已经写够了就不用再等剩下的字节（只有明确的区间请求才提前掐断）。
+        // 掐之前先打 fulfilled：cancel 会让 didCompleteWithError 带一个 -999 回来，
+        // 不标记的话会被当成真失败，界面直接跳「请求被系统中断」。
+        if dr.requestsAllDataToEndOfResource == false, dr.requestedLength > 0,
+           st.written >= (wantLo - st.base) + Int64(dr.requestedLength) {
+            var done = pendingRequests[dataTask.taskIdentifier] ?? st
+            done.fulfilled = true
+            pendingRequests[dataTask.taskIdentifier] = done
+            dataTask.cancel()
+        }
+    }
+
+    /// 302 手动跟随：**不走 URLSession 自动跳转**，每跳重建 request 重新注入 headers 与 Range。
+    /// 系统的 AVURLAsset 在跳转后会丢 header，xmcdn 第二跳因此 403 —— 这是我们自己跟随的全部理由。
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        guard let st = pendingRequests[task.taskIdentifier] else { completionHandler(nil); return }
+        let hop = (redirectHops[ObjectIdentifier(task)] ?? 0) + 1
+        redirectHops[ObjectIdentifier(task)] = hop
+        guard hop <= 5 else {
+            st.lr.finishLoading(with: NSError(domain: NSURLErrorDomain, code: NSURLErrorHTTPTooManyRedirects,
+                                              userInfo: [NSLocalizedDescriptionKey: "跳转超过 5 次"]))
+            pendingRequests.removeValue(forKey: task.taskIdentifier)
+            tasks.removeValue(forKey: ObjectIdentifier(st.lr))
+            completionHandler(nil)
+            return
+        }
+        var r2 = request
+        r2.httpMethod = "GET"
+        r2.timeoutInterval = 15
+        r2.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+        for (k, v) in headers { r2.setValue(v, forHTTPHeaderField: k) }
+        if let range = originalRange[ObjectIdentifier(task)] {
+            r2.setValue(range, forHTTPHeaderField: "Range")
+        }
+        CrashLog.write("PLAY", "redirect hop=\(hop) -> \(request.url?.host ?? "?")")
+        completionHandler(r2)
+    }
+
+    /// 完成：成功就 finishLoading，失败就 finishLoading(with:)
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        defer {
+            redirectHops.removeValue(forKey: ObjectIdentifier(task))
+            originalRange.removeValue(forKey: ObjectIdentifier(task))
+        }
+        guard let st = pendingRequests.removeValue(forKey: task.taskIdentifier) else { return }
+        // didCancel 已经把它从表里摘掉，这里就不再回调（避免 finishLoading 两次）
+        tasks.removeValue(forKey: ObjectIdentifier(st.lr))
+        if let e = error as NSError?, e.code == NSURLErrorCancelled {
+            if st.lr.isFinished { return }
+            if st.fulfilled {
+                // 我们自己写够了才掐的，-999 只是取消通知，按成功收尾
+                st.lr.finishLoading()
+                return
+            }
+        }
+        if let error = error, !st.fulfilled {
+            st.lr.finishLoading(with: error)
+            return
+        }
+        // 走到这里说明数据已按片回填完，收尾
+        if !st.lr.isFinished { st.lr.finishLoading() }
+    }
+
+    private var redirectHops: [ObjectIdentifier: Int] = [:]
+    private var originalRange: [ObjectIdentifier: String] = [:]
+    /// Content-Range 的 /total 段（整集字节数）。取不到返回 nil。
+    private static func contentRangeTotal(_ resp: URLResponse?) -> Int64? {
+        guard let http = resp as? HTTPURLResponse, http.statusCode == 206,
+              let cr = http.value(forHTTPHeaderField: "Content-Range"),
+              let slash = cr.lastIndex(of: "/") else { return nil }
+        let s = cr[cr.index(after: slash)...].trimmingCharacters(in: .whitespaces)
+        guard let v = Int64(s), v > 0 else { return nil }
+        return v
+    }
+
+    /// MIME → UTI。给错的 UTI 会让 AVPlayer 拒播，识别不了就交 public.audio 让它自己嗅探。
+    private static func uti(forMime mime: String?) -> String {
+        let m = (mime ?? "").lowercased()
+        if m.contains("mpeg") { return "public.mp3" }
+        if m.contains("mp4") || m.contains("m4a") || m.contains("aac") { return "public.mpeg-4-audio" }
+        if m.contains("wav") { return "com.microsoft.waveform-audio" }
+        return "public.audio"
+    }
+
+    /// 同一套 mp4 判定（OutOfBand MIME 与 sniff 共用）：
+    /// DASH 音频分片 / 纯音频容器 → audio/mp4；B 站 durl（bilivideo 上的普通 .mp4，带视频轨）→ video/mp4。
+    /// 其它站点的 ftyp 仍按 audio/mp4：它们绝大多数是纯音频 mp4，不能因为没写扩展名就改标成视频。
+    static func mp4MIMEType(for url: URL) -> String {
+        let s = url.absoluteString.lowercased()
+        if s.contains(".m4s") || s.contains(".m4a") || s.contains(".aac") { return "audio/mp4" }
+        if (url.host ?? "").lowercased().contains("bilivideo") { return "video/mp4" }
+        return "audio/mp4"
+    }
+
+    // MARK: 首包实况（起播超时归因）
+
+    /// 最近一次响应实况。只用于错误文案归因，不参与播放决策。
+    /// 主队列读写（delegateQueue 与 resourceLoader 都是 .main）。
+    struct ResponseProbe {
+        var status: Int = 0
+        var totalLength: Int64 = 0
+        var rangeOK = false
+        var mime = "-"
+        var receivedBytes: Int64 = 0
+        var at = Date.distantPast
+    }
+
+    private static var probe = ResponseProbe()
+
+    static func lastProbe() -> ResponseProbe { probe }
+    static func resetProbe() { probe = ResponseProbe() }
+
+    private static func recordProbe(status: Int, totalLength: Int64, rangeOK: Bool, mime: String) {
+        probe = ResponseProbe(status: status, totalLength: totalLength, rangeOK: rangeOK,
+                              mime: mime, receivedBytes: 0, at: Date())
+    }
+
+    private static func addProbeBytes(_ n: Int) {
+        probe.receivedBytes += Int64(n)
+    }
+
+    // MARK: 容器嗅探（B 站 CDN 只回 application/octet-stream）
+
+    /// 同一个 URL 嗅到的真实 MIME。AVFoundation 会对同一集发多次 Range 请求，
+    /// 只有从偏移 0 开始的那次能看到文件头，后续请求靠这份缓存从一开始就是对的 UTI。
+    /// 只在主队列读写：resourceLoader 队列和 URLSession delegateQueue 都是 .main（见 init）。
+    private static var sniffedMime: [String: String] = [:]
+
+    private static func rememberSniffedMime(_ mime: String, for url: String) {
+        if sniffedMime.count > 64 { sniffedMime.removeAll() }   // 长播几小时也不会无限涨
+        sniffedMime[url] = mime
+    }
+
+    /// 前 64 字节认容器；认不出返回 nil，调用方保持服务器原 MIME。
+    /// - ftyp / styp：ISO BMFF（m4a / m4s / DASH 分片）→ audio/mp4
+    /// - ID3v2 头、MPEG 帧同步（0xFFFB 等）→ audio/mpeg
+    /// ADTS AAC 的同步字是 0xFFF1 / 0xFFF9，layer 位为 0，不能当 MP3 认。
+    private static func sniffMIME(_ data: Data) -> String? {
+        guard data.count >= 4 else { return nil }
+        let head = [UInt8](data.prefix(64))
+        if head.count >= 8,
+           head[4] == 0x66, head[5] == 0x74, head[6] == 0x79, head[7] == 0x70 {
+            return "audio/mp4"          // f t y p
+        }
+        if head.count >= 8,
+           head[4] == 0x73, head[5] == 0x74, head[6] == 0x79, head[7] == 0x70 {
+            return "audio/mp4"          // s t y p（DASH 媒体分片）
+        }
+        if head[0] == 0x49, head[1] == 0x44, head[2] == 0x33 {
+            return "audio/mpeg"         // ID3
+        }
+        if head[0] == 0xFF, (head[1] & 0xE0) == 0xE0, (head[1] >> 1) & 0x03 != 0 {
+            return "audio/mpeg"         // MPEG audio frame sync（0xFFFB…）
+        }
+        return nil
+    }
+
+    /// application/octet-stream 这类「什么都可能」的 MIME 才值得用嗅探结果替换。
+    private static func isGenericMime(_ mime: String?) -> Bool {
+        let m = (mime ?? "").lowercased().trimmingCharacters(in: .whitespaces)
+        return m.isEmpty
+            || m == "application/octet-stream"
+            || m == "binary/octet-stream"
+            || m == "application/binary"
+            || m == "application/unknown"
+    }
+
+    /// 把嗅到的 MIME 写回 loadingRequest：只覆盖 contentType，不动 contentLength /
+    /// isByteRangeAccessSupported（那两项由响应头决定）。
+    private static func applySniffedMime(_ mime: String, to lr: AVAssetResourceLoadingRequest) {
+        guard !lr.isFinished, let info = lr.contentInformationRequest else { return }
+        let uti = Self.uti(forMime: mime)
+        if info.contentType != uti { info.contentType = uti }
+    }
+
+    /// 206 响应的 Content-Range: bytes 0-1048575/5242880 → 0；200 响应 → 0
+    private static func contentRangeStart(_ resp: URLResponse?) -> Int64 {
+        guard let http = resp as? HTTPURLResponse, http.statusCode == 206,
+              let cr = http.value(forHTTPHeaderField: "Content-Range"),
+              let sp = cr.firstIndex(of: " "), let dash = cr.firstIndex(of: "-") else { return 0 }
+        let s = cr[cr.index(after: sp)..<dash].trimmingCharacters(in: .whitespaces)
+        return Int64(s) ?? 0
+    }
+}
+
+/// 播放器。契约四态 → PlayerState。
+/// 纪律：
+///   - AVQueuePlayer 预插下一章，防章节间隙被系统挂起
+///   - headers 由共享核心按 host 精确匹配过滤后原样注入（AVURLAssetHTTPHeaderFieldsKey），不加工
+///   - 播放进度每 5 秒落一次 LocalStore，退出/切后台也能续上
+/// 加固（播放链路异常位）：
+///   - item.status / AVPlayerItemFailedToPlayToEndTime / AVPlayerItemPlaybackStalled 三路监听，
+///     404、HTML 错误页、断网都落到 .error 并给真实原因，不再永久 loading
+///   - 每次换章先 detach 旧 item 的观察（KVO + 通知）、清 item 级 timeObserver，防重复注册
+///   - state 只走 apply() 单一入口，允许集合显式列出，卡死态可在 error 里点播放重试
+///   - 播放地址请求带代际号，快速连点两集时晚到的旧响应直接丢弃
+///   - 切章 / 暂停 / 停止 / 后台 / 前后台切换 / 即将退出，全部强制落一次进度
+@MainActor
+final class Player: NSObject, ObservableObject {
+    var currentSourceId: String = "ximalaya-open"
+
+    static let shared = Player()
+
+    enum PlayerState: String {
+        case playing = "播放中", paused = "已暂停", loading = "解析地址…",
+             error = "播放失败", stopped = "已停止"
+    }
+
+    @Published private(set) var state: PlayerState = .stopped
+    @Published private(set) var nowPlaying: String = ""
+
+    /// 自动连播停下的位置要同步到标题，否则用户看到「第2集」却被告知第4集不可播
+    func setNowPlayingTitle(_ t: String) { nowPlaying = t }
+    /// 是否展示全屏播放页（迷你条点击 → true；全屏页下拉关闭 → false）
+    /// 放在 Player 上而不是根视图，是因为「播完自动进全屏」「错误页跳播放」都要能触发它。
+    @Published var showFullScreen: Bool = false
+    @Published private(set) var errorText: String?
+    @Published private(set) var position: Double = 0        // 0...1
+    @Published private(set) var elapsedText: String = "0:00"
+    @Published private(set) var durationText: String = "0:00"
+    /// 失败后可点的补救动作（有值 = 播放页显示「重试」按钮）
+    @Published private(set) var canRetry: Bool = false
+    /// 起播进度的口语化提示（「正在取地址…」「正在连接…」「正在解码…」），
+    /// 与 state 分开：state 只有 4 态，用户需要知道「卡在哪一步」。
+    @Published private(set) var stageHint: StartStage = .idle
+
+    /// 起播四阶段。失败文案必须带上它，否则用户只会看到「播放失败」四个字。
+    enum StartStage: String {
+        case idle, resolving, connecting, decoding, playing
+        var label: String {
+            switch self {
+            case .idle, .resolving: return "正在取地址…"
+            case .connecting: return "正在连接源站…"
+            case .decoding: return "正在解码…"
+            case .playing: return "播放中"
+            }
+        }
+    }
+
+    private let queue: AVQueuePlayer = {
+        let p = AVQueuePlayer()
+        // 【2026-12-02 真机证据】B站单集 9 小时 / 370MB 的 dash 音频，地址实测 206 正常，
+        // 但 AVPlayer 默认 automaticallyWaitsToMinimizeStalling=true：它要攒够缓冲才 ready，
+        // 大文件在移动网络下 20 秒都攒不到 → 我们自己的看门狗判死，用户看到「加载失败」。
+        // 关掉它，首包到手就能起播；弱网卡顿由系统自适应 + 我们的 errorText 兜。
+        p.automaticallyWaitsToMinimizeStalling = false
+        return p
+    }()
+    /// 改变播放位置命令 / 进度条的分母（P2-6）：
+    /// currentDuration 在空队列或刚起播时是 0，直接 max(d, 1) 只能挡住 0，挡不住 NaN，
+    /// 结果 0/1 或 NaN 传给 seek，进度条不收敛。这里先判 isFinite && > 0。
+    private var safeDuration: Double {
+        let d = currentDuration
+        guard d.isFinite, d > 0 else { return 1 }
+        return d
+    }
+    /// AVQueuePlayer 没有 .duration；统一从 currentItem 取（换章时随 item 更新）
+    private var currentDuration: Double {
+        guard let d = queue.currentItem?.duration.seconds, d.isFinite, d > 0 else { return 0 }
+        return d
+    }
+    private var current: SharedBridge.EpisodeRow?
+    private var currentBook: SharedBridge.BookCard?
+
+    // ---------- 状态机 ----------
+    // 原实现里 state 有 14 处直接赋值，.error 之后只有重新点一集才能动，
+    // 播放页的播放键在 .error 时被 disabled —— 用户就卡死在死界面上。
+    // 现在只走 apply()：单一入口 + 显式允许集合，越界动作被拒绝而不是静默写脏。
+
+    private func apply(_ next: PlayerState) {
+        guard next != state else { return }
+        let allowed: [PlayerState: Set<PlayerState>] = [
+            .stopped: [.loading, .stopped],
+            .loading: [.playing, .paused, .error, .stopped],
+            .playing: [.paused, .loading, .error, .stopped],
+            .paused:  [.playing, .loading, .error, .stopped],
+            // 失败态只能被「重新播」「显式重试」「停止」带走，杜绝 loading 卡死
+            .error:   [.loading, .stopped, .error]
+        ]
+        guard (allowed[state] ?? []).contains(next) else {
+            #if DEBUG
+            debugPrint("[Player] 拒绝非法状态迁移 " + state.rawValue + " -> " + next.rawValue)
+            #endif
+            return
+        }
+        state = next
+        if next != .error { canRetry = false }
+        // 注意：这里不直接刷锁屏信息。apply 在 init 的观察回调里也会触发，
+        // 那时 self 还没完全构造好；统一由各动作在改完状态后显式刷新。
+    }
+
+    /// 取播放地址失败 → 有集在手就允许重试
+    private func failAddress(_ msg: String) {
+        cancelStartWatchdog(reachedReady: nil)
+        // [复核2 R3] 同集重试失败时 trackId/sourceId 没变，证据不会自动失效，
+        // banner 会继续显示上一轮成功起播的档位 —— 那是旧事实，必须清掉。
+        actualQualityTrackId = 0
+        CrashLog.playbackFailed(
+            book: currentBook?.title ?? "?",
+            episode: current?.title ?? "?",
+            trackId: current?.trackId ?? 0,
+            source: currentSourceId, reason: "ADDR: " + msg)
+        stageHint = .idle
+        errorText = "取地址失败：" + msg      // 阶段前缀：用户能分清是引擎侧还是播放器侧
+        canRetry = (current != nil)
+        resetPipeline()          // 连地址都没拿到，旧 item 必须清掉，否则界面还会插一句旧集
+        apply(.error)
+        updateNowPlayingInfo()
+    }
+
+    /// 播放链路失败 → 记原因、落进度、给重试
+    private func failPlayback(_ msg: String) {
+        cancelStartWatchdog(reachedReady: nil)
+        CrashLog.playbackFailed(
+            book: currentBook?.title ?? "?",
+            episode: current?.title ?? "?",
+            trackId: current?.trackId ?? 0,
+            source: currentSourceId, reason: "PLAY: " + msg)
+        saveProgress(force: true)
+        // 阶段前缀：加载阶段 / 解码阶段分开，用户截图能直接定位
+        let stage: String = state == .playing ? "解码" : "加载"
+        errorText = "【" + stage + "】" + msg
+        stageHint = .idle
+        canRetry = (current != nil)
+        // 失败即清队列：AVQueuePlayer 留着 failed item 时会一直挂在 currentItem 上，
+        // 后续 resume/skip 全都作用在这个死 item，表现为「点了没反应」
+        resetPipeline()
+        apply(.error)
+        updateNowPlayingInfo()   // 锁屏上的比例要反映「停了」，不能还挂着 playing
+    }
+
+    /// 播放页「重试」按钮入口：地址过期/网络恢复后重新取地址起播
+    func retry() {
+        guard let ep = current else { return }
+        playEpisode(ep, book: currentBook, sourceId: currentSourceId, episodes: currentEpisodes)
+    }
+
+    // ---------- 锁屏/控制中心/耳机线控 ----------
+    // IPA 质检发现：全工程 0 处 MPRemoteCommandCenter，装上后锁屏无播放信息、
+    // 耳机线控失效。听书 App 这是体验硬伤（开车/运动场景全靠线控）。
+    // 闭包型 target 无法 removeTarget(nil)，object 换成 Player.shared 后，
+    // 后续 alloc 出来的实例不再二次挂载；当前远程命令响应一律先查 isLive 守卫。
+
+    private var remoteTargets: [(MPRemoteCommand, Any)] = []
+
+    /// 续播 seek 等 duration 用的 KVO token（见 observeDurationForPendingSeek）
+    private var pendingSeekDurationObs: NSKeyValueObservation?
+
+    private func installRemoteCommands() {
+        let cc = MPRemoteCommandCenter.shared()
+        let guardCmd: () -> Bool = { Player.shared.isLive }
+
+        addRemote(cc.playCommand, guard: guardCmd) { [weak self] _ in
+            guard let self else { return .commandFailed }
+            // 失败态：线控播放键 = 重试（不用点亮屏幕回 App）
+            if self.state == .error { self.retry(); return .success }
+            self.resume()
+            return .success
+        }
+        addRemote(cc.pauseCommand, guard: guardCmd) { [weak self] _ in
+            self?.pause(); return .success
+        }
+        addRemote(cc.togglePlayPauseCommand, guard: guardCmd) { [weak self] _ in
+            guard let self else { return .commandFailed }
+            if self.state == .playing { self.pause() } else { self.resume() }
+            return .success
+        }
+        // [复查I R5] 以前写死 10 秒，用户把快进改成 30 秒后锁屏仍显示 10 秒。
+        let seekSecs = NSNumber(value: LocalStore.loadPlayPrefs().seekSeconds)
+        cc.skipForwardCommand.preferredIntervals = [seekSecs]
+        cc.skipBackwardCommand.preferredIntervals = [seekSecs]
+        addRemote(cc.skipForwardCommand, guard: guardCmd) { [weak self] _ in
+            self?.skip(true); return .success
+        }
+        addRemote(cc.skipBackwardCommand, guard: guardCmd) { [weak self] _ in
+            self?.skip(false); return .success
+        }
+        // 蓝牙/车机/耳机线控的上一首/下一首：以前完全没注册，所以只能暂停播放。
+        // 映射到章节切换，和播放页左右按钮同一套逻辑。
+        cc.nextTrackCommand.isEnabled = true
+        cc.previousTrackCommand.isEnabled = true
+        addRemote(cc.nextTrackCommand, guard: guardCmd) { [weak self] _ in
+            guard let self else { return .commandFailed }
+            guard self.canGoNextChapter else { return .noSuchContent }
+            self.goToChapter(offset: 1)
+            return .success
+        }
+        addRemote(cc.previousTrackCommand, guard: guardCmd) { [weak self] _ in
+            guard let self else { return .commandFailed }
+            guard self.canGoPreviousChapter else { return .noSuchContent }
+            self.goToChapter(offset: -1)
+            return .success
+        }
+        addRemote(cc.changePlaybackPositionCommand, guard: guardCmd) { [weak self] ev in
+            guard let self, let e = ev as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
+            // P2-6：分母不能是 0/NaN —— safeDuration 已判 isFinite 且 > 0
+            self.seek(toFraction: e.positionTime / self.safeDuration)
+            return .success
+        }
+    }
+
+    private func addRemote(
+        _ cmd: MPRemoteCommand,
+        guard liveGuard: @escaping () -> Bool,
+        handler: @escaping (MPRemoteCommandEvent) -> MPRemoteCommandHandlerStatus
+    ) {
+        // P1-04：用 addTarget(_:action:) 而不是闭包。
+        // selector 由 Objective-C 运行时在主线程调用，天然隔离正确。
+        // 闭包方式可能在任意线程触发，导致 @MainActor 越界。
+        // 防御：同一个 command 重复注册会让 remoteHandlers 字典键覆盖、旧 handler 永久失效。
+        // 历史上 playCommand 就因此在线控场景失灵过。
+        if remoteHandlers[cmd] != nil {
+            #if DEBUG
+            debugPrint("[Player] 重复注册 remote command，已忽略：" + String(describing: cmd))
+            #endif
+            return
+        }
+        let token = cmd.addTarget(self, action: #selector(handleRemoteCommand(_:)))
+        remoteTargets.append((cmd, token))
+        // 保存 handler 供 selector 调用
+        remoteHandlers[cmd] = { ev in
+            guard liveGuard() else { return .commandFailed }
+            return handler(ev)
+        }
+    }
+    
+    private var remoteHandlers: [MPRemoteCommand: (MPRemoteCommandEvent) -> MPRemoteCommandHandlerStatus] = [:]
+    
+    @objc private func handleRemoteCommand(_ event: MPRemoteCommandEvent) -> MPRemoteCommandHandlerStatus {
+        let cmd = event.command
+        return remoteHandlers[cmd]?(event) ?? .commandFailed
+    }
+
+    private func updateNowPlayingInfo() {
+        // [复查I R1] 上一轮注册 next/previousTrack 时只在 init 里把 isEnabled 设成 true，
+        // 之后再没更新过：播第 1 章或最后一章时锁屏/车机仍显示两个键可点，
+        // 按下去只返回 .noSuchContent、毫无反应，用户以为按键坏了。
+        // 可用态必须跟章节边界一致（与播放页左右按钮同一判据）。
+        let cc = MPRemoteCommandCenter.shared()
+        cc.nextTrackCommand.isEnabled = canGoNextChapter
+        cc.previousTrackCommand.isEnabled = canGoPreviousChapter
+
+        var info: [String: Any] = [:]
+        info[MPMediaItemPropertyTitle] = current?.title ?? ""
+        info[MPMediaItemPropertyArtist] = currentBook?.title ?? ""
+        // 失败/停止时锁屏不能显示「正在播放」，否则系统会持续把 App 当活动播放器
+        let live = (state == .playing)
+        info[MPNowPlayingInfoPropertyPlaybackRate] = live ? 1.0 : 0.0
+        let dur = currentDuration
+        if dur.isFinite && dur > 0 {
+            info[MPMediaItemPropertyPlaybackDuration] = dur
+            info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = queue.currentTime().seconds
+        }
+        // 【build197】锁屏封面也走 Layout.coverURL：协议相对 //imagev2...、未编码中文、旧的
+        // 双 host 脏数据直接 URL(string:) 会解析失败或 404，锁屏就只剩灰块。
+        if live, let u = currentBook?.coverUrl, let url = Layout.coverURL(u) {
+            info[MPMediaItemPropertyArtwork] = Self.makeArtwork(url)
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info.isEmpty ? nil : info
+    }
+
+    /// 封面异步取 + 进程内缓存：原实现在 MPMediaItemArtwork 闭包里同步
+    /// Data(contentsOf:) —— 锁屏每次布局都会在主线程上发起一次网络请求，
+    /// 弱网下直接触发 watchdog 掉帧；断网时每次再等一轮超时。
+    private static let artworkLock = NSLock()
+    private static var artworkCache: [String: UIImage] = [:]
+
+    private static func makeArtwork(_ url: URL) -> MPMediaItemArtwork {
+        let key = url.absoluteString
+        artworkLock.lock()
+        let cached = artworkCache[key]
+        artworkLock.unlock()
+        return MPMediaItemArtwork(boundsSize: CGSize(width: 400, height: 400)) { size in
+            if let img = cached { return img }
+            artworkLock.lock()
+            let hit = artworkCache[key]
+            artworkLock.unlock()
+            if let hit { return hit }
+            if let d = try? Data(contentsOf: url), let img = UIImage(data: d) {
+                artworkLock.lock(); artworkCache[key] = img; artworkLock.unlock()
+                return img
+            }
+            return UIImage()
+        }
+    }
+
+    private func clearNowPlaying() {
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+    }
+    private var timeObserver: Any?
+    /// 绑在当前 item 上的 timeObserver（队列条数变化时系统会把实例 observer 摘掉）
+    private var itemObserver: Any?
+    private weak var observedItem: AVPlayerItem?
+    private var itemObservation: NSKeyValueObservation?
+    private var endObserver: NSObjectProtocol?
+    private var itemNotificationTokens: [NSObjectProtocol] = []
+    private var lastSavedMs: Int64 = 0
+    /// 播放地址请求代际：每点一集 +1，晚到的旧响应丢弃
+    private var requestGeneration: Int = 0
+    /// 本次起播请求的起点（beginRequest 置位）：日志里量「点播 → 起播」的总耗时
+    private var requestStartedAt = Date.distantPast
+
+    /// 计时小工具：日志统一用毫秒，方便在真机上按字段对比改前改后
+    static func msSince(_ date: Date) -> Int {
+        max(0, Int(Date().timeIntervalSince(date) * 1000))
+    }
+    /// 当前这次起播是不是「自动连播触发的」。用于把会员限制降级成暂停提示，而不是错误页。
+    private var autoAdvancing = false
+    /// 下一次 playEpisode 是连播发起的（advanceAfterEnding 置 true，playEpisode 消费后清零）
+    private var isAutoAdvancePending = false
+    /// 正在后台挂着等地址的那一集（不落进度，避免把续播点写到错误位置）
+    private var requestingEpisode = false
+    /// 起播超时看门狗：URL 已拿到但 item 迟迟不 readyToPlay → 给可读文案 + 自动降级无 header 重试一次
+    private var startWatchdog: Task<Void, Never>?
+    /// 「已 ready 但时间不走」哨兵（与起播看门狗分开，ready 之后接手）
+    private var progressWatchdog: Task<Void, Never>?
+    /// 已经降级重试过的 trackId（同一个 item 只降级一次，防循环）
+    private var fallbackTriedTrack: Int64 = -1
+    /// 当前 item 的请求头（降级重试要用）
+    private var currentHeaders: [String: String] = [:]
+    /// 当前这次起播走的哪条路（local / remote / remote-loader），失败时决定回退策略
+    private var viaOfCurrent: String = ""
+    /// 当前 item 的源地址（重建立 AVURLAsset 用）
+    private var currentAssetURL: URL?
+    /// 未包装的原始 http(s) URL（loader 场景下 currentAssetURL 可能被 scheme 替换前的副本）
+    private var currentOriginalURL: URL?
+    /// 待执行的续播/跳片头位置（毫秒）。ready 之后由 applyPendingStartSeek() 校验后执行。
+    private var pendingStartSeekMs: Int64?
+    /// 本次起播的墙钟时刻。① 判断 stalled 是不是「起播阶段」 ② 计时播完的自动续章
+    private var startedAt: Date = .distantPast
+    /// AVAsset 只弱引用 resourceLoader 的 delegate，必须由我们强持有一份，
+    /// 否则 item 还没 ready 就被释放 → 永远不 ready（这是最隐蔽的一条）。
+    private var loaderRetainer: ResourceLoaderDelegate?
+
+    /// 快进/快退是否可用：只有真的挂着 item 才能 seek（error/stopped 时队列是空的）
+    var canSeek: Bool {
+        guard state == .playing || state == .paused else { return false }
+        return queue.currentItem != nil
+    }
+
+    /// 远程命令/后台回调只对活着的那个实例生效
+    private var isLive: Bool { Player.shared === self }
+
+    // ===== 睡眠定时 =====
+    /// 用户是否手动取消过定时。取消后自动连播换章不得再按 prefs 自动重开。
+    private var sleepCancelledByUser = false
+    /// 按时间停：到点执行的截止时刻
+    private var sleepDeadline: Date?
+    /// 按章节停：还剩几章（<0 表示没启用）
+    private var sleepChaptersLeft: Int = -1
+
+    /// 启动定时（minutes > 0 用时间；chapters > 0 用章节，二者取一个）
+    func startSleepTimer(minutes: Int, chapters: Int) {
+        sleepCancelledByUser = false
+        var prefs = LocalStore.loadPlayPrefs()
+        if minutes > 0 {
+            sleepDeadline = Date().addingTimeInterval(TimeInterval(minutes * 60))
+            sleepChaptersLeft = -1
+            prefs.sleepLastMinutes = minutes
+        } else if chapters > 0 {
+            sleepDeadline = nil
+            sleepChaptersLeft = chapters
+            prefs.sleepLastChapters = chapters
+        }
+        LocalStore.savePlayPrefs(prefs)
+        scheduleSleepCheck()
+    }
+
+    /// 取消定时
+    func cancelSleepTimer() {
+        sleepCancelledByUser = true
+        sleepDeadline = nil
+        sleepChaptersLeft = -1
+        sleepTimer?.invalidate()
+        sleepTimer = nil
+    }
+
+    /// 按章节：消耗一章；返回 true 表示该停了
+    private func consumeSleepChapter() -> Bool {
+        guard sleepChaptersLeft > 0 else { return false }
+        sleepChaptersLeft -= 1
+        return sleepChaptersLeft == 0
+    }
+
+    private var sleepTimer: Timer?
+
+    private func scheduleSleepCheck() {
+        sleepTimer?.invalidate()
+        guard let deadline = sleepDeadline else { sleepTimer = nil; return }
+        let interval = deadline.timeIntervalSinceNow
+        guard interval > 0 else { pause(); cancelSleepTimer(); return }
+        let t = Timer(timeInterval: interval, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.pause()
+                self.cancelSleepTimer()
+            }
+        }
+        // 用 common 模式：默认 default 模式下用户滚动列表时定时器不触发，睡点会延后
+        RunLoop.main.add(t, forMode: .common)
+        sleepTimer = t
+    }
+
+    /// 重启 App 后按上次设置重新定时（prefs.sleepAutoEnable）
+    /// 冷启动恢复「上次在听的那一集」。
+    ///
+    /// 【2026-11-26 修「清后台重开，悬浮条不出现」】
+    /// Player 是单例，但进程重启后它的 state 是初始的 .stopped、nowPlaying 是空串，
+    /// 而迷你条的显示条件是 `state != .stopped && !nowPlaying.isEmpty` —— 于是永远不显示。
+    /// 以前也没有任何地方从历史记录里读回来，等于「重开 App 就忘了你在听什么」。
+    ///
+    /// 这里只恢复**展示状态**：标题、曲目、书的身份、封面。
+    /// 不自动起播（用户没按播放键），也不预取音频地址（地址有时效，等用户点了再取）。
+    func restoreLastPlaybackIfNeeded() {
+        guard state == .stopped, current == nil else { return }
+        guard let last = LocalStore.loadRecent().first else { return }
+        let ep = SharedBridge.EpisodeRow(
+            title: last.episodeTitle,
+            trackId: last.trackId,
+            index: 0,
+            durationMs: 0,
+            coverUrl: last.coverUrl,
+            url: last.episodeUrl
+        )
+        current = ep
+        currentSourceId = last.sourceId
+        // 【2026-11-27 修审计发现】光恢复 current 不够：用户按播放键走 resume() → retry()
+        // → playEpisode(ep, book: currentBook) —— currentBook 是 nil 时 beginRequest 会把书身份清掉，
+        // 于是「进度存到哪本书」丢失，下一次恢复会读错。
+        // 用 Recent 里已有的字段拼一个最小 BookCard（只要 bookUrl 用于 BookKey/进度即可）。
+        currentBook = SharedBridge.BookCard(
+            bookUrl: last.bookUrl,
+            title: last.bookTitle,
+            author: "",
+            coverUrl: last.coverUrl,
+            albumId: SharedBridge.albumId(from: last.bookUrl),
+            trackCount: 0,
+            playCount: 0,
+            isFinished: nil,
+            intro: "",
+            sourceId: last.sourceId
+        )
+        nowPlaying = last.episodeTitle
+        // 恢复成 paused 而不是 playing：界面显示「有一条在听」，但不会自己出声。
+        apply(.paused)
+        // 进度键是 sourceId:albumId:bookUrl；用 albumId=0 拼 key 永远查不到（review task-12 #1）
+        let saved = LocalStore.progress(for: BookKey(sourceId: last.sourceId,
+            albumId: SharedBridge.albumId(from: last.bookUrl), bookUrl: last.bookUrl))
+        if let saved, saved.trackId == last.trackId, saved.durationMs > 0 {
+            position = min(1, max(0, Double(saved.positionMs) / Double(saved.durationMs)))
+            elapsedText = fmt(saved.positionMs)
+            durationText = fmt(saved.durationMs)
+        } else {
+            position = 0
+            elapsedText = "0:00"
+        }
+        CrashLog.write("PLAY", "restore last ep=\(last.episodeTitle) src=\(last.sourceId)")
+    }
+
+    func restoreSleepTimerIfNeeded() {
+        // 用户手动取消过 → 本次会话不再自动恢复（否则自动连播会把它"复活"）
+        guard !sleepCancelledByUser else { return }
+        let prefs = LocalStore.loadPlayPrefs()
+        guard prefs.sleepAutoEnable else { return }
+        if prefs.sleepLastMinutes > 0 {
+            startSleepTimer(minutes: prefs.sleepLastMinutes, chapters: 0)
+        }
+    }
+
+    /// 当前书生效的播放配置（专辑值 > 全局默认）
+    private var effectivePlayback: LocalStore.AlbumPlayback {
+        guard let b = currentBook else {
+            let prefs = LocalStore.loadPlayPrefs()
+            var d = LocalStore.AlbumPlayback()
+            d.speed = prefs.defaultSpeed
+            d.skipIntroSec = prefs.defaultSkipIntroSec
+            d.skipOutroSec = prefs.defaultSkipOutroSec
+            d.volumeGainDb = prefs.volumeGainDb
+            return d
+        }
+        let key = BookKey(sourceId: currentSourceId, albumId: b.albumId, bookUrl: b.bookUrl)
+        return LocalStore.effective(for: key, prefs: LocalStore.loadPlayPrefs())
+    }
+
+    // ===== 供 UI 读取的只读快照 =====
+
+    /// 当前生效倍速（UI 显示）
+    var currentSpeed: Double { effectivePlayback.speed }
+    /// 当前是否倒序
+    var isReverseOrder: Bool { effectivePlayback.reverseOrder }
+    /// 当前播放的书（播放页读取配置用）
+    var currentBookCard: SharedBridge.BookCard? { currentBook }
+    /// 当前书的封面地址与书名，供播放页海报层读取。
+    var currentCoverUrl: String { currentBook?.coverUrl ?? "" }
+    var currentBookTitle: String { currentBook?.title ?? "" }
+    var currentAuthor: String { currentBook?.author ?? "" }
+    var currentBookUrl: String { currentBook?.bookUrl ?? "" }
+    var currentAlbumId: Int64 { currentBook?.albumId ?? 0 }
+    var currentIsFavorite: Bool {
+        guard let book = currentBook else { return false }
+        return LocalStore.isFavorite(sourceId: currentSourceId,
+                                     albumId: book.albumId, bookUrl: book.bookUrl)
+    }
+    var currentVolumeGainDb: Double { effectivePlayback.volumeGainDb }
+
+    // ===== 音质证据（起播时写入，UI 只读）=====
+    // 用户真机质疑「面板有 128k，但播放页一直显示仅标准」：面板读的是**探测结果**，
+    // 而播放是不是真按 128k 走，只有起播那一刻的最终 URL 能证明。这里把证据链记下来：
+    //   label = 选择阶段认定的档位（qualityPick）或 URL 反查/码率线索；
+    //   host  = 最终 URL 的 host（不存完整 URL，避免把签名参数泄到 UI/日志）。
+    // 空 label = 还没起播或判断不出来，UI 必须如实显示「未标注」，不能拿偏好冒充实际。
+    private(set) var actualQualityLabel: String = ""
+    private(set) var actualQualityHost: String = ""
+    private(set) var actualQualityClue: String = ""
+    private var actualQualityTrackId: Int64 = 0
+    private var actualQualitySourceId: String = ""
+
+    /// 证据只对「当前这一集 + 当前源」有效：换集/换源后旧的必须自动失效。
+    private var actualQualityIsCurrent: Bool {
+        actualQualityTrackId > 0
+            && actualQualityTrackId == current?.trackId
+            && actualQualitySourceId == currentSourceId
+    }
+    var currentActualQualityLabel: String { actualQualityIsCurrent ? actualQualityLabel : "" }
+    var currentActualQualityHost: String { actualQualityIsCurrent ? actualQualityHost : "" }
+    var currentActualQualityClue: String { actualQualityIsCurrent ? actualQualityClue : "" }
+
+    // ===== 真实码率证据（字节 ÷ 时长，解码层能验证）=====
+    // 档位 label 只能说明「探测时源说有这一档」，证明不了正在放的码率。
+    // 这里用 AVPlayer 实际拿到的总字节（Content-Range/HEAD/本地文件）÷ 实际时长，
+    // 算平均码率；拿不到任一项就明确写「无法测量」，绝不按 label 猜。
+    private struct BitrateContext {
+        let trackId: Int64
+        let sourceId: String
+        let startedAt: Date
+        let urlDurationSec: Double?
+        var bytes: Int64?
+        var bytesSource: String
+        var headTried: Bool
+        var headPending: Bool
+    }
+    private var bitrateContext: BitrateContext?
+
+    /// UI 快照：kbps == nil 时 note 一定非空，说明为什么测不出来
+    struct BitrateEvidence {
+        let kbps: Double?
+        let bytes: Int64
+        let seconds: Double
+        let source: String
+        let note: String
+    }
+
+    private(set) var actualBitrateKbps: Double?
+    private(set) var actualBitrateBytes: Int64 = 0
+    private(set) var actualBitrateSeconds: Double = 0
+    private(set) var actualBitrateSource: String = ""
+    private(set) var actualBitrateNote: String = ""
+    private var actualBitrateTrackId: Int64 = 0
+    private var actualBitrateSourceId: String = ""
+
+    private var bitrateIsCurrent: Bool {
+        actualBitrateTrackId > 0
+            && actualBitrateTrackId == current?.trackId
+            && actualBitrateSourceId == currentSourceId
+    }
+
+    /// nil = 还没起播/还没测出结果；kbps=nil + note = 明确测不出来
+    var currentActualBitrate: BitrateEvidence? {
+        guard bitrateIsCurrent, actualBitrateKbps != nil || !actualBitrateNote.isEmpty else { return nil }
+        return BitrateEvidence(kbps: actualBitrateKbps, bytes: actualBitrateBytes,
+                               seconds: actualBitrateSeconds, source: actualBitrateSource,
+                               note: actualBitrateNote)
+    }
+    var sleepRemainingMinutes: Int {
+        guard let sleepDeadline else { return 30 }
+        return max(0, Int(ceil(sleepDeadline.timeIntervalSinceNow / 60)))
+    }
+
+    /// 当前定时模式。nil = 没开定时。
+    /// 定时面板（ui-detail 负责的 PlayerView）用它决定显示「时间 / 章节」两种样式：
+    ///   .time     —— 配合 sleepSecondsLeft 画倒计时
+    ///   .chapters —— 配合 sleepChaptersRemaining 显示「还剩 N 章」
+    enum SleepKind {
+        case time
+        case chapters
+    }
+
+    var sleepKind: SleepKind? {
+        if sleepDeadline != nil { return .time }
+        if sleepChaptersLeft > 0 { return .chapters }
+        return nil
+    }
+
+    /// 是否正在定时（面板高亮/按钮文案用）
+    var sleepIsActive: Bool { sleepKind != nil }
+
+    /// 按时间定时的剩余秒数；按章节或未开启时为 nil
+    var sleepSecondsLeft: Int? {
+        guard let d = sleepDeadline else { return nil }
+        return Int(max(0, d.timeIntervalSinceNow))
+    }
+
+    /// 按章节定时的剩余章数；按时间或未开启时为 0
+    var sleepChaptersRemaining: Int { max(0, sleepChaptersLeft) }
+
+    /// 章节列表的 UI 快照，避免视图层接触共享模型。
+    struct ChapterSnapshot: Identifiable {
+        let id: Int64
+        let title: String
+        let number: Int
+        let trackId: Int64
+    }
+
+    var chapterSnapshots: [ChapterSnapshot] {
+        currentEpisodes.map {
+            ChapterSnapshot(id: $0.trackId, title: $0.title,
+                            number: Int($0.index), trackId: $0.trackId)
+        }
+    }
+
+    /// 这本一共多少章（0 = 上游没给）。章节面板用它显示「20/67」并判断要不要补全。
+    var currentChapterTotal: Int { Int(currentBook?.trackCount ?? 0) }
+
+    /// 章节列表是不是已经整本。
+    /// total 未知（0）时看这一本有没有真的翻过全量 —— 不能拿「不知道」当理由说它齐了。
+    var hasAllEpisodes: Bool { isEpisodeListComplete(total: currentChapterTotal) }
+
+    var currentTrackId: Int64? { current?.trackId }
+    var canGoPreviousChapter: Bool { chapter(offset: -1) != nil }
+    var canGoNextChapter: Bool { chapter(offset: 1) != nil }
+    /// 定时剩余文案：按时间显示 "mm:ss"，按章节显示 "剩 N 章"，没启用返回 nil
+    var sleepRemainingText: String? {
+        if let d = sleepDeadline {
+            let left = Int(max(0, d.timeIntervalSinceNow))
+            return String(format: "定时 %d:%02d", left / 60, left % 60)
+        }
+        if sleepChaptersLeft > 0 { return "剩 \(sleepChaptersLeft) 章" }
+        return nil
+    }
+
+    /// 把有效增益应用到当前 item。dB → 线性：gain = 10^(dB/20)，再夹到 0...1
+    /// 负增益（压音量）能精确生效；正增益受 AVPlayer 上限 1.0 限制，只能到原始音量。
+    private func applyVolumeGain() {
+        let db = effectivePlayback.volumeGainDb
+        let linear = db.isFinite ? pow(10.0, db / 20.0) : 1.0
+        // 注意：volume 在 AVPlayer 上，不在 AVPlayerItem 上（后者只有 audioMix）
+        queue.volume = Float(min(1.0, max(0.0, linear)))
+    }
+
+    /// 设置里改完音量增益，立即生效（不用等下一集）
+    func refreshVolumeGain() {
+        applyVolumeGain()
+    }
+
+    // MARK: - 音效（10 段 EQ / 压缩 / 轻混响，见 AudioEffects.swift）
+
+    /// 当前音效预设。默认「原声」= 旁路，不建链。
+    var audioEffectPreset: AudioEffectPreset { AudioEffects.shared.preset }
+
+    /// 切换音效预设：立即对当前 item 生效并持久化。
+    /// 切换会重建链路（下次起播复用），所以只在用户点选时调，别放进每秒刷新里。
+    func setAudioEffectPreset(_ preset: AudioEffectPreset) {
+        guard AudioEffects.shared.preset != preset else { return }
+        AudioEffects.shared.setPreset(preset)
+        AudioEffects.shared.attach(to: queue.currentItem)
+        objectWillChange.send()
+        CrashLog.write("PLAY", "audio preset -> " + preset.rawValue)
+    }
+
+    /// 运行时改倍速（播放页调用，同时写回专辑配置）
+    func setSpeed(_ v: Double) {
+        let clamped = min(3.0, max(0.5, v))
+        // [复查H R2] 默认 useGlobalSpeed=true，而这里只写专辑值；
+        // effectivePlayback 在全局模式下读的是 prefs.defaultSpeed，
+        // 于是换集/暂停恢复又回到 1.0x，面板重开也显示旧值。
+        // 全局模式必须同时写 defaultSpeed，两种作用域才对得上。
+        var prefs = LocalStore.loadPlayPrefs()
+        if prefs.useGlobalSpeed, abs(prefs.defaultSpeed - clamped) > 0.001 {
+            prefs.defaultSpeed = clamped
+            LocalStore.savePlayPrefs(prefs)
+        }
+        // [回归A R2] AVPlayer 的 rate 是"播放控制"：赋非 0 值就会开播。
+        // 暂停时用户在倍速面板点"完成设置"，以前会把播放顶起来。
+        // 只有正在播时才立即写；其它状态只记下来，由 resume()/beginPlayback 统一应用。
+        if state == .playing {
+            queue.rate = Float(clamped)
+        }
+        persistPlayback { $0.speed = clamped }
+        // 【v1.4.6】倍速不是 @Published，改完不通知，底部 dock 的旋转角速度就更新不了
+        // （spinSignature 依赖 currentSpeed，没有 objectWillChange 就不会重算）。
+        objectWillChange.send()
+    }
+
+    /// 运行时改跳过片头/片尾
+    func setSkip(intro: Int?, outro: Int?) {
+        persistPlayback {
+            if let i = intro { $0.skipIntroSec = max(0, i) }
+            if let o = outro { $0.skipOutroSec = max(0, o) }
+        }
+    }
+
+    /// 补章节列表（从最近/首页进播放页时用）。
+    /// 只补一次：同一本书已经有 currentEpisodes 就不再请求。
+    /// 返回 true = 已经有一份加载在跑（这次发起的，或之前就在跑的）
+    @discardableResult
+    private func loadEpisodesIfNeeded(book: SharedBridge.BookCard, sourceId: String, aroundTrackId: Int64) -> Bool {
+        guard currentEpisodes.isEmpty else { return false }
+        // 【build195】同 bookUrl 在不同源下是不同书：只按 bookUrl 判定会把旧源章节写进新源。
+        // 检查 key 用 bookUrl，回写条件用 bookUrl + sourceId 双校验。
+        let wantKey = book.bookUrl + "|" + sourceId
+        guard loadingEpisodesFor != wantKey else { return true }
+        // 收藏封面回填和详情共用同源限速队列：起播补章节时先让它停，别让用户干等（模板站单飞最长 45 秒）
+        FavCoverFix.cancelAll()
+        loadingEpisodesFor = wantKey
+        let flag = SharedBridge.CancelFlag()
+        episodesCancel?.cancel()
+        episodesCancel = flag
+        Task { @MainActor in
+            defer {
+                if self.loadingEpisodesFor == wantKey { self.loadingEpisodesFor = nil }
+            }
+            guard let d = await SharedBridge.bookDetail(sourceId: sourceId,
+                                                        bookUrl: book.bookUrl,
+                                                        loadFullPages: true,
+                                                        cancel: flag) else {
+                CrashLog.write("PLAY", "episodes load failed book=\(book.bookUrl)")
+                self.episodesLoadGaveUp()
+                return
+            }
+            let rows = SharedBridge.rows(from: d)
+            guard !rows.isEmpty else {
+                self.episodesLoadGaveUp()
+                return
+            }
+            // 用户可能已经切书 / 切源 / 切集：只在这本书和源都还是当前时才写回
+            guard self.currentBook?.bookUrl == book.bookUrl,
+                  self.currentSourceId == sourceId else { return }
+            self.episodeFullCounts[wantKey] = rows.count
+            // 之前因为「列表是空的」才停下、等着连播的那一次：现在有列表了，接着来
+            self.applyEpisodeRows(rows)
+            CrashLog.write("PLAY", "episodes loaded book=\(book.bookUrl) n=\(rows.count)")
+        }
+        return true
+    }
+
+    /// 播放页章节面板下拉刷新：不管当前列表是不是只有 20 条，都从详情接口重取全量（最多 800 集）。
+    /// 详情页的 80 条/客户端分页和这里不共享状态，用户不用再退回专辑页。
+    /// 关闭章节面板 / 离开播放页 / 换书换源时取消在飞的章节请求。
+    /// 之前只在下一轮请求开始时 cancel：关掉面板再进别的书，旧请求还会继续跑，
+    /// 占着单飞限速队列，用户点「取地址」要等它排完。
+    @discardableResult
+    func cancelEpisodeReload() -> Bool {
+        guard episodesCancel != nil else { return false }
+        episodesCancel?.cancel()
+        episodesCancel = nil
+        return true
+    }
+
+    /// 当前有没有章节请求在飞（供 UI 显示「加载中」而不是误报失败）
+    var isEpisodeReloading: Bool {
+        loadingEpisodesFor != nil
+    }
+
+    /// 重取当前书的全部章节。返回 true 表示真的换了章节列表；false = 没有当前书、或没有可下的源。
+    /// 「另一个请求在跑」不算失败：返回 false 且 isEpisodeReloading 为真，UI 该显示加载中而不是失败。
+    @discardableResult
+    func reloadEpisodesForCurrentBook() async -> Bool {
+        guard let book = currentBook, !book.bookUrl.isEmpty else { return false }
+        if loadingEpisodesFor != nil { return false }
+        // 【build195 P1】同一个 bookUrl 在不同源下是不同的书：只校验 bookUrl 会把旧源的
+        // 章节写进新源（用户换源后就串了）。这里把 sourceId 一起记下来核对。
+        let wantBookUrl = book.bookUrl
+        let wantSourceId = currentSourceId
+        // 键用 bookUrl|sourceId，和 loadEpisodesIfNeeded 同一口径：
+        // 否则「自动补章节」设的是 url|src、「下拉刷新」设的是 url，两者会互相误判成在跑，
+        // 或者各自各跑一次、同时往 currentEpisodes 写
+        let wantKey = wantBookUrl + "|" + wantSourceId
+        loadingEpisodesFor = wantKey
+        let flag = SharedBridge.CancelFlag()
+        // 关掉面板 / 换书时旧请求还在占限速队列：先取消上一轮
+        episodesCancel?.cancel()
+        episodesCancel = flag
+        defer {
+            if loadingEpisodesFor == wantKey { loadingEpisodesFor = nil }
+        }
+        guard let d = await SharedBridge.bookDetail(sourceId: wantSourceId,
+                                                     bookUrl: wantBookUrl,
+                                                     loadFullPages: true,
+                                                     cancel: flag) else {
+            CrashLog.write("PLAY", "chapter refresh failed book=\(wantBookUrl)")
+            return false
+        }
+        let rows = SharedBridge.rows(from: d)
+        // 双条件核对：书和源都得还是原来那个
+        guard !rows.isEmpty,
+              self.currentBook?.bookUrl == wantBookUrl,
+              self.currentSourceId == wantSourceId else {
+            CrashLog.write("PLAY", "chapter refresh stale (switched book/source)")
+            return false
+        }
+        episodeFullCounts[wantKey] = rows.count
+        applyEpisodeRows(rows)
+        CrashLog.write("PLAY", "chapter refreshed book=\(wantBookUrl) n=\(rows.count)")
+        return true
+    }
+
+    /// 打开章节面板时调用：把章节列表补成整本。
+    ///
+    /// 顺序（从快到慢，别让用户对着 20 章干等）：
+    ///   ① 内存详情缓存 peek（零解码、同步微秒级）；
+    ///   ② 未命中再 loadOffMain 后台读盘 + 解码（大书几十毫秒，不碰主线程）；
+    ///   ③ 缓存没有 / 不全，才走详情接口翻全量分页（最慢，和限速队列共用）。
+    /// 返回 true = 现在已经是整本；false = 失败，或另一个章节请求还在跑（UI 看 isEpisodeReloading 分辨）。
+    /// 失败不动现有列表：面板照旧显示已经拿到的章节，由 UI 给重试。
+    @discardableResult
+    func ensureAllEpisodesLoaded() async -> Bool {
+        guard let book = currentBook, !book.bookUrl.isEmpty else { return false }
+        let wantBookUrl = book.bookUrl
+        let wantSourceId = currentSourceId
+        let wantKey = wantBookUrl + "|" + wantSourceId
+        let total = Int(book.trackCount)
+        if isEpisodeListComplete(total: total) { return true }
+        // 已经有请求在飞：不重复翻页（详情接口是 1 秒/次的单飞限速，重复请求只会互相排队）
+        guard loadingEpisodesFor == nil else { return false }
+        loadingEpisodesFor = wantKey
+        let flag = SharedBridge.CancelFlag()
+        episodesCancel?.cancel()
+        episodesCancel = flag
+        defer {
+            if loadingEpisodesFor == wantKey { loadingEpisodesFor = nil }
+        }
+
+        // ① 详情缓存：详情页打开过就有，最多 40 本
+        var cached: DetailCache.Loaded?
+        if let hit = DetailCache.peek(sourceId: wantSourceId, bookUrl: wantBookUrl) {
+            cached = hit
+        } else if let loaded = await DetailCache.loadOffMain(sourceId: wantSourceId, bookUrl: wantBookUrl) {
+            cached = loaded
+        }
+        // 读盘期间可能已经换书 / 换源：旧结果直接丢
+        guard currentBook?.bookUrl == wantBookUrl, currentSourceId == wantSourceId else { return false }
+        if let hit = cached, hit.rows.count > currentEpisodes.count {
+            episodeFullCounts[wantKey] = hit.rows.count
+            applyEpisodeRows(hit.rows)
+            CrashLog.write("PLAY", "chapters from cache book=\(wantBookUrl) n=\(hit.rows.count) total=\(total)")
+            if isEpisodeListComplete(total: total) { return true }
+        }
+
+        // ② 缓存没有 / 不全：翻全量分页（引擎最多 800 集，和详情页同一个接口）
+        guard let d = await SharedBridge.bookDetail(sourceId: wantSourceId,
+                                                     bookUrl: wantBookUrl,
+                                                     loadFullPages: true,
+                                                     cancel: flag) else {
+            CrashLog.write("PLAY", "chapters ensure failed book=\(wantBookUrl)")
+            return false
+        }
+        let rows = SharedBridge.rows(from: d)
+        guard !rows.isEmpty,
+              currentBook?.bookUrl == wantBookUrl,
+              currentSourceId == wantSourceId else {
+            CrashLog.write("PLAY", "chapters ensure stale book=\(wantBookUrl)")
+            return false
+        }
+        episodeFullCounts[wantKey] = rows.count
+        applyEpisodeRows(rows)
+        CrashLog.write("PLAY", "chapters ensure ok book=\(wantBookUrl) n=\(rows.count) total=\(Int(d.book.trackCount))")
+        return true
+    }
+
+    /// 章节列表是不是整本。total > 0 比总数；total == 0 比「这一本翻过的最大条数」——
+    /// 后者能挡住「打开一次面板翻一次网络」，也挡不住上游真的又长出新章节（那种情况用户下拉刷新）。
+    private func isEpisodeListComplete(total: Int) -> Bool {
+        // 先看「这本翻过全量没有」：源给的条数可能少于 trackCount，
+        // 只看 total 会让面板每次打开都重翻一次（review B R1）。
+        if let book = currentBook, !book.bookUrl.isEmpty,
+           let full = episodeFullCounts[book.bookUrl + "|" + currentSourceId],
+           currentEpisodes.count >= full {
+            return true
+        }
+        if total > 0 { return currentEpisodes.count >= total }
+        return false
+    }
+
+    /// 章节列表换新后的统一收尾：通知 UI 重建 + 若有连播正等着列表，接着播。
+    private func applyEpisodeRows(_ rows: [SharedBridge.EpisodeRow]) {
+        currentEpisodes = rows
+        objectWillChange.send()
+        if let waiting = awaitingAdvanceAfterLoad {
+            awaitingAdvanceAfterLoad = nil
+            advanceAfterEnding(from: waiting, skipped: 0)
+        }
+    }
+
+    /// 章节列表没拉到：如果有一集正等着它来连播，就别让用户干等
+    private func episodesLoadGaveUp() {
+        guard let waiting = awaitingAdvanceAfterLoad else { return }
+        awaitingAdvanceAfterLoad = nil
+        errorText = "章节列表没拉到，暂时没法自动连播（点「重试」或从专辑页进入）"
+        CrashLog.write("PLAY", "episodes load gave up while waiting to advance track=\(waiting.trackId)")
+    }
+
+    // MARK: - 地址缓存与后台取地址（2026-11-28）
+
+    /// 已经整本取过的书（bookUrl|sourceId → 当时拿到的章节数）。
+    /// 上游没给 trackCount 时，用它判断「这一本到底翻过全量没有」：
+    /// 没有它就只能靠「列表非空」猜，大书永远停在前 20 章。
+    private var episodeFullCounts: [String: Int] = [:]
+    /// 正在补章节列表的那本书（防止重复请求）
+    private var loadingEpisodesFor: String?
+    /// 补章节时的取消令牌（换书要能中止）
+    private var episodesCancel: SharedBridge.CancelFlag?
+
+    /// 已解析出来的播放地址缓存：trackId → (url, 存入时间, 过期时间)。
+    ///
+    /// 会员集的地址要靠网页兜底去换。把接下来几集提前备好，切到下一集时就不必现取。
+    private var resolvedURLs: [Int64: (url: String, storedAt: Date, expires: Date)] = [:]
+    /// 有一轮预取在跑。**必须串行**：WebViewSniffer 是单例，并发时第二次直接 busy。
+    private var prefetchInFlight = false
+    /// 预取请求的取消令牌：用户点下一集时立刻取消在飞的预取（释放 1 req/s 的单飞额度）
+    private var prefetchCancel: SharedBridge.CancelFlag?
+    /// 后台切集没取到地址时挂起的那一集：回到前台自动接着播，而不是报「需要会员」。
+    private var pendingAutoResume: SharedBridge.EpisodeRow?
+    /// 本集是否已经做过「临结束刷新下一集」
+    private var jitRefreshedTrack: Int64 = -1
+    /// 队列里当前那个 AVPlayerItem 对应的那一集（trackId, title）。
+    /// 进度必须按「它」记，不能按 current：切集时 current 已经是下一集，而队列里还是刚播完的旧 item。
+    private var queuedTrack: (trackId: Int64, title: String)?
+    /// 「播完」是否已经为当前这个 item 处理过（按 AVPlayerItem 身份）
+    private var endHandledItem: ObjectIdentifier?
+    /// 正在嗅探的页面数。WebViewSniffer 是单例、同时只接一个，由这里在 Player 内部串行排队。
+    private var sniffSlots = 0
+    /// 播完后发现章节列表是空的（从「最近 / 首页」进来不传列表）：先补拉，拉回来再接着连播
+    private var awaitingAdvanceAfterLoad: SharedBridge.EpisodeRow?
+
+    /// 一个地址能放心用多久。
+    ///
+    /// 【2026-11-28 修正】原来写死 8 分钟 —— 而一集 13 分钟：第 N 集开头备好的 N+1，
+    /// 到真正要用时已经过期 5 分钟，缓存永远在要用它的时候失效。
+    /// 实测带签名的链（sign= / buy_key=，duration=1800）有效期 30 分钟，这里只留 2 分钟余量 ——
+    /// 留多了会扔掉还能用的地址：两集 13 分钟的连播，第二个地址要在第 26 分钟用。
+    /// 不带签名的（free 跳转口、普通直链）本身不带时效，给 6 小时。
+    static func urlValidity(_ url: String) -> TimeInterval {
+        let signed = url.contains("sign=") || url.contains("buy_key=")
+        return signed ? 28 * 60 : 6 * 3600
+    }
+
+    /// 从档位标签里取声明码率（128k / M4A_128 → 128）。
+    static func kbpsOfLabel(_ label: String) -> Int? {
+        let lower = label.lowercased()
+        if lower.contains("flac") || lower.contains("fhq") || lower.contains("lossless")
+            || lower.contains("无损") || lower == "sq" { return 1500 }
+        let digits = label.prefix { $0.isNumber }
+        // [真解锁] 无损标签是 "1500k"，实测 1300~2123；原范围 8..2000 会漏掉 2123
+        if let n = Int(digits), n >= 8, n <= 4000 { return n }
+        let parts = label.split(whereSeparator: { !$0.isNumber })
+        return parts.compactMap { Int($0) }.last
+    }
+
+    /// 缓存是否「够得着」用户选的档位：体积×8÷时长 估平均码率，低于声明值 70% 就不算。
+    /// 拿不到时长时保守判不够（宁可重新取址，也不拿低码率糊弄）。
+    static func cachedLooksEnough(_ url: URL, wantedLabel: String) -> Bool {
+        guard let wantKbps = kbpsOfLabel(wantedLabel), wantKbps > 0 else { return true }
+        guard let size = fileSizeBytes(url), size > 0 else { return false }
+        let secs = AVURLAsset(url: url).duration.seconds
+        guard secs.isFinite, secs > 1 else { return false }
+        let kbps = Double(size) * 8.0 / secs / 1000.0
+        return kbps >= Double(wantKbps) * 0.7
+    }
+
+    private func cachedURL(for trackId: Int64) -> String? {
+        guard let e = resolvedURLs[trackId] else { return nil }
+        if e.expires < Date() { resolvedURLs.removeValue(forKey: trackId); return nil }
+        return e.url
+    }
+
+    private func storeURL(_ url: String, for trackId: Int64) {
+        guard trackId > 0, url.hasPrefix("http") else { return }
+        let now = Date()
+        resolvedURLs[trackId] = (url, now, now.addingTimeInterval(Self.urlValidity(url)))
+        // 简单上限：超 60 条丢最早的，避免长播几小时无限涨
+        if resolvedURLs.count > 60 {
+            let keep = resolvedURLs.sorted { $0.value.expires > $1.value.expires }.prefix(30)
+            resolvedURLs = Dictionary(uniqueKeysWithValues: keep.map { ($0.key, $0.value) })
+        }
+    }
+
+    /// 后台任务句柄。到期回调和正常收尾都会来 end，必须保证**只 end 一次** ——
+    /// 对同一个标识调两次 endBackgroundTask 是没定义的行为。
+    private final class BgTask {
+        var id: UIBackgroundTaskIdentifier = .invalid
+        private var ended = false
+        func end() {
+            guard !ended else { return }
+            ended = true
+            if id != .invalid { UIApplication.shared.endBackgroundTask(id) }
+            id = .invalid
+        }
+    }
+
+    /// 申请一个后台任务，让「取地址」这段时间不被系统挂起。后台额度约 30 秒。
+    /// 用在**切集那一集**的取地址上：一停播 App 就暂时失去后台特权，这几秒最危险。
+    private func beginResolveTask() -> BgTask {
+        let t = BgTask()
+        t.id = UIApplication.shared.beginBackgroundTask(withName: "resolve-audio") {
+            CrashLog.write("PLAY", "bg resolve task expired")
+            t.end()
+        }
+        return t
+    }
+
+    private func endResolveTask(_ t: BgTask) { t.end() }
+
+    /// 串行嗅探：WebViewSniffer 是单例，同时只接一个；这里让 Player 内部的所有嗅探排队，
+    /// 而不是让后来的那个直接 busy 失败（预取和真正要播的那一集会撞）。
+    private func sniffSerialized(page: String, timeoutMs: Int) async -> String? {
+        while sniffSlots > 0 { try? await Task.sleep(nanoseconds: 300_000_000) }
+        sniffSlots += 1
+        defer { sniffSlots -= 1 }
+        return await SharedBridge.sniffAudio(pageUrl: page, timeoutMs: timeoutMs)
+    }
+
+    /// 把「接下来几集、在轮到它们之前会不够用的地址」依次重解析进缓存。
+    ///
+    /// 【2026-11-28 重写】上一版这里三个错叠在一起，等于预取从来没跑过：
+    ///   ① 入口在 startItem 里，那时 state 还是 .loading，`guard state == .playing` 直接返回；
+    ///   ② 三集同时起 Task 去抢单例 WebViewSniffer，后两个立刻 busy；
+    ///   ③ 有效期 8 分钟 < 一集 13 分钟，备好了也会在用之前过期。
+    /// 现在：起播时 + 真正开始播放时各触发一次；串行；按「轮到它之前够不够用」决定要不要重解析
+    /// （否则第 2 集的地址存进去时还有效、轮到它时刚好过期 1 分钟，第二次连播必失败）。
+    ///
+    /// 只对喜马拉雅源做：别的源引擎当场就能给直链，不需要提前备。
+    private func prefetchUpcoming(count: Int) {
+        guard !prefetchInFlight, let cur = current else { return }
+        let src = currentSourceId
+        guard src.hasPrefix("ximalaya") else { return }
+        // 「轮到它」大概还有多久：本集剩余 + 前面那几集的时长。在那之前就会过期的，重解析。
+        let dur = queue.currentItem?.duration.seconds ?? 0
+        let pos = queue.currentTime().seconds
+        let remaining = (dur.isFinite && dur > pos) ? dur - pos : 0
+        let epLen = (dur.isFinite && dur > 0) ? dur : 780
+        let now = Date()
+        var neededIn = max(0, remaining)
+        var todo: [SharedBridge.EpisodeRow] = []
+        var cursor = cur
+        for _ in 0..<max(1, count) {
+            guard let n = nextEpisode(after: cursor, forward: !effectivePlayback.reverseOrder) else { break }
+            cursor = n
+            if n.trackId > 0 {
+                let left = resolvedURLs[n.trackId].map { $0.expires.timeIntervalSince(now) } ?? -1
+                if left < neededIn + 120 { todo.append(n) }
+            }
+            neededIn += epLen
+        }
+        guard !todo.isEmpty else { return }
+        let gen = requestGeneration
+        let flag = SharedBridge.CancelFlag()
+        prefetchCancel?.cancel()
+        prefetchCancel = flag
+        prefetchInFlight = true
+        Task { @MainActor in
+            defer {
+                prefetchInFlight = false
+                if self.prefetchCancel === flag { self.prefetchCancel = nil }
+            }
+            for ep in todo {
+                // 【提速 2026-12-05】用户又点了一集（requestGeneration 变了 / 令牌被取消）：
+                // 立刻停掉后面的预取，别让后台探测/取址排在手动点播前面吃 1 req/s 的额度。
+                guard gen == self.requestGeneration, !flag.isCancelled else {
+                    CrashLog.write("PLAY", "prefetch cancelled gen=\(gen) stopped_before=\(ep.trackId)")
+                    break
+                }
+                // 旧地址先留着，取到新的才替换；预取不抢 WebView 嗅探器
+                if let u = await resolveAddress(ep, src: src, cancel: flag, allowSniff: false) {
+                    storeURL(u, for: ep.trackId)
+                }
+            }
+        }
+    }
+
+    /// 临结束前把下一集的地址刷新一遍（开头备的，到结尾可能已经不新鲜）。
+    /// 旧地址先留着，新地址取到了才替换 —— 取不到也不会把还能用的那条弄丢。
+    /// 不和预取同时跑（二者都要用单例嗅探器）。
+    private func refreshNextIfStale() {
+        guard !prefetchInFlight, let cur = current, jitRefreshedTrack != cur.trackId else { return }
+        jitRefreshedTrack = cur.trackId
+        guard let n = nextEpisode(after: cur, forward: !effectivePlayback.reverseOrder),
+              n.trackId > 0 else { return }
+        // 4 分钟内刚解析过的不折腾
+        if let e = resolvedURLs[n.trackId], Date().timeIntervalSince(e.storedAt) < 240 { return }
+        let src = currentSourceId
+        let flag = SharedBridge.CancelFlag()
+        prefetchCancel?.cancel()
+        prefetchCancel = flag
+        prefetchInFlight = true
+        Task { @MainActor in
+            defer {
+                prefetchInFlight = false
+                if self.prefetchCancel === flag { self.prefetchCancel = nil }
+            }
+            if let u = await resolveAddress(n, src: src, cancel: flag, allowSniff: false) {
+                storeURL(u, for: n.trackId)
+            }
+        }
+    }
+
+    /// 解析一集的地址（不写缓存，由调用方决定存不存）：引擎优先，喜马会员集再走网页兜底。
+    /// 预取**不申请**后台任务：那份时间留给真正要播的那一集的取地址，别被预取花掉。
+    private func resolveAddress(_ ep: SharedBridge.EpisodeRow, src: String,
+                                cancel: SharedBridge.CancelFlag? = nil,
+                                allowSniff: Bool = true) async -> String? {
+        // 预取被用户点播取消后，不再发起新的探测/取址（在飞的那条由 cancelWatched 中止）
+        if cancel?.isCancelled == true { return nil }
+        // 用户选的档位：显式档位优先用探测结果里的真实 URL；auto 且已知最高只有 64k 时
+        // 交给引擎走 trackId（baseInfo + 登录态探测），否则 320k 永远跑不到（review Y1）。
+        let pref = SourceSettings.qualityArgument(for: src)
+        var input = await Self.qualityInput(ep: ep, src: src, pref: pref)
+        if cancel?.isCancelled == true { return nil }
+        if SharedBridge.looksLikeWebPage(input), ep.trackId > 0 {
+            input = "https://www.ximalaya.com/sound/\(ep.trackId)"
+        }
+        if input.isEmpty { input = String(ep.trackId) }
+        let r = await SharedBridge.audioExCapped(sourceId: src, url: input, seconds: 8, cancel: cancel)
+        if let a = r.audio {
+            CrashLog.write("PLAY", "prefetch engine ok track=\(ep.trackId)")
+            return a.url
+        }
+        // 档位地址可能已过期：再用这一集原本的地址兜一次，别直接判死（review N4）
+        if !ep.url.isEmpty, input != ep.url, !SharedBridge.looksLikeWebPage(ep.url) {
+            let retry = await SharedBridge.audioExCapped(sourceId: src, url: ep.url, seconds: 8, cancel: cancel)
+            if let a = retry.audio {
+                CrashLog.write("PLAY", "prefetch quality fallback ok track=\(ep.trackId)")
+                return a.url
+            }
+        }
+        guard ep.trackId > 0, src.hasPrefix("ximalaya") else { return nil }
+        // 预取不做 WebView 嗅探：单例嗅探器一次只接一个，预取抢先会把真正要播的那一集挤在后面，
+        // 而且最多 12s 的网页兜底对「提前备地址」收益太低。留到真正点播时再嗅。
+        guard allowSniff else {
+            CrashLog.write("PLAY", "prefetch skip webview sniff track=\(ep.trackId)")
+            return nil
+        }
+        let page = "https://www.ximalaya.com/sound/\(ep.trackId)"
+        if let sniffed = await sniffSerialized(page: page, timeoutMs: 12_000) {
+            CrashLog.write("PLAY", "prefetch web ok track=\(ep.trackId) signed=\(Self.urlValidity(sniffed) < 3600)")
+            return sniffed
+        }
+        CrashLog.write("PLAY", "prefetch web miss track=\(ep.trackId) active=\(UIApplication.shared.applicationState == .active)")
+        return nil
+    }
+
+    /// qualityOptions（`label|url` 换行，按码率降序）里挑一档；空/auto → 最高档。
+    /// 引擎侧也有 pick，但跨桥要带 KMP 对象，这里用同语义的纯 Swift 版本。
+    /// 一集真正的取流输入：显式档位 → 该档 URL（必要时探测）；auto →
+    /// 已有大于 64k 的档位就用最高档，否则交 trackId 让引擎探测（喜马 320k 只有登录探测能给）。
+    /// 取流选择 + 选择证据。选择规则与旧 qualityInput **完全一致**，只多带一个 label：
+    /// 面板里 128k 到底有没有生效，就靠这个 label 与最终 URL 对齐来证明。
+    /// label 为空 = 选择阶段判断不出（例如 auto 把 trackId 交给引擎探测）。
+    static func qualityPick(ep: SharedBridge.EpisodeRow, src: String, pref: String) async -> (input: String, label: String) {
+        let knownBest = pickQualityURL(ep.qualityOptions, pref: "")
+        let bestLabel = pickQualityLabel(ep.qualityOptions, pref: "") ?? ""
+        guard src.hasPrefix("ximalaya"), ep.trackId > 0 else {
+            let input = pickQualityURL(ep.qualityOptions, pref: pref) ?? ep.url
+            let label = (pref.isEmpty || pref == "auto")
+                ? bestLabel
+                : (pickQualityLabel(ep.qualityOptions, pref: pref) ?? bestLabel)
+            return (input, label)
+        }
+        if !pref.isEmpty {
+            // 必须是严格匹配：pickQualityURL 找不到会回落最高档，那样探测永远走不到（复审 A）
+            if let hit = pickQualityStrict(ep.qualityOptions, pref: pref) {
+                // 【提速 2026-12-05】detail 已经带这一档（含 128kbps 这类名字不同但码率相同的）：
+                // 直接命中，不再发 1 req/s 的探测请求。
+                CrashLog.write("PLAY", "quality hit_options track=\(ep.trackId) pref=\(pref) no_probe=1")
+                return (hit, pref)
+            }
+            // [审查6 R2] 这一步在 beginResolveTask 之前，且 qualities 只 catch 不设超时
+            // （最坏能等到 HttpClient 的 45s），用户点播会白卡几十秒。
+            // 给一个 2.5s 上限：拿不到就按已知档位回落，宁可用低一档也不要卡住起播。
+            let probeStarted = Date()
+            let probed = await withTimeoutOrNil(seconds: 2.5) {
+                await SharedBridge.qualities(sourceId: src, trackId: ep.trackId, known: ep.qualityOptions)
+            } ?? ep.qualityOptions
+            let probeMs = Self.msSince(probeStarted)
+            if let hit = pickQualityStrict(probed, pref: pref) {
+                CrashLog.write("PLAY", "quality probe_hit track=\(ep.trackId) pref=\(pref) took_ms=\(probeMs) bytes=\(probed.count)")
+                return (hit, pref)
+            }
+            // 选了 128k 但源没给：回落最高档，label 如实写回落的那一档（UI 会显示不一致）
+            CrashLog.write("PLAY", "quality probe_miss track=\(ep.trackId) pref=\(pref) took_ms=\(probeMs) fallback=\(bestLabel.isEmpty ? "-" : bestLabel)")
+            return (knownBest ?? ep.url, bestLabel)
+        }
+        if knownBest == nil || maxQualityKbps(ep.qualityOptions) <= 64 {
+            return (String(ep.trackId), "")
+        }
+        return (knownBest ?? ep.url, bestLabel)
+    }
+
+    /// 秒级超时：超时返回 nil（只用于"拿不到就回落"的增强路径）。
+    private static func withTimeoutOrNil<T>(seconds: Double, _ body: @escaping () async -> T) async -> T? {
+        await withTaskGroup(of: T?.self) { group in
+            group.addTask { await body() }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+    }
+
+    /// 旧的入口：只要 input。预取不需要档位证据。
+    static func qualityInput(ep: SharedBridge.EpisodeRow, src: String, pref: String) async -> String {
+        let pick = await qualityPick(ep: ep, src: src, pref: pref)
+        return pick.input
+    }
+
+    /// 同 pickQualityStrict，但返回 label；pref 为空时返回最高档的 label。
+    static func pickQualityLabel(_ raw: String, pref: String) -> String? {
+        guard !raw.isEmpty else { return nil }
+        var best = ""
+        for line in raw.split(separator: "\n") {
+            let parts = line.split(separator: "|", maxSplits: 1)
+            guard parts.count == 2, parts[1].hasPrefix("http") else { continue }
+            let label = String(parts[0])
+            if best.isEmpty { best = label }
+            if !pref.isEmpty, pref != "auto" {
+                if label == pref || label.hasPrefix(pref) { return label }
+                if let want = labelKbps(pref), let have = labelKbps(label), want == have { return label }
+            }
+        }
+        return best.isEmpty ? nil : best
+    }
+
+    /// 最终 URL 与档位表里的哪一档是同一条流（忽略 query：签名参数不同不代表换了档位）。
+    static func qualityLabelForURL(_ url: URL, raw: String) -> String? {
+        guard !raw.isEmpty else { return nil }
+        let target = normalizedQualityURL(url)
+        for line in raw.split(separator: "\n") {
+            let parts = line.split(separator: "|", maxSplits: 1)
+            guard parts.count == 2, parts[1].hasPrefix("http"),
+                  let u = URL(string: String(parts[1])) else { continue }
+            if normalizedQualityURL(u) == target { return String(parts[0]) }
+        }
+        return nil
+    }
+
+    /// 只从 path/query 里找能看出码率的**线索**（不是结论）：
+    /// 喜马部分地址带 /64/、_128.、bitrate=320 这类标记；找不到就 none，绝不硬猜。
+    static func urlBitrateClue(_ url: URL) -> String {
+        let path = url.path.lowercased()
+        for n in [320, 128, 64, 32, 24] {
+            let s = String(n)
+            if path.contains("_\(s).") || path.contains("-\(s).")
+                || path.contains("/\(s)/") || path.contains("_\(s)_") || path.contains("\(s)k") {
+                return "path:\(s)k"
+            }
+        }
+        let query = (url.query ?? "").lowercased()
+        for n in [320, 128, 64, 32, 24] {
+            if query.contains("bitrate=\(n)") || query.contains("kbps=\(n)") {
+                return "query:\(n)k"
+            }
+        }
+        return "none"
+    }
+
+    /// 起播证据：选择阶段 label（调用方已确认最终 URL 与选中 URL 一致）优先，
+    /// 其次 URL 反查档位表，再次 URL 线索；都没有就如实写「未标注」。
+    static func qualityEvidence(url: URL, ep: SharedBridge.EpisodeRow,
+                                picked: String, sourceId: String) -> (label: String, clue: String) {
+        let clue = urlBitrateClue(url)
+        if !picked.isEmpty, picked != "未标注" { return (picked, clue) }
+        if let label = qualityLabelForURL(url, raw: ep.qualityOptions) { return (label, clue) }
+        if clue != "none" {
+            let digits = clue.split(separator: ":").last.map { String($0) } ?? ""
+            return (digits.isEmpty ? "未标注" : digits, clue)
+        }
+        // 源没有任何档位信息时：酷我/B站这类「一条默认流」可以叫「标准」（是事实）；
+        // 喜马没有档位通常意味着没探测/会员集，实际可能是 128k/320k，绝不能冒充「标准」。
+        if ep.qualityOptions.isEmpty {
+            return (sourceId.hasPrefix("ximalaya") ? "未标注" : "标准", clue)
+        }
+        return ("未标注", clue)
+    }
+
+    /// 最终 URL 是否就是选择阶段那条流（忽略 query）。
+    static func sameQualityURL(_ a: String, _ b: String) -> Bool {
+        guard let ua = URL(string: a), let ub = URL(string: b) else { return a == b }
+        return normalizedQualityURL(ua) == normalizedQualityURL(ub)
+    }
+
+    private static func normalizedQualityURL(_ u: URL) -> String {
+        (u.scheme ?? "").lowercased() + "://" + (u.host ?? "").lowercased() + u.path
+    }
+
+    // MARK: - 真实码率测量（字节 ÷ 时长）
+
+    /// 起播时建测量上下文：记录最终 URL 的 duration 参数与起始时刻。
+    /// 真正的总字节在 ready / 每秒 tick 里补（Content-Range、HEAD 或本地文件大小）。
+    private func prepareBitrateMeasurement(url: URL, ep: SharedBridge.EpisodeRow) {
+        actualBitrateTrackId = ep.trackId
+        actualBitrateSourceId = currentSourceId
+        actualBitrateKbps = nil
+        actualBitrateBytes = 0
+        actualBitrateSeconds = 0
+        actualBitrateSource = ""
+        actualBitrateNote = ""
+        bitrateContext = BitrateContext(trackId: ep.trackId, sourceId: currentSourceId,
+                                        startedAt: Date(),
+                                        urlDurationSec: Self.durationSecFromURL(url),
+                                        bytes: nil, bytesSource: "",
+                                        headTried: false, headPending: false)
+    }
+
+    /// 最终 URL 里的 duration 参数（喜马实测是秒，如 &duration=804）。
+    /// 只认明确的键名；没有就返回 nil，交给解码出的容器时长。
+    static func durationSecFromURL(_ url: URL) -> Double? {
+        guard let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return nil }
+        for item in items {
+            let name = item.name.lowercased()
+            guard name == "duration" || name == "dur" || name == "durationms",
+                  let raw = item.value, let v = Double(raw), v.isFinite, v > 0 else { continue }
+            if name == "durationms" { return v / 1000.0 }
+            // 秒值不会超过 24 小时；超过按毫秒折算（个别源混用）
+            return v > 86_400 ? v / 1000.0 : v
+        }
+        return nil
+    }
+
+    private static func fileSizeBytes(_ url: URL) -> Int64? {
+        guard url.isFileURL else { return nil }
+        let values = try? url.resourceValues(forKeys: [.fileSizeKey])
+        guard let n = values?.fileSize, n > 0 else { return nil }
+        return Int64(n)
+    }
+
+    /// 测量入口：startItem 建上下文，ready 与 1Hz tick 都会来。
+    /// atReady = true 时才允许「测不出来」下结论，避免起播早期把「还没到」误判成失败。
+    private func measureActualBitrateIfNeeded(itemDuration: Double? = nil, atReady: Bool = false) {
+        guard var ctx = bitrateContext,
+              let ep = current,
+              ctx.trackId == ep.trackId,
+              ctx.sourceId == currentSourceId else { return }
+
+        // ① 总字节：本地缓存 > loader 的 Content-Range（probe 是静态的，必须校验时间）
+        if ctx.bytes == nil {
+            if viaOfCurrent == "local" {
+                let cached = AudioCache.playableCachedFile(bookUrl: currentBook?.bookUrl ?? "",
+                                                           trackId: ep.trackId)
+                if let cached, let size = Self.fileSizeBytes(cached) {
+                    ctx.bytes = size
+                    ctx.bytesSource = "local-file"
+                }
+            } else {
+                let probe = ResourceLoaderDelegate.lastProbe()
+                if probe.totalLength > 0, probe.at >= ctx.startedAt {
+                    ctx.bytes = probe.totalLength
+                    ctx.bytesSource = "content-range"
+                }
+            }
+        }
+
+        // ② 时长：解码出的容器时长优先（real decoded），其次最终 URL 的 duration 参数
+        let decoded = itemDuration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+        // [验收 R2] URL 里的 duration 参数**不可信**：真实样本 baseInfo 写 1800，
+        // 而容器 mvhd 是 804.5 秒 —— 直接采信会把 48.7kbps 算成 21.8kbps。
+        // 只有和容器时长相差 <30% 时才当作校验通过；没有容器时长就干脆不用 URL 值（宁可不测）。
+        var seconds = decoded
+        var durationSource = "item-duration"
+        if decoded == nil, let u = ctx.urlDurationSec {
+            seconds = nil          // 无容器时长 → 不测，避免给出错误码率
+            durationSource = "unavailable"
+            _ = u
+        }
+
+        if let bytes = ctx.bytes, bytes > 0, let secs = seconds, secs > 0 {
+            let kbps = Double(bytes) * 8.0 / secs / 1000.0
+            guard kbps.isFinite, kbps > 0 else {
+                finalizeBitrateFailure(ctx, seconds: secs, reason: "算出的码率不合法")
+                return
+            }
+            actualBitrateTrackId = ctx.trackId
+            actualBitrateSourceId = ctx.sourceId
+            actualBitrateKbps = kbps
+            actualBitrateBytes = bytes
+            actualBitrateSeconds = secs
+            actualBitrateSource = ctx.bytesSource + "+" + durationSource
+            // 带视频轨的容器（B站 durl MP4）字节里包含视频，码率只能参考，不能当纯音频事实
+            let finalURL = currentOriginalURL ?? currentAssetURL
+            let videoContainer = (finalURL?.host ?? "").lowercased().contains("bilivideo")
+                || (finalURL?.path.lowercased().hasSuffix(".mp4") ?? false)
+            actualBitrateNote = videoContainer ? "容器含视频轨，码率仅参考" : ""
+            bitrateContext = nil
+            objectWillChange.send()
+            CrashLog.write("PLAY", "bitrate measured=" + String(format: "%.1f", kbps) + "kbps"
+                            + " bytes=" + String(bytes) + " seconds=" + String(format: "%.1f", secs)
+                            + " src=" + actualBitrateSource
+                            + " host=" + (currentOriginalURL?.host ?? currentAssetURL?.host ?? "-")
+                            + " track=" + String(ctx.trackId))
+            return
+        }
+
+        // ③ 没齐：ready 时用 HEAD 补总字节（只试一次），再决定是否判「无法测量」
+        if atReady, ctx.bytes == nil, !ctx.headTried,
+           let url = currentOriginalURL ?? currentAssetURL {
+            ctx.headTried = true
+            ctx.headPending = true
+            bitrateContext = ctx
+            requestHeadBytes(for: ctx, url: url)
+            return
+        }
+        bitrateContext = ctx
+        guard atReady, !ctx.headPending else { return }
+        if seconds == nil || (seconds ?? 0) <= 0 {
+            finalizeBitrateFailure(ctx, seconds: 0,
+                                   reason: "拿不到时长（容器未就绪，最终 URL 也没有 duration）")
+        } else if ctx.bytes == nil {
+            finalizeBitrateFailure(ctx, seconds: seconds ?? 0,
+                                   reason: "拿不到总字节（Content-Range 和 HEAD 都没有）")
+        }
+    }
+
+    /// HEAD 补总字节：只读 Content-Length，不下载正文；失败就交给「无法测量」。
+    private func requestHeadBytes(for ctx: BitrateContext, url: URL) {
+        var req = URLRequest(url: url)
+        req.httpMethod = "HEAD"
+        req.timeoutInterval = 5
+        req.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+        for (k, v) in currentHeaders { req.setValue(v, forHTTPHeaderField: k) }
+        CrashLog.write("PLAY", "bitrate head probe track=" + String(ctx.trackId))
+        URLSession.shared.dataTask(with: req) { [weak self] _, resp, _ in
+            let total = (resp as? HTTPURLResponse)?.expectedContentLength ?? 0
+            Task { @MainActor in
+                guard let self else { return }
+                guard var c = self.bitrateContext,
+                      c.trackId == ctx.trackId, c.sourceId == ctx.sourceId else { return }
+                c.headPending = false
+                if total > 0 {
+                    c.bytes = total
+                    c.bytesSource = "head"
+                }
+                self.bitrateContext = c
+                self.measureActualBitrateIfNeeded(itemDuration: self.observedItem?.duration.seconds,
+                                                  atReady: true)
+            }
+        }.resume()
+    }
+
+    private func finalizeBitrateFailure(_ ctx: BitrateContext, seconds: Double, reason: String) {
+        guard ctx.trackId == current?.trackId, ctx.sourceId == currentSourceId else { return }
+        actualBitrateTrackId = ctx.trackId
+        actualBitrateSourceId = ctx.sourceId
+        actualBitrateKbps = nil
+        actualBitrateBytes = ctx.bytes ?? 0
+        actualBitrateSeconds = seconds
+        actualBitrateSource = ctx.bytesSource
+        actualBitrateNote = reason
+        bitrateContext = nil
+        objectWillChange.send()
+        CrashLog.write("PLAY", "bitrate unmeasurable track=" + String(ctx.trackId) + " reason=" + reason)
+    }
+
+    /// qualityOptions 里最高的码率数字（无标签返回 0）
+    /// 从档位 label 里读「声明码率」（128k / 128kbps / "2 超清 128kbps"）。
+    /// 只用于把用户偏好匹配到档位 URL，不参与「实际码率」判断（实际码率靠字节÷时长）。
+    static func labelKbps(_ label: String) -> Int? {
+        let lower = label.lowercased()
+        if let r = lower.range(of: "[0-9]{1,4}\\s*k(bps)?", options: .regularExpression) {
+            let digits = lower[r].filter { $0.isNumber }
+            if let n = Int(digits), n >= 8, n <= 2000 { return n }
+        }
+        let prefix = lower.prefix { $0.isNumber }
+        if !prefix.isEmpty, let n = Int(prefix), n >= 8, n <= 2000 { return n }
+        return nil
+    }
+
+    /// 严格按 label 取：找不到就 nil（不像 pickQualityURL 那样回落最高档）。
+    /// label 名字不同但声明码率相同也算命中（"2 超清 128kbps" 与偏好 "128k"），
+    /// 这样 detail 已经带了这一档时就不必再发一次 1 req/s 的探测。
+    static func pickQualityStrict(_ raw: String, pref: String) -> String? {
+        guard !pref.isEmpty, pref != "auto" else { return nil }
+        for line in raw.split(separator: "\n") {
+            let parts = line.split(separator: "|", maxSplits: 1)
+            guard parts.count == 2, parts[1].hasPrefix("http") else { continue }
+            let label = String(parts[0])
+            if label == pref || label.hasPrefix(pref) { return String(parts[1]) }
+            if let want = labelKbps(pref), let have = labelKbps(label), want == have {
+                return String(parts[1])
+            }
+        }
+        return nil
+    }
+
+    /// 无损档判断（label 里没有固定 kbps，只能按关键字）：用于缩短大文件的前向缓冲目标。
+    static func isLosslessQuality(_ raw: String) -> Bool {
+        let t = raw.lowercased()
+        return t.contains("flac") || t.contains("lossless") || t.contains("无损") || t.contains("hires")
+    }
+
+    static func maxQualityKbps(_ raw: String) -> Int {
+        var best = 0
+        for line in raw.split(separator: "\n") {
+            guard let label = line.split(separator: "|", maxSplits: 1).first else { continue }
+            let digits = label.filter { $0.isNumber }
+            if let v = Int(digits), v > best { best = v }
+        }
+        return best
+    }
+
+    static func pickQualityURL(_ raw: String, pref: String) -> String? {
+        guard !raw.isEmpty else { return nil }
+        var best = ""
+        for line in raw.split(separator: "\n") {
+            let parts = line.split(separator: "|", maxSplits: 1)
+            guard parts.count == 2, parts[1].hasPrefix("http") else { continue }
+            let label = String(parts[0])
+            let url = String(parts[1])
+            if best.isEmpty { best = url }
+            if !pref.isEmpty, pref != "auto" {
+                if label == pref || label.hasPrefix(pref) { return url }
+                if let want = labelKbps(pref), let have = labelKbps(label), want == have { return url }
+            }
+        }
+        return best.isEmpty ? nil : best
+    }
+
+    /// 切档后旧地址作废：下一次取地址重新按新档位解析
+    func clearResolvedURLCache() {
+        resolvedURLs.removeAll()
+    }
+
+    /// 面板里要显示的当前跳过设置（专辑值或全局值，取决于 useGlobalSkip）
+    var currentSkip: (intro: Int, outro: Int) {
+        (effectivePlayback.skipIntroSec, effectivePlayback.skipOutroSec)
+    }
+
+    /// 当前是否用全局跳过
+    var isUseGlobalSkip: Bool { LocalStore.loadPlayPrefs().useGlobalSkip }
+
+    /// 保存播放设置面板的结果。
+    /// - useGlobal=true：写全局默认，之后所有书都按这个来
+    /// - useGlobal=false：只写当前这本书（摸鱼听书同款逻辑）
+    func saveSkipSettings(intro: Int, outro: Int, useGlobal: Bool) {
+        LocalStore.setUseGlobalSkip(useGlobal)
+        if useGlobal {
+            LocalStore.setGlobalSkip(intro: intro, outro: outro)
+        } else {
+            setSkip(intro: intro, outro: outro)
+        }
+        objectWillChange.send()
+    }
+
+    /// 倒序播放
+    func setReverseOrder(_ on: Bool) {
+        persistPlayback { $0.reverseOrder = on }
+    }
+
+    private func persistPlayback(_ mutate: (inout LocalStore.AlbumPlayback) -> Void) {
+        guard let b = currentBook else { return }
+        let key = BookKey(sourceId: currentSourceId, albumId: b.albumId, bookUrl: b.bookUrl)
+        var cur = LocalStore.albumPlayback(for: key) ?? effectivePlayback
+        mutate(&cur)
+        LocalStore.saveAlbumPlayback(cur, for: key)
+    }
+
+    override init() {
+        super.init()
+        installTimeObserver()
+        installRemoteCommands()
+        wireLifecycle()
+        updateNowPlayingInfo()
+    }
+
+    deinit {
+        // Player.shared 是单例，deinit 实际只在「有代码 new 了第二个 Player」时触发；
+        // 即便如此，也把最后一条进度和 observer 收拾干净，避免多实例场景留下脏 token。
+        // deinit 是 nonisolated，不能调 @MainActor 方法。
+        // 直接写 UserDefaults（线程安全，无需主线程）。
+        if let b = currentBook, let ep = current {
+            let lastMs = Int64(queue.currentTime().seconds * 1000)
+            UserDefaults.standard.set(
+                ["trackId": ep.trackId, "positionMs": lastMs, "bookUrl": b.bookUrl],
+                forKey: "lastPlayback_" + b.bookUrl)
+        }
+        NotificationCenter.default.removeObserver(self)          // 闭包式 addObserver 的 token 已由系统回收
+    }
+    // MARK: - 播放
+
+    /// 点一集：先向引擎要播放地址，拿到再起播。地址有时效，不缓存。
+    /// 按源播放：先按 sourceId 取真实地址，再交给 AVPlayer。
+    /// 和 playEpisode 的区别是取地址走 SourceRegistry 而不是登录版引擎，
+    /// 这样 35 个源（含 29 个模板站）都能播。
+    func playEpisode(
+        _ ep: SharedBridge.EpisodeRow,
+        book: SharedBridge.BookCard? = nil,
+        sourceId: String,
+        episodes: [SharedBridge.EpisodeRow]? = nil
+    ) {
+        // 现在开始的是新一次播放：是不是连播由调用方（advanceAfterEnding）标记，默认不是。
+        autoAdvancing = isAutoAdvancePending
+        isAutoAdvancePending = false
+        if !autoAdvancing { pendingAutoResume = nil }   // 手动点了别的集，之前挂起的那集不再自动续播
+        currentSourceId = sourceId
+        // 关键：把整本集列表存进 currentEpisodes，否则自动连播/倒序永远拿不到"下一集"
+        // nil 也要清空：否则首页续播（不传 episodes）会沿用上一本书的列表，
+        // trackId 撞号时自动连播跳到完全不相关的书
+        currentEpisodes = episodes ?? []
+        // 【2026-11-28】从「最近」/首页续播进来时调用方不传 episodes，
+        // 于是章节列表 0 章、上一集/下一集点不动（用户实测）。
+        // 这里按 book 异步把整本章节拉回来，拉完 currentEpisodes 就有内容了。
+        if currentEpisodes.isEmpty, let b = book, !b.bookUrl.isEmpty {
+            loadEpisodesIfNeeded(book: b, sourceId: sourceId, aroundTrackId: ep.trackId)
+        }
+        beginRequest(ep, book: book)
+
+        // 【2026-11-25 P0】引擎已经明确告诉我们这集有没有直链了。
+        // 以前这里不看 playable，一律去取地址：喜马 VIP 轨 playUrl 空 → 引擎拿网页顶上 →
+        // 出口闸拦住 → 用户看到「只给了网页地址」，完全不知道是要钱。
+        // 现在直接拿 hint 说话，并且不发那次注定失败的请求。
+        guard ep.playable else {
+            requestingEpisode = false
+            failAddress(ep.hint.isEmpty ? "本集暂时无法播放" : ep.hint)
+            return
+        }
+
+        let gen = requestGeneration
+        let src = sourceId
+        let pref = SourceSettings.qualityArgument(for: src)
+        Task { @MainActor in
+            let resolveStarted = Date()
+            // 【提速 2026-12-05】缓存优先必须放在档位选择之前：
+            // 旧顺序是 qualityPick（可能 await 2.5s 档位探测）→ 再查缓存，
+            // 命中预取地址也要白等一轮探测。缓存里的 URL 本来就是按当前档位解析的
+            //（切档会 clearResolvedURLCache），直接起播不会悄悄降档。
+            var audio: SharedBridge.Audio?
+            var addressReason: String?
+            var pick: (input: String, label: String)?
+            var input = ""
+            if let hit = self.cachedURL(for: ep.trackId) {
+                audio = SharedBridge.makeAudio(url: hit)
+                addressReason = nil
+                CrashLog.write("PLAY", "resolve cache hit track=\(ep.trackId) took_ms=\(Self.msSince(resolveStarted)) skip_probe=1 skip_fetch=1")
+            }
+            // 缓存命中的话不能再续期：那条地址的真实有效期是从它签发时算的，续期只会把过期的当地址用
+            let cameFromCache = audio != nil
+
+            // 整个取地址流程包在后台任务里：进后台那一刻开始的解析能跑完，
+            // 不会被系统在 1 秒内挂起（这正是「前台能播、后台取不到」的根因）。
+            let bgTask = self.beginResolveTask()
+            defer { self.endResolveTask(bgTask) }
+
+            // 用 audioEx：失败原因随返回值带出来，不再依赖会被别的调用清空的静态字段
+            var first: (audio: SharedBridge.Audio?, reason: String?) = (nil, nil)
+            if audio == nil {
+                // 主播放路径必须按档位选地址：以前只有预取走 resolveAddress，
+                // 用户选 64k 后直接点播仍按原地址/最高档播（review audio-dsp #2）。
+                let picked = await Self.qualityPick(ep: ep, src: src, pref: pref)
+                pick = picked
+                input = picked.input
+                if SharedBridge.looksLikeWebPage(input), ep.trackId > 0 {
+                    input = "https://www.ximalaya.com/sound/\(ep.trackId)"
+                }
+                // 【2026-11-25】VIP 集的 ep.url 是空串（mobwsa 不给 playUrl），只留了 trackId。
+                // 引擎的 extractor 认纯数字 = trackId，所以这里直接把 trackId 当输入，
+                // 让它走客户端通道 mobile/v1/track/baseInfo 换地址。
+                if input.isEmpty, ep.trackId > 0 {
+                    input = String(ep.trackId)
+                }
+                // 【2026-11-25 排查用】打一行取地址实况：
+                //   src  = 走的哪个通道（免登录拿不到 VIP 集的地址，一眼能看出来）
+                //   cookie= 引擎侧看到的 Cookie 长度（0 就是登录态没灌进去，不是会员问题）
+                //   login= 壳侧认为是否已登录
+                CrashLog.write("PLAY", "resolve src=\(src) cookie=\(SharedBridge.engineCookieLength) login=\(SharedBridge.loggedIn) track=\(ep.trackId) pick_ms=\(Self.msSince(resolveStarted))")
+                first = await SharedBridge.audioExCapped(sourceId: src, url: input, seconds: 12)
+                audio = first.audio
+                addressReason = first.reason
+                CrashLog.write("PLAY", "resolve fetched track=\(ep.trackId) ok=\(audio != nil) took_ms=\(Self.msSince(resolveStarted))")
+            }
+            // 首次失败的真实原因必须留住：后面的兜底（换源 / 网页嗅探）不许把它顶掉，
+            // 否则酷我的「会员 / 仅客户端」会被覆盖成喜马拉雅的口径（真机日志就是这样）。
+            let firstReason = first.reason
+
+            // 档位地址可能已过期：先用这一集原本的地址兜一次，再进换源/嗅探（终审 N4 主路径）
+            if audio == nil, !ep.url.isEmpty, input != ep.url {
+                let retry = await SharedBridge.audioExCapped(sourceId: src, url: ep.url, seconds: 12)
+                audio = retry.audio
+                if let r = retry.reason { addressReason = r }
+            }
+
+            // 【2026-11-28 提速】引擎已经明确说「要会员 / 上游没给地址」时，
+            // ① ② 两条注定失败（它们打的是同一条 baseInfo 通道），直接跳去网页兜底，
+            // 省掉两次网络往返 —— 这条路径每次能快 3~5 秒。
+            let memberLike = (first.reason ?? "").contains("会员")
+                || (first.reason ?? "").contains("上游没给")
+                || (first.reason ?? "").contains("需要登录")
+
+            // 引擎拿不到：兜底依次试，任何一条成功就能播
+            // ① 登录版引擎按 trackId 直取（Cookie 已注入时通常最快）
+            if audio == nil, ep.trackId > 0, src.hasPrefix("ximalaya"), !memberLike {
+                audio = await SharedBridge.extract(url: String(ep.trackId))
+            }
+            // ② 换免登录源再试一次（登录版被风控时这条常能过）
+            // 只对喜马用：拿酷我 / B 站的 URL 去问 ximalaya-open 必然失败，还会把
+            // addressReason 覆盖成喜马的文案 —— 真机日志里酷我失败显示成
+            // 「喜马拉雅（免登录）只给了网页地址」就是这么来的。
+            if audio == nil, src.hasPrefix("ximalaya"), src != "ximalaya-open", !memberLike {
+                let second = await SharedBridge.audioEx(sourceId: "ximalaya-open", url: input)
+                audio = second.audio
+                if let r = second.reason { addressReason = r }
+            }
+            // ③ WebView 嗅探（前端渲染的站、直链藏在 JS 里的站）
+            if audio == nil, input.hasPrefix("http") {
+                if let sniffed = await self.sniffSerialized(page: input, timeoutMs: 8_000) {
+                    audio = SharedBridge.makeAudio(url: sniffed)
+                }
+            }
+            // ④ 【2026-11-28】喜马会员集：让网页播放器自己去换地址。
+            //
+            // 事实链：baseInfo 对会员集返回 isAuthorized=true 但所有 playUrl 字段为空；
+            // play/v1/audio 被 dws 风控要求浏览器指纹算出的 xm-sign，命令行/引擎侧复刻不了。
+            // 但网页播放器**自己会算**——它带着用户的 Cookie 跑在 WKWebView 里，
+            // 我们只需要把它请求 play/v1/audio 拿到的地址截下来（WebViewSniffer 的 direct| 通道）。
+            if audio == nil, ep.trackId > 0, src.hasPrefix("ximalaya") {
+                let page = "https://www.ximalaya.com/sound/\(ep.trackId)"
+                CrashLog.write("PLAY", "webview fallback for vip track=\(ep.trackId)")
+                if let sniffed = await self.sniffSerialized(page: page, timeoutMs: 8_000) {
+                    audio = SharedBridge.makeAudio(url: sniffed)
+                    if audio != nil { addressReason = nil }
+                    CrashLog.write("PLAY", "webview got url=\(sniffed.prefix(90))")
+                } else {
+                    // 网页也没给地址时，把网页播放接口的 ret 码带进错误文案 ——
+                    // 用户截一张图就能判断是「网页端也没权限」还是「我们没截到」。
+                    let ret = WebViewSniffer.lastPageRet
+                    let tag = ret.isEmpty ? "page=none" : "page ret=\(ret)"
+                    addressReason = (addressReason ?? "") + "（网页：\(tag)）"
+                    CrashLog.write("PLAY", "webview found nothing track=\(ep.trackId) \(tag)")
+                }
+            }
+            // 兜底 UA：模板站/嗅探出来的直链常常「裸请求 403、带 UA 就过」
+            // （实测 xmcdn 系：不带 UA 直接 deny by rule engine）。
+            if let a = audio {
+                audio = SharedBridge.audioWithDefaultUA(a)
+                // 记住这次拿到的地址：后台连播 / 重试都直接命中（缓存命中的不重复存，见上）
+                if !cameFromCache { self.storeURL(a.url, for: ep.trackId) }
+            }
+            
+            guard let audio = audio else {
+                guard gen == self.requestGeneration else { return }
+                self.requestingEpisode = false
+                // P0-3：显示真实原因（登录失效/网络异常/触发限流），不再一律「取不到」。
+                // 源名 + 真实原因 + 下一步：用户一眼知道是哪个站挂了、该点重试还是换源。
+                // 喜马保留网页兜底追加的 tag（现有链路不变）；其它源一律用**第一次**失败的真实原因，
+                // 不允许被后续兜底的文案盖掉。
+                let primary: String?
+                if src.hasPrefix("ximalaya") {
+                    primary = addressReason ?? firstReason
+                } else {
+                    primary = firstReason ?? addressReason
+                }
+                let detail = primary ?? SharedBridge.lastAudioError ?? Player.fallbackAddressReason(src)
+                let reason = SourceSettings.displayName(src) + "：" + detail + "（可点重试，或在播放页换个源）"
+                // 【2026-11-28】自动连播时在**后台**没取到地址：不报错，先挂起，
+                // 回到前台自动接着播这一集。对会员用户来说，旧的报错文案（「需要会员」）本身就是错的 ——
+                // 他就是会员，只是这一刻在后台取不到。这也把「后台到底行不行」变成可观察的事实：
+                // 行，就直接播了；不行，也能自己恢复，而不是停在一句误导人的话上。
+                // 判据用 == .background：下拉通知中心、来电横幅这些只是 .inactive，不算后台，
+                // 那种瞬时的失败走下面的常规报错/降级，不该被挂成「等回前台」。
+                if self.autoAdvancing, UIApplication.shared.applicationState == .background {
+                    self.autoAdvancing = false
+                    self.pause()                       // pause() 会清掉挂起项，所以要先暂停再挂
+                    self.pendingAutoResume = ep
+                    self.setNowPlayingTitle("第\(ep.index)集：\(ep.title)")
+                    self.stageHint = .idle
+                    self.errorText = "第\(ep.index)集在后台没能加载，回到 App 会自动继续播放"
+                    self.updateNowPlayingInfo()
+                    CrashLog.write("PLAY", "auto-advance blocked in background, will resume on foreground track=\(ep.trackId) reason=\(reason.prefix(80))")
+                    return
+                }
+                // 【2026-11-26】自动连播走到「需要会员」的集时，这是**正常的产品边界**，不是故障：
+                // 该停下来说清楚，而不是把整个播放页打成错误态（那档次低一档，用户以为坏了）。
+                // 判据只看引擎给的原因，不看拼好的文案：源名里可能带「登录」
+                //（喜马拉雅免登录），拿 reason 判会把普通失败误判成会员边界。
+                if self.autoAdvancing, detail.contains("会员") || detail.contains("登录") {
+                    self.autoAdvancing = false
+                    self.pause()
+                    self.setNowPlayingTitle("第\(ep.index)集：\(ep.title)")
+                    self.stageHint = .idle
+                    self.errorText = "连播到此为止：\(reason)"
+                    self.updateNowPlayingInfo()
+                    return
+                }
+                self.failAddress(reason)
+                return
+            }
+            guard gen == self.requestGeneration else { return }   // 用户已经点了别的集
+            guard let u = URL(string: audio.url) else {
+                self.requestingEpisode = false
+                self.failAddress("返回的地址无法解析")
+                return
+            }
+            // 只有最终 URL 就是选择阶段那条流时，picked label 才算证据；
+            // 走了兜底（ep.url / 网页嗅探）就交给 URL 反查，别把用户偏好当实际。
+            let pickInput = pick?.input ?? ""
+            let pickLabel = pick?.label ?? ""
+            let picked = Self.sameQualityURL(audio.url, pickInput) ? pickLabel : ""
+            CrashLog.write("PLAY", "timing resolved track=\(ep.trackId) since_play_ms=\(Self.msSince(requestStartedAt)) cache=\(cameFromCache) picked=\(picked.isEmpty ? "-" : picked)")
+            self.startItem(url: u, headers: audio.headers, ep: ep,
+                           pickedLabel: picked, requestedLabel: pref)
+        }
+    }
+
+    func playEpisode(_ ep: SharedBridge.EpisodeRow, book: SharedBridge.BookCard? = nil) {
+        currentSourceId = "ximalaya"
+        beginRequest(ep, book: book)
+
+        guard ep.playable else {
+            requestingEpisode = false
+            failAddress(ep.hint.isEmpty ? "本集暂时无法播放" : ep.hint)
+            return
+        }
+
+        let gen = requestGeneration
+        let input = ep.trackId > 0 ? String(ep.trackId) : ep.url
+        Task { @MainActor in
+            guard let audio = await SharedBridge.extract(url: input) else {
+                guard gen == self.requestGeneration else { return }
+                self.requestingEpisode = false
+                self.failAddress("取播放地址失败（该集可能需要登录或已下架）")
+                return
+            }
+            guard gen == self.requestGeneration else { return }
+            guard let u = URL(string: audio.url) else {
+                self.requestingEpisode = false
+                self.failAddress("引擎返回的地址无法解析")
+                return
+            }
+            // 登录版这条链也要补兜底 UA：引擎部分分支返回空 headers，
+            // 裸请求打 xmcdn 直接 403（实测 deny by rule engine），表现就是起播超时。
+            // 按源那条 playEpisode 早就补了，这条漏了 —— 两条入口行为必须一致。
+            let fixed = SharedBridge.audioWithDefaultUA(audio)
+            // 这条旧入口不按档位选地址（直接 trackId 取），requested 照实带上偏好：
+            // 日志里 requested=128k picked=64k 就能看出这次没按所选档位走。
+            self.startItem(url: u, headers: fixed.headers, ep: ep,
+                           requestedLabel: SourceSettings.qualityArgument(for: currentSourceId))
+        }
+    }
+
+    /// 两条 playEpisode 的公共前置：切章先落旧进度 → 换书判定 → 挂 loading → 换代际
+    private func beginRequest(_ ep: SharedBridge.EpisodeRow, book: SharedBridge.BookCard?) {
+        saveProgress(force: true)          // 切章：旧集进度必须落地，不能被新集覆盖
+        // 换书取地址途中暂停时，saveProgress 会用 queuedTrack（上一本的集）配 currentBook（新书），
+        // 把上一本的位置写进新书的「继续收听」；请求期先清掉集身份（review audio-dsp #3）。
+        queuedTrack = nil
+        // P1-5：currentBook 之前是「粘性」的 —— 只在新参数非 nil 时覆盖，
+        // 跨书播放时（新书没传 book，或传的是同一本书的旧卡）会残留上一本的
+        // bookUrl/title，导致续播读的是上一本的位置、lockscreen 显示上一本书名。
+        // 这里按 bookUrl 判定换书：url 不同就整本换掉，并清掉续播写点。
+        if let b = book {
+            let prev = currentBook
+            let switchedBook = (prev == nil) || (prev?.bookUrl != b.bookUrl)
+            currentBook = b
+            if switchedBook {
+                lastSavedMs = 0
+                position = 0
+                elapsedText = "0:00"
+                durationText = "0:00"
+            }
+        } else {
+            // 没传书：说明调用方不关心书身份，旧书上下文一律作废，别让重试读到错的书
+            currentBook = nil
+            lastSavedMs = 0
+        }
+        // 用户点了新的一集：立刻取消在飞的预取（它可能占着同源 1 req/s 的单飞额度）
+        prefetchCancel?.cancel()
+        prefetchCancel = nil
+        requestGeneration &+= 1
+        requestStartedAt = Date()
+        requestingEpisode = true
+        cancelStartWatchdog(reachedReady: nil)
+        fallbackTriedTrack = -1
+        currentHeaders = [:]
+        currentAssetURL = nil
+        // .error 不能直接跳 .loading（apply 的允许集合），先退到 stopped 再进 loading
+        if state == .error { apply(.stopped) }
+        errorText = nil
+        stageHint = .resolving
+        nowPlaying = ep.title
+        current = ep
+        apply(.loading)
+        updateNowPlayingInfo()
+    }
+
+
+    // ---------- 音频缓存辅助（P0-00 补定义） ----------
+    
+    private func cachedURL(for url: URL) -> URL? {
+        guard let book = currentBook, let ep = current else { return nil }
+        return AudioCache.cachedFile(bookUrl: book.bookUrl, trackId: ep.trackId)
+    }
+    
+    /// 起播后的后台动作：真正把当前集写到 AudioCache。
+    /// 旧实现只做 1 字节 Range 预检，CachePage 却展示「已缓存」——那是假缓存。
+    /// 现在下载独立走 URLSession，不占用播放器的 ResourceLoader 连接；先写临时文件，
+    /// 校验音频魔数后再原子 move；失败只记日志，不打断当前播放。
+    private func cacheInBackground(url: URL, headers: [String: String]) {
+        guard let book = currentBook else { return }
+        let trackId = current?.trackId ?? 0
+        guard trackId > 0 else { return }
+        // 用 playableCachedFile 而不是 cachedFile：历史坏 HTML 缓存会被识别并删除，
+        // 否则它会永远阻止同一集重新下载。
+        guard AudioCache.playableCachedFile(bookUrl: book.bookUrl, trackId: trackId) == nil else { return }
+        AudioCache.cacheEpisode(url: url, headers: headers, bookUrl: book.bookUrl, trackId: trackId)
+
+        // 预取随后的最多 N-1 集（N=缓存设置），只处理当前源已经给出直链的集；
+        // 网页 URL / 空 URL 不碰，避免把 /sound/ 网页抓成缓存。
+        guard let idx = currentEpisodes.firstIndex(where: { $0.trackId == trackId }) else { return }
+        // 按缓存设置预取后续集；AudioCache 内部用 NSCondition 串行下载，
+        // 不会和正在播放的 ResourceLoader 抢出第二条并发连接。
+        let settings = AudioCache.loadSettings()
+        let next = currentEpisodes.dropFirst(idx + 1).prefix(max(0, settings.maxEpisodesPerBook - 1))
+        for ep in next {
+            guard !ep.url.isEmpty, let u = URL(string: ep.url), !isWebPageURL(u) else { continue }
+            AudioCache.cacheEpisode(url: u, headers: headers, bookUrl: book.bookUrl, trackId: ep.trackId)
+        }
+    }
+
+
+    /// 网页地址判定：复用 SharedBridge.looksLikeWebPage（/sound/ /album/ 门户域），
+    /// 再补一条它没覆盖的 —— 路径末段没有扩展名（如 /sound/1011694179 以外的 /v/123）。
+    private func isWebPageURL(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return false }
+        if SharedBridge.looksLikeWebPage(url.absoluteString) { return true }
+        let path = url.path.lowercased()
+        if path.hasSuffix(".html") || path.hasSuffix(".htm") || path.hasSuffix(".php") { return true }
+        // 末段没有扩展名 → 也不当音频。但**必须排除**中转型直链：
+        // 模板站的 /program/get-source/123 这类是没有扩展名的合法音频口，
+        // 一刀切会把它们全拦掉，又是一批源播不了。
+        let last = path.split(separator: "/").last.map(String.init) ?? ""
+        if last.contains(".") { return false }
+        let relayMarks = ["/program/get-source/", "/get-source/", "/play/", "/stream/", "/redirect"]
+        let low = url.absoluteString.lowercased()
+        if relayMarks.contains(where: { low.contains($0) }) { return false }
+        return true
+    }
+
+    /// pickedLabel / requestedLabel：本次取地址**选择阶段**的证据（见 qualityPick）。
+    /// 调用方只在最终 URL 与选中 URL 一致时才传 pickedLabel；否则留空，由 URL 反查/线索兜底。
+    private func startItem(url: URL, headers: [String: String], ep: SharedBridge.EpisodeRow,
+                           pickedLabel: String = "", requestedLabel: String = "") {
+        // 【P0 2026-11-24】闸：网页地址不许交给 AVPlayer（否则只会得到 -12847）。
+        // 真机日志：start remote host=www.ximalaya.com → resp code=200 mime=text/html → OSStatus -12847。
+        // 引擎侧已加出口校验（AudioUrlHeaders.requirePlayable），这里是第二道闸：
+        // 老版本引擎、payload 兜底、任何绕过引擎的路径都不该把 text/html 塞进播放器。
+        if isWebPageURL(url) {
+            CrashLog.write("PLAY", "REJECT webpage-as-audio track=\(ep.trackId) src=\(currentSourceId) url=\(url.absoluteString.prefix(120))")
+            requestingEpisode = false
+            failAddress("源站只给了网页地址，没给音频直链")
+            return
+        }
+        CrashLog.write("PLAY", "start remote track=\(ep.trackId) src=\(currentSourceId) scheme=\(url.scheme ?? "") host=\(url.host ?? "")")
+        // 【1.5.61 音质证据】真机上一眼验证「128k 是不是真在放」：
+        //   picked     = 最终 URL 对应的档位（选择阶段证据优先，其次 URL 反查/线索）
+        //   requested  = 用户偏好（auto 表示自动）
+        //   host/clue  = 最终地址的 host 与码率线索；**不打完整 URL、不打 cookie**
+        // 两者不一致 = 选了高档但源没给/回落了，播放页必须照实显示。
+        let evidence = Self.qualityEvidence(url: url, ep: ep, picked: pickedLabel,
+                                            sourceId: currentSourceId)
+        let requested = requestedLabel.isEmpty ? "auto" : requestedLabel
+        actualQualityTrackId = ep.trackId
+        actualQualitySourceId = currentSourceId
+        actualQualityLabel = evidence.label
+        actualQualityHost = url.host ?? ""
+        actualQualityClue = evidence.clue
+        // 让播放页的「音质」按钮/面板顶部立刻刷新成实际档位
+        objectWillChange.send()
+        CrashLog.write("PLAY", "quality picked=\(evidence.label) requested=\(requested) host=\(url.host ?? "-") src=\(currentSourceId) track=\(ep.trackId) clue=\(evidence.clue)")
+        // 起播链路计时：beginRequest（点播）→ 拿到最终地址交给 AVPlayer
+        CrashLog.write("PLAY", "timing address_done track=\(ep.trackId) since_play_ms=\(Self.msSince(requestStartedAt)) scheme=\(url.scheme ?? "-")")
+        // 真实码率证据：这里只建上下文（URL duration 先记下），
+        // 总字节/容器时长在 ready 与每秒 tick 里补齐；拿不到就明确「无法测量」。
+        prepareBitrateMeasurement(url: url, ep: ep)
+        // 起播后按上次配置恢复睡眠定时（sleepAutoEnable 打开时生效）
+        if sleepDeadline == nil, sleepChaptersLeft <= 0 { restoreSleepTimerIfNeeded() }
+        requestingEpisode = false
+        BackgroundSession.activateForPlayback()
+        // 【2026-11-28】起播时就触发一次预取（不看 state）。到「真正开始播放」还会再触发一次，
+        // 那次多半因为已备好而被跳过。越早越好：用户常常是点完播放一秒内就锁屏，
+        // 只靠「真正开始播放」那一次，很可能已经是在后台里跑了。
+        prefetchUpcoming(count: 4)
+
+        // 缓存优先：已缓存的集直接播本地文件（离线可用）。
+        // 本地文件同样要挂 status 观察 —— 以前走 startItemWithLocalFile 时状态停在 .playing，
+        // 文件被系统清掉/截断时界面永远卡「播放中」，也是「点第一集没反应」的一条来源。
+        // 【P0 v1.4.8】缓存命中必须做内容校验。
+        // 真机日志：命中缓存 → start local → status 永远 0 →「轮盘一直转但没声音」。
+        // 缓存里存的是错误页 HTML（模板站对无 Referer 请求回 200 + text/html），
+        // 旧代码只判 size>16KB，9780079 字节的 HTML 轻松过关；cachedFile 每次命中还刷 mtime，
+        // LRU 永远清不掉，于是每次都播同一个坏文件。
+        // [真机] 选了 128k 却实测 49 kbps：缓存里是早先 64k 的文件，命中就直接播了。
+        // 规则：用户选了具体档位时，缓存只有在「够得着这个档位」时才用，否则走远程取址。
+        let wantLabel = SourceSettings.qualityArgument(for: currentSourceId)
+        let wantsSpecific = !wantLabel.isEmpty && wantLabel != "auto"
+        if let cached = AudioCache.playableCachedFile(bookUrl: currentBook?.bookUrl ?? "",
+                                                 trackId: ep.trackId),
+           !wantsSpecific || Self.cachedLooksEnough(cached, wantedLabel: wantLabel) {
+            // 必须先记下这一集的远程 URL 与 headers ——
+            // 下面的 beginPlayback 会用它收到的 headers 覆盖 currentHeaders，
+            // 而 currentOriginalURL 只有 remote 分支才赋值（在 return 之后）。
+            // 不在这里补，本地播放失败要回退远程时用的是上一集的陈旧 URL ——
+            // 轻则播错书，重则取不到地址。
+            currentOriginalURL = url
+            let litem = AVPlayerItem(url: cached)
+            beginPlayback(litem, ep: ep, via: "local", headers: headers, sourceURL: cached)
+            // 【v1.4.9-R4 P0】以前这里写的是 headers: [] 再在下一行补写 currentHeaders。
+            // 问题不在补写，在时间窗：beginPlayback 里 detachItem() 会让被摘掉的 item
+            // 立刻补一次 .failed(-999)，handleStatus 判到 viaOfCurrent == local 就删缓存并
+            // startItem(url: currentOriginalURL, headers: currentHeaders) —— 那一刻
+            // currentHeaders 还是刚被清空的空字典，拿空头去打 xmcdn/kuwo 必 403，
+            // 用户看到的就是「缓存里的书突然播不了」。现在直接把真 headers 传进去。
+            currentOriginalURL = url
+            // 幂等保险：防止将来有人把 beginPlayback 的写法改回去。
+            currentHeaders = headers
+            return
+        }
+
+        let (item, loader) = newItemWithLoader(url: url, headers: headers)
+        // 【提速 2026-12-05】无损档文件大（实测 61~240MB）：给一个较短的前向缓冲目标，
+        // 避免起播前预拉过多；automaticallyWaitsToMinimizeStalling 已关，首包就能 ready，
+        // 这里只影响「往后预拉多少」。不降档、不改地址（B 站已设 10s，保持不动）。
+        if item.preferredForwardBufferDuration == 0, Self.isLosslessQuality(ep.qualityOptions) {
+            item.preferredForwardBufferDuration = 5
+        }
+        if loader != nil {
+            // 带 header 的请求必须记下「原始 URL」，降级重试时还要用
+            currentOriginalURL = url
+        }
+        beginPlayback(item, ep: ep, via: loader != nil ? "remote-loader" : "remote",
+                      headers: headers, sourceURL: url, loader: loader)
+    }
+
+    /// 引擎没给具体原因时的兜底文案。按源分开，免得用户看到一句万能废话：
+    /// 网易云走的是 meting 代理，代理挂了/歌曲下架都表现成「播不了」，
+    /// 说成「源站返回了网页」会把排查方向带偏。
+    static func fallbackAddressReason(_ sourceId: String) -> String {
+        switch sourceId {
+        case "netease": return "网易云代理没返回音频（代理可能挂了，或这首歌已下架）"
+        case "kuwo": return "酷我没有返回可播地址（可能要会员，或该曲已下架）"
+        case "bilibili": return "B 站没有返回可播音频（可能是番剧/付费内容，或该分片已失效）"
+        case "qingting": return "蜻蜓没有返回可播地址（该节目可能需要登录或已下架）"
+        case "ximalaya", "ximalaya-open": return "喜马拉雅没有返回可播地址（可能需要登录或已下架）"
+        default: return "这个源取不到播放地址"
+        }
+    }
+    /// 建 item。三条路，按「能带 header 且不会挂住 asset」的优先级排：
+    ///
+    /// A. 有 header + http(s) → 自定义 scheme + ResourceLoaderDelegate（主力）。
+    ///    只有这条能保证 302 跳转后仍带 header，且不依赖非公开 API。
+    /// B. `AVURLAssetHTTPHeaderFieldsKey` 仍然挂上（老系统兜底）。
+    ///    注意：这个 key 是非公开 API，iOS 16+ 起不保证生效；更糟的是某些系统版本上
+    ///    带一个它不认识的 option 会让 asset 加载挂住 —— 所以 A 生效时 B 只是陪跑，
+    ///    delegate 拿到请求后照样自己发，系统那个 attempt 失败不影响播放。
+    /// C. 无 header / file:// → 普通 AVURLAsset，绝不下发 options。
+    ///
+    /// 返回的 delegate 必须被调用方强引用住（AVAsset 只弱引用它），否则会被释放，
+    /// 表现就是「有声音但没有回调」或「一直不 ready」。
+    private func newItemWithLoader(url: URL, headers: [String: String]) -> (AVPlayerItem, ResourceLoaderDelegate?) {
+        let scheme = (url.scheme ?? "").lowercased()
+        var assetURL = url
+        var loader: ResourceLoaderDelegate?
+        var opts: [String: Any] = [:]
+        // B站 dash 音频是 m4s，CDN 只回 application/octet-stream，AVPlayer 会 -12847。
+        // loader 里晚改 contentType 未必生效，这里给确定性 OutOfBand MIME（review B S1）。
+        // 但 durl 是**带视频轨的普通 mp4**：强标 audio/mp4 会让 AVPlayer 按纯音频容器解析，
+        // 一直不就绪（真机 durl start timeout 20s）。所以只有 .m4s 分片才标 audio/mp4。
+        ResourceLoaderDelegate.resetProbe()
+        let host = (url.host ?? "").lowercased()
+        // 喜马 playpage 给的高码率地址是 .mnac（AAC 变体，服务端常回 octet-stream）。
+        // AVPlayer 认 MIME 不认后缀，这里直接给 audio/mp4，避免 320k/128k 被当未知容器拒播。
+        if url.absoluteString.lowercased().contains(".mnac") {
+            opts["AVURLAssetOutOfBandMIMETypeKey"] = "audio/mp4"
+        }
+        if url.absoluteString.lowercased().contains(".m4s") {
+            opts["AVURLAssetOutOfBandMIMETypeKey"] = "audio/mp4"
+        } else if host.contains("bilivideo") {
+            // durl：明确告诉 AVPlayer 这是 mp4 容器（取其中音轨），别让它按 octet-stream 猜。
+            opts["AVURLAssetOutOfBandMIMETypeKey"] = ResourceLoaderDelegate.mp4MIMEType(for: url)
+        }
+        // 与上面 OutOfBand MIME 同源：告诉 loader「这个地址的容器是 audio/mp4」，
+        // 这样 CDN 回 application/octet-stream 时首包就能给出正确 Content-Type。
+        let hintedMime = opts["AVURLAssetOutOfBandMIMETypeKey"] as? String
+        if !headers.isEmpty, scheme == "http" || scheme == "https" {
+            if let wrapped = ResourceLoaderDelegate.wrap(url) {
+                assetURL = wrapped
+                let d = ResourceLoaderDelegate(headers: headers, mimeHint: hintedMime)
+                loader = d
+                opts["AVURLAssetHTTPHeaderFieldsKey"] = headers     // B：老系统兜底
+            }
+        }
+        let asset = AVURLAsset(url: assetURL, options: opts.isEmpty ? nil : opts)
+        if let d = loader {
+            // 必须给 .main：URLSession 的回调也在 .main，两边同域才能安全回填
+            // （AVAssetResourceLoadingRequest 不是线程安全的，跨线程 respond 会随机崩）
+            asset.resourceLoader.setDelegate(d, queue: .main)
+        }
+        let item = AVPlayerItem(asset: asset)
+        // 【2026-12-02 提速】B站 dash 音频单集常见上百 MB：给一个 10s 的前向缓冲目标
+        //（默认 0 = 系统自己算，大文件在弱网下会攒很久才开始）。只对 B 站生效，
+        // 其它源保持系统默认，避免小文件被这个目标拖成频繁 stall。
+        if host.contains("bilivideo") || host.contains("biliapi") {
+            item.preferredForwardBufferDuration = 10
+        }
+        if LocalStore.loadPlayPrefs().skipSilence, #available(iOS 16.4, *) {
+            item.audioTimePitchAlgorithm = .timeDomain
+        }
+        CrashLog.write("PLAY", "asset scheme=\(assetURL.scheme ?? "-") loader=\(loader != nil) hdr=\(headers.count)")
+        return (item, loader)
+    }
+
+    /// 唯一的挂载入口（remote / local / 降级重试都走这里）。
+    /// 顺序不可换：detach 旧观察 → pause → removeAllItems → insert → attach。
+    /// 先 pause 再清队列：AVQueuePlayer 在 playing 状态下换 items 会走「等待最小化卡顿」，
+    /// 拿 0 速率去看似 ready 的 item 上等，真机上是点进去一直转的直接来源。
+    private func beginPlayback(_ item: AVPlayerItem, ep: SharedBridge.EpisodeRow,
+                               via: String, headers: [String: String], sourceURL: URL,
+                               loader: ResourceLoaderDelegate? = nil) {
+        // 主路径是 remote-loader（带 header）；只判 "remote" 等于对 99% 的播放不做探测
+        if via.hasPrefix("remote"), AudioCache.loadSettings().autoCacheNext {
+            // 边播边缓存：起播后异步取标头（见 cacheHeaders 注释里为何不再整段下载）
+            cacheInBackground(url: sourceURL, headers: headers)
+        }
+        currentHeaders = headers
+        currentAssetURL = sourceURL
+        viaOfCurrent = via
+        // 原样核对引擎给的 header：重复 key（大小写不同）、空值、非法字段都会让
+        // AVFoundation 整份丢弃。这里只记 key + 值长度，不落敏感值。
+        let hdrDump = headers.sorted { $0.key.lowercased() < $1.key.lowercased() }
+            .map { $0.key + ":" + String($0.value.count) }
+            .joined(separator: ",")
+        CrashLog.write("PLAY", "headers " + (hdrDump.isEmpty ? "-" : hdrDump))
+        // 老 loader 释放前先关掉它的 session，避免残留连接把源站并发占满
+        loaderRetainer?.tearDown()
+        loaderRetainer = loader
+        // 注意：pendingStartSeekMs 在这之前刚被赋值（本集的目标位置），
+        // detachItem 不能清它 —— 清空只发生在 stop()/retry() 这类「不要续播」的路径。
+        detachItem()
+        queue.pause()
+        queue.removeAllItems()
+        // 实例级 observer 只在 init 装一次（无 item 时兜底显示）。
+        // 每次起播都重装会导致两层 observer 并存：每秒双写进度、skipOutro 判定分裂。
+        // 音效链：必须在 insert 之前挂 audioMix —— AVQueuePlayer 入队那一刻就可能在
+        // 后台线程开始渲染，入队后补挂会丢掉开头几百毫秒。预设为「原声」时 attach 是 no-op
+        // （不建 tap、不设 audioMix），音频路径与改造前完全一致。
+        // pbxproj 里 AudioEffects.swift 的注册由 lead 统一处理。
+        AudioEffects.shared.attach(to: item)
+        queue.insert(item, after: nil)
+        queuedTrack = (ep.trackId, ep.title)     // 从这一刻起，进度按这一集记（见 saveProgress）
+        attachItem(item)
+        installItemTimeObserver()
+        queue.play()
+        errorText = nil
+        stageHint = .connecting
+        durationText = fmt(ep.durationMs)
+        // 音量增益：远程路径同样要应用（之前只接了本地缓存分支，等于网播时设置无效）
+        applyVolumeGain()
+        let sp = effectivePlayback.speed
+        queue.rate = Float(sp.isFinite && sp > 0 ? min(3.0, max(0.5, sp)) : 1.0)
+        apply(.playing)
+
+        // 续播：**不当场 seek**，只算出目标时间挂起来，等 status == .readyToPlay 再执行。
+        // 原因：item 还没 ready 时 duration 是 NaN/0，此时 seek 到 1 分钟以外的位置，
+        // 对 1 分钟的短音频 + 片头 30 秒的组合会直接越界（seek 到末尾 → 立即播完 → 自动跳下一集，
+        // 用户看到的是「点进去就切走了」）。校验必须拿 ready 之后的真实 duration。
+        pendingStartSeekMs = nil
+        if let b = currentBook,
+           let saved = LocalStore.progress(for: BookKey(sourceId: currentSourceId, albumId: b.albumId, bookUrl: b.bookUrl)),
+           saved.trackId == (current?.trackId ?? -1), saved.positionMs > 3000,
+           saved.durationMs > 0, Double(saved.positionMs) / Double(saved.durationMs) < 0.95 {
+            // 恢复播放时按偏好后退几秒，防听漏（安卓设置页第 7 项）
+            let rewind = Int64(LocalStore.loadPlayPrefs().resumeRewindSeconds) * 1000
+            pendingStartSeekMs = max(0, saved.positionMs - rewind)
+            position = min(1.0, Double(saved.positionMs) / Double(max(saved.durationMs, 1)))
+            elapsedText = fmt(max(0, saved.positionMs - rewind))
+        } else if effectivePlayback.skipIntroSec > 0 {
+            // 跳过片头（每集开头常有一段片头/广告），同样等 ready
+            pendingStartSeekMs = Int64(effectivePlayback.skipIntroSec) * 1000
+            elapsedText = fmt(pendingStartSeekMs ?? 0)
+        }
+
+        startedAt = Date()
+        CrashLog.write("PLAY", "start " + via + " track=\(ep.trackId) status=\(item.status.rawValue) hdr=\(headers.count)")
+        LocalStore.pushRecent(.init(
+            bookUrl: currentBook?.bookUrl ?? "",
+            bookTitle: currentBook?.title ?? "",
+            trackId: ep.trackId,
+            episodeTitle: ep.title,
+            playedAt: Date(),
+            sourceId: currentSourceId, episodeUrl: ep.url,
+            coverUrl: currentBook?.coverUrl ?? ""))
+        armStartWatchdog(ep: ep)
+    }
+
+    // MARK: - item 观察（异常路径的真身）
+
+
+    /// P0-01：自然播完 → 自动续下一集
+    private func handleItemDidEnd() {
+        resetListeningTick()
+        guard let ep = current else { return }
+        // 【2026-11-28 防重入】跳过片尾是在每秒回调的 time observer 里判定的：
+        // 最后那 skipOutro 秒里，每一秒都会进到这里一次。没有闸的话 ——
+        //   一秒推进一集、每秒作废上一次取地址、按章睡眠每秒烧一章、把旧集的结束位置写成下一集进度。
+        // 同一个 AVPlayerItem 只处理一次；新一集装进队列后身份变了，自然放行。
+        if let it = observedItem {
+            let key = ObjectIdentifier(it)
+            guard endHandledItem != key else { return }
+            endHandledItem = key
+        }
+        CrashLog.write("PLAY", "item ended track=\(ep.trackId) src=\(currentSourceId)")
+        // 定时·按章节停：听完当前章就停，不再往下播
+        if consumeSleepChapter() {
+            apply(.paused)
+            updateNowPlayingInfo()
+            return
+        }
+        advanceAfterEnding(from: ep, skipped: 0)
+    }
+
+    /// 自动连播的下一条。遇到不可播的集（VIP/付费/已失效）就跳过继续找，
+    /// 最多连跳 3 集 —— 整本都不可播时不能无限递归，停下来把原因显示给用户。
+    /// 必须带 episodes: currentEpisodes：不传的话 playEpisode 会把队列清空，
+    /// 跳一条之后「下一集」就永远拿不到了。
+    private func advanceAfterEnding(from ep: SharedBridge.EpisodeRow, skipped: Int,
+                                    firstSkipped: SharedBridge.EpisodeRow? = nil) {
+        guard let next = nextEpisode(after: ep, forward: !effectivePlayback.reverseOrder) else {
+            // 【2026-11-28】没有「下一集」可找，先分清是「真的到末尾了」还是「章节列表根本没拉回来」。
+            // 从「最近 / 首页继续收听」进来不传列表，currentEpisodes 是空的 —— 那不是播完了，是没得找。
+            // 之前直接报「已播完」；现在补拉一次，拉回来再接着连播。
+            if currentEpisodes.isEmpty, let b = currentBook, !b.bookUrl.isEmpty {
+                apply(.paused)
+                if loadEpisodesIfNeeded(book: b, sourceId: currentSourceId, aroundTrackId: ep.trackId) {
+                    awaitingAdvanceAfterLoad = ep
+                    CrashLog.write("PLAY", "no next & episodes empty: loading list before giving up track=\(ep.trackId)")
+                    return
+                }
+            }
+            // 播到全书末尾。以前这里静默 pause，用户分不清「播完了」还是「卡住了」。
+            // 正常结束不能伪装成错误，所以只给一句提示，状态仍是 paused。
+            stageHint = .idle
+            errorText = "《\(ep.title)》已播完"
+            apply(.paused)
+            updateNowPlayingInfo()
+            return
+        }
+        // 【2026-11-28 删除】这里曾有一道「凭 hint 提前判死」的闸：next.hint 非空且 url 为空就
+        // 直接停，连试都不试，报「本专辑第 N 集起需要会员」。
+        // 但 hint 来自曲目列表，那一层根本不知道当前账号是不是会员：会员用户每一集都是这个形状，
+        // 于是「后台连播一直失败」—— 其实前台自然结束也过不去，只有手动点下一集才行。
+        // 地址到底拿不拿得到，只有真去取了才知道：交给 playEpisode（缓存 → 引擎 → 网页兜底）。
+        guard next.playable else {
+            let first = firstSkipped ?? next
+            CrashLog.write("PLAY", "auto skip unplayable track=\(next.trackId) skipped=\(skipped + 1)")
+            guard skipped < 2 else {
+                // 连跳三集都不可播：说清楚是「第几集到第几集」不可播，
+                // 而不是只报最后一集的 hint —— 那时界面标题还停在第 2 集，用户会对不上号。
+                let low = min(Int(first.index), Int(next.index))
+                let high = max(Int(first.index), Int(next.index))
+                let reason = next.hint.isEmpty ? "本集不可播" : next.hint
+                setNowPlayingTitle("第\(next.index)集：\(next.title)")
+                pause()
+                failAddress("第\(low)-第\(high)集无法播放，已停止自动连播。\(reason)")
+                updateNowPlayingInfo()
+                return
+            }
+            advanceAfterEnding(from: next, skipped: skipped + 1, firstSkipped: first)
+            return
+        }
+        isAutoAdvancePending = true
+        playEpisode(next, book: currentBook, sourceId: currentSourceId, episodes: currentEpisodes)
+    }
+    
+    /// 找当前集的下一集（Player 需要持有当前书的章节列表）
+    private var currentEpisodes: [SharedBridge.EpisodeRow] = []
+    
+    /// 方向由倒序播放决定：forward=false 时「下一集」其实是上一集
+    private func nextEpisode(after ep: SharedBridge.EpisodeRow, forward: Bool = true) -> SharedBridge.EpisodeRow? {
+        guard let idx = currentEpisodes.firstIndex(where: { $0.trackId == ep.trackId }) else { return nil }
+        let nextIdx = forward ? idx + 1 : idx - 1
+        guard nextIdx >= 0, nextIdx < currentEpisodes.count else { return nil }
+        return currentEpisodes[nextIdx]
+    }
+
+    private func chapter(offset: Int) -> SharedBridge.EpisodeRow? {
+        guard let current,
+              let idx = currentEpisodes.firstIndex(where: { $0.trackId == current.trackId }) else { return nil }
+        let target = idx + offset
+        guard target >= 0, target < currentEpisodes.count else { return nil }
+        return currentEpisodes[target]
+    }
+
+    func goToChapter(offset: Int) {
+        guard let episode = chapter(offset: offset) else { return }
+        playEpisode(episode, book: currentBook, sourceId: currentSourceId,
+                    episodes: currentEpisodes)
+    }
+
+    func playChapter(trackId: Int64) {
+        guard let episode = currentEpisodes.first(where: { $0.trackId == trackId }) else { return }
+        playEpisode(episode, book: currentBook, sourceId: currentSourceId,
+                    episodes: currentEpisodes)
+    }
+
+    @discardableResult
+    func toggleCurrentFavorite() -> Bool {
+        guard let book = currentBook else { return false }
+        return LocalStore.toggleFavorite(
+            bookUrl: book.bookUrl, title: book.title, author: book.author,
+            coverUrl: book.coverUrl, albumId: book.albumId,
+            sourceId: currentSourceId
+        )
+    }
+
+    func setVolumeGain(_ db: Double) {
+        let value = db.isFinite ? min(12, max(-12, db)) : 0
+        // [复查H R1] 同一个坑：默认 useGlobalVolume=true，effectivePlayback 读的是
+        // prefs.volumeGainDb（没有任何 UI 写过它，恒 0）→ 拖到 -12dB 声音毫无变化。
+        var prefs = LocalStore.loadPlayPrefs()
+        if prefs.useGlobalVolume {
+            prefs.volumeGainDb = value
+            LocalStore.savePlayPrefs(prefs)
+        }
+        persistPlayback { $0.volumeGainDb = value }
+        applyVolumeGain()
+    }
+
+    private func attachItem(_ item: AVPlayerItem) {
+        observedItem = item
+        // ① status：AVPlayerItem 自己会上报 .failed（网络错误、解码失败、404 的 4xx 响应），
+        //    但原实现没有任何观察者，failed 就永远没人看 → 界面停在 loading/playing
+        itemObservation = item.observe(\.status, options: [.new, .initial]) { [weak self] it, _ in
+            Task { @MainActor in self?.handleStatus(it) }
+        }
+        
+        // P0-01：自然播完监听（续章）
+        // 身份闸：通知是按 item 注册的，但对象被换掉后系统仍可能补发一次迟到的回调。
+        // 之前这三条 handler 只看 self，不看 note.object —— 上一集的「播完」会把新一集
+        // 直接跳到再下一集（连跳两章），上一集的 -999 会写进新一集的错误界面。
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
+        ) { [weak self] note in
+            let ended = note.object as? AVPlayerItem
+            Task { @MainActor in
+                guard let self, let ended, self.observedItem === ended else { return }
+                self.handleItemDidEnd()
+            }
+        }
+        // ② 播到结尾失败：起了播但中途断了（CDN 403、重定向到 HTML 错误页、断网）
+        //    此时 status 已是 readyToPlay，只有这条通知能拿到 var error
+        let n = NotificationCenter.default
+        itemNotificationTokens.append(n.addObserver(
+            forName: .AVPlayerItemFailedToPlayToEndTime, object: item, queue: .main
+        ) { [weak self] note in
+            let e = note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error
+            let failed = note.object as? AVPlayerItem
+            Task { @MainActor in
+                guard let self, let failed, self.observedItem === failed else { return }
+                self.handleFailedToEnd(e)
+            }
+        })
+        // ③ 卡顿：弱网/断网时 AVPlayer 不报错，只是卡住。给明确的「缓冲中」而不是假装在播
+        itemNotificationTokens.append(n.addObserver(
+            forName: .AVPlayerItemPlaybackStalled, object: item, queue: .main
+        ) { [weak self] note in
+            let stalled = note.object as? AVPlayerItem
+            Task { @MainActor in
+                guard let self, let stalled, self.observedItem === stalled else { return }
+                self.handleStalled()
+            }
+        })
+        // ⑤ AVPlayerLooper 语义：同一 item 被重复插入时系统会报这个错，
+        //    一律当「起播失败」处理会误导用户；这里只记日志，不算失败。
+        itemNotificationTokens.append(n.addObserver(
+            forName: AVCompatNames.newErrorLogEntry,
+            object: item, queue: .main
+        ) { note in
+            let it = note.object as? AVPlayerItem
+            let ev = it?.errorLog()?.events.last
+            CrashLog.write("PLAY", "item errorlog code=\(ev?.errorStatusCode ?? 0) uri=\(ev?.uri ?? "-")")
+        })
+    }
+
+    private func detachItem() {
+        // [复查F R2] 注释说"detachItem 时统一失效"，但之前只 invalidate 了 itemObservation。
+        // 不补这条，旧 token 会一直活到旧 item 释放。
+        pendingSeekDurationObs?.invalidate()
+        pendingSeekDurationObs = nil
+        // 先摘音效链：tap 的 finalize 会把引擎标成 retired，随后的 prune 在 beginPlayback /
+        // stop 路径上回收内存。放在清观察之前，保证旧 item 的 audioMix 一定被解绑。
+        AudioEffects.shared.detach(from: observedItem)
+        // 登记「是我们主动摘的」—— 只有这些 item 的失败才该被忽略。
+        // AVQueuePlayer 自己踢掉的 failed item 不进这个集合，它们的错误必须报出来。
+        if let cur = observedItem { orphanedItems.insert(ObjectIdentifier(cur)) }
+        if orphanedItems.count > 8 { orphanedItems.removeAll() }   // 防止无限增长
+        itemObservation?.invalidate()
+        itemObservation = nil
+        let n = NotificationCenter.default
+        for t in itemNotificationTokens { n.removeObserver(t) }
+        itemNotificationTokens.removeAll()
+        removeItemTimeObserver()
+        // endObserver 是 NotificationCenter 的 playToEnd 监听，之前从未清理 →
+        // 长连播下 token 线性增长（每集一个），最终内存与回调开销都上去了
+        if let eo = endObserver {
+            NotificationCenter.default.removeObserver(eo)
+            endObserver = nil
+        }
+        observedItem = nil
+    }
+
+    /// 执行 beginPlayback 挂起的续播/跳片头。
+    ///
+    /// 为什么必须等 ready：item 未 ready 时 duration 是 NaN/0，seek 到越界位置会被 AVPlayer
+    /// 钳到末尾 -> 立刻触发 end -> 自动跳下一集，用户看到的就是「点进去自己切走了」。
+    /// 这里用 ready 之后的真实 duration 做三道校验：
+    ///   1 目标 >= duration - 1000ms（差不到 1 秒就播完）-> 放弃续播，从头放；
+    ///   2 目标 <= 1000ms -> 等于从头，直接跳过，省一次 seek；
+    ///   3 其余情况 seek，并把真实 duration 回填给 UI，进度条立刻正确。
+    /// duration 从 indefinite 变成可数时，重试一次挂起的续播 seek。
+    /// 用 KVO token 持有，detachItem 时统一失效，避免换集后回调打到旧 item 上。
+    private func observeDurationForPendingSeek(_ item: AVPlayerItem) {
+        pendingSeekDurationObs?.invalidate()
+        pendingSeekDurationObs = item.observe(\.duration, options: [.new]) { [weak self, weak item] _, _ in
+            // [复查F R2] AVFoundation 的 duration KVO 不保证主线程。
+            // applyPendingStartSeek 会改 @Published 并调 AVPlayer，必须回主线程 ——
+            // 同文件的 status 观察者就是这么写的，这里之前漏了。
+            Task { @MainActor in
+                guard let self, let item, item === self.observedItem else { return }
+                let d = item.duration
+                guard d.isNumeric, !d.isIndefinite, d.seconds.isFinite, d.seconds > 0 else { return }
+                guard self.pendingStartSeekMs != nil else { return }
+                self.pendingSeekDurationObs?.invalidate()
+                self.pendingSeekDurationObs = nil
+                self.applyPendingStartSeek(item)
+            }
+        }
+    }
+
+    private func applyPendingStartSeek(_ item: AVPlayerItem) {
+        guard let targetMs = pendingStartSeekMs else { return }
+        pendingStartSeekMs = nil
+        let durCM = item.duration
+        // readyToPlay != duration 已知。m4s / fragmented MP4 / octet-stream 在这一刻
+        // 常常还是 indefinite（.seconds 返回 nan 或 inf）。这时候丢掉续播位置是错的降级：
+        // 用户会以为进度丢了。所以挂回去，等 duration KVO 到数再来一次。
+        guard durCM.isNumeric, !durCM.isIndefinite else {
+            CrashLog.write("PLAY", "pending seek deferred: duration indefinite")
+            pendingStartSeekMs = targetMs
+            // [回归A R1] 注释一直说"等 duration KVO 再来一次"，但全仓根本没有这个观察者，
+            // 于是 B站 dash(.m4s) 这类 ready 时 duration 仍 indefinite 的集，
+            // 续播位置和跳过片头会被**静默丢弃**，用户看到从 0:00 开始。
+            // 这里补上观察者：duration 变成可数就再来一次（token 随 item 一起失效）。
+            observeDurationForPendingSeek(item)
+            return
+        }
+        let durSec = durCM.seconds
+        guard durSec.isFinite, durSec > 0 else {
+            CrashLog.write("PLAY", "pending seek dropped: duration invalid")
+            return
+        }
+        let durMs = Int64(durSec * 1000)
+        if targetMs >= durMs - 1000 {
+            CrashLog.write("PLAY", "pending seek dropped: target=\(targetMs) dur=\(durMs)")
+            position = 0
+            elapsedText = fmt(0)
+            return
+        }
+        if targetMs <= 1000 { return }
+        queue.seek(to: CMTime(value: CMTimeValue(targetMs), timescale: 1000),
+                   toleranceBefore: .zero, toleranceAfter: .zero)
+        position = min(1.0, Double(targetMs) / Double(durMs))
+        elapsedText = fmt(targetMs)
+        durationText = fmt(durMs)
+        CrashLog.write("PLAY", "pending seek applied ms=\(targetMs) dur=\(durMs)")
+    }
+
+    /// status 三态。.unknown 是 KVO 的 .initial 首次回调（每个新 item 必来一次），
+    /// 此时 asset 还在加载，什么都不该做 —— 更不能当失败。
+    /// .failed 要分两种：用户自己换台导致的 -999 与真失败，见 isSelfInflictedCancel。
+    private func handleStatus(_ item: AVPlayerItem) {
+        guard item === observedItem else { return }
+        switch item.status {
+        case .readyToPlay:
+            cancelStartWatchdog(reachedReady: true)
+            // 【1.5.61 音质证据·第二条】item 真的 ready 了：把起播时认定的档位再打一次。
+            // startItem 那条证明「交给 AVPlayer 的是哪条流」，这条证明「它确实起播了」——
+            // 两条一起看，128k 就不是面板上的装饰，而是真在放。
+            if let ep = current {
+                let label = currentActualQualityLabel
+                if !label.isEmpty {
+                    let host = currentActualQualityHost
+                    let clue = currentActualQualityClue
+                    CrashLog.write("PLAY", "quality playing picked=\(label) host=\(host.isEmpty ? "-" : host) src=\(currentSourceId) track=\(ep.trackId) clue=\(clue.isEmpty ? "none" : clue)")
+                }
+            }
+            // 起播链路计时：beginRequest（点播）→ AVPlayer 真正 ready（用户的「起播耗时」）
+            CrashLog.write("PLAY", "timing ready track=\(current?.trackId ?? 0) since_play_ms=\(Self.msSince(requestStartedAt))")
+            // 真实码率：ready 时容器时长已知，和 loader 的 Content-Range 一起算一次
+            measureActualBitrateIfNeeded(itemDuration: item.duration.isNumeric ? item.duration.seconds : nil,
+                                        atReady: true)
+            applyPendingStartSeek(item)
+            armProgressWatchdog(gen: requestGeneration)     // ready 之后由它盯「播不动」
+            if state == .loading || state == .playing { stageHint = .decoding }
+            if state == .loading || state == .playing {
+                // .playing 也走一次：beginPlayback 是乐观置 playing 的，这里确认后才刷锁屏时长
+                if state == .loading { apply(.playing) }
+                updateNowPlayingInfo()
+                // 【2026-11-28】到这一步才是真的在播。预取接下来 3 集的地址必须在这里触发 ——
+                // 之前放在 startItem 里，那时 state 还是 .loading，guard 直接返回，预取从没跑过。
+                prefetchUpcoming(count: 4)
+            }
+        case .failed:
+            // 先判取消：换台/清队列时系统会对被摘掉的 item 补一次 .failed(-999)，
+            // 这是「操作已停止」在日志里最常见的来源之一。旧 item 的失败不能算到新集头上。
+            if isSelfInflictedCancel(item) {
+                CrashLog.write("PLAY", "ignore stale item failure track=\(current?.trackId ?? 0)")
+                return
+            }
+            cancelStartWatchdog(reachedReady: false)
+            if let ns = item.error as NSError?, ns.code == NSURLErrorCancelled {
+                // 当前 item 真被取消：先降级去掉 header 重试一次，不行再报
+                if fallbackWithoutHeadersIfPossible(reason: "status cancelled") { return }
+            }
+            // 本地缓存坏了（status=.failed）→ 删掉这个文件并立刻改走网络，
+            // 否则用户点「重试」每次都命中同一个坏文件，永远播不了。
+            if viaOfCurrent == "local", let cached = currentAssetURL {
+                try? FileManager.default.removeItem(at: cached)
+                CrashLog.write("PLAY", "bad local cache deleted track=" + String(current?.trackId ?? 0))
+                if let ep = current, let src = currentOriginalURL {
+                    let lastLabel = currentActualQualityLabel
+                    startItem(url: src, headers: currentHeaders, ep: ep,
+                              pickedLabel: lastLabel == "未标注" ? "" : lastLabel,
+                              requestedLabel: SourceSettings.qualityArgument(for: currentSourceId))
+                    return
+                }
+                if let ep = current {
+                    playEpisode(ep, book: currentBook, sourceId: currentSourceId, episodes: currentEpisodes)
+                    return
+                }
+            }
+            failPlayback(Self.describe(item.error))
+        default:
+            break
+        }
+    }
+
+    private func handleFailedToEnd(_ error: Error?) {
+        if let it = observedItem, isSelfInflictedCancel(it) {
+            CrashLog.write("PLAY", "ignore self-inflicted end-error track=\(current?.trackId ?? 0)")
+            return
+        }
+        failPlayback(Self.describe(error))
+    }
+
+    /// 卡顿：只对「已经在出声音」的 item 生效。
+    /// 起播阶段（status != .readyToPlay）不在这里判失败 —— 那是启动看门狗 armStartWatchdog 的职责，
+    /// 2 秒窗口在弱网起播时必然误杀。
+    private func handleStalled() {
+        guard state == .playing, let it = observedItem, it.status == .readyToPlay else { return }
+        stageHint = .decoding          // 播着播着卡住：界面显示「正在解码…」，不是「正在连接」
+        // 起播后 3 秒内发来的 stalled 属于「首包慢」，交给启动看门狗统一处理；
+        // 这里只接「已经播了一会儿又断」的场景。（原判据用 currentTime>1s，但卡住时 currentTime 不动，
+        // 播到 0.9 秒才断的集会被永久跳过，界面停在「播放中」不动而没有任何提示。）
+        guard Date().timeIntervalSince(startedAt) > 3.0 else { return }
+        errorText = nil
+        apply(.loading)            // playing → loading 合法：显示「正在缓冲」
+        let gen = requestGeneration
+        let item = it
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            guard gen == self.requestGeneration, self.state == .loading, self.observedItem === item else { return }
+            if item.isPlaybackLikelyToKeepUp {        // 缓冲回来了就回 playing
+                self.apply(.playing)
+                return
+            }
+            self.failPlayback("网络中断，播放卡住了")
+        }
+    }
+
+    /// 判断一个报错的 item 是不是「已经被我们换掉/清掉」的那个。
+    /// -999 不带语境，但身份是可靠的：队列里已经不是它，或它已不是 observedItem，
+    /// 就说明这个失败属于上一轮操作，不该写进当前界面的 errorText。
+    /// 我们**主动**摘掉的 item 集合（detachItem 时登记）。
+    /// 判「-999 是不是我们自己造成的」只能看这个集合，不能看「队列里还有没有它」——
+    /// AVQueuePlayer 在 item 解码失败时会**自己**把它踢出队列，那种情况 currentItem 也会变 nil，
+    /// 用它当判据就会把真实错误当成「换台残响」吞掉（真机日志：ignore stale item failure + 永远转圈）。
+    private var orphanedItems = Set<ObjectIdentifier>()
+
+    /// 判断一个报错的 item 是不是「我们已经主动换掉/清掉」的那一个。
+    private func isSelfInflictedCancel(_ item: AVPlayerItem) -> Bool {
+        orphanedItems.contains(ObjectIdentifier(item))
+    }
+
+    /// 起播看门狗。**单一 deadline 驱动**，不是嵌套 sleep + return ——
+    /// 原实现在 T+20s 那段 `guard it.status != .readyToPlay else { return }`，
+    /// ready 之后整个任务就结束了，「ready 了但时间不走（解码卡死）」没有任何人管。
+    ///
+    /// 阶段：
+    ///   T+6s   未 ready → stageHint = .connecting，不报错（弱网首包 6~15 秒是常态）
+    ///   T+20s  未 ready → fallbackWithoutHeadersIfPossible 降级一次；**不结束任务**
+    ///   T+20s  已 ready → 进入「推进检查」：每 2 秒采一次 currentTime，
+    ///                     连续 30 秒没前进 → failPlayback("【解码】音频已就绪但播不动")
+    ///          未 ready → 降级后仍等 14 秒，T+34s 仍未 ready 才报「加载」失败
+    private func armStartWatchdog(ep: SharedBridge.EpisodeRow) {
+        cancelStartWatchdog(reachedReady: nil)
+        let gen = requestGeneration
+        let track = ep.trackId
+        let start = Date()
+        startWatchdog = Task { @MainActor in
+            var didWarn6 = false
+            var didFallback = false
+            var fallbackAt: Date?
+            var lastPos: Double = -1
+            var lastMoveAt = Date()
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                if Task.isCancelled { return }
+                // 换台/换集：整个任务作废
+                guard gen == self.requestGeneration, self.current?.trackId == track else { return }
+                guard let it = self.observedItem else { return }
+                let elapsed = Date().timeIntervalSince(start)
+                let ready = (it.status == .readyToPlay)
+
+                if !ready {
+                    if !didWarn6, elapsed >= 6 {
+                        didWarn6 = true
+                        self.stageHint = .connecting
+                        self.errorText = nil
+                        CrashLog.write("PLAY", "watchdog T+6s not ready track=\(track)")
+                    }
+                    // 大文件（>100MB 的整集音频）首包+解析更慢，20 秒判死太急；按体积放宽到 45 秒。
+                    // 总长度来自 loader 的 ResponseProbe（Content-Range 总长），起播后很快就有值；
+                    // 还没探到时按小文件处理，避免把普通集也拖到 45 秒。
+                    let probedBytes = ResourceLoaderDelegate.lastProbe().totalLength
+                    let bigItem = probedBytes > 100_000_000
+                    let startDeadline: TimeInterval = bigItem ? 45 : 20
+                    if !didFallback, elapsed >= startDeadline {
+                        didFallback = true
+                        fallbackAt = Date()
+                        if self.fallbackWithoutHeadersIfPossible(reason: "start timeout \(Int(startDeadline))s") {
+                            // 降级会重建 item 并重启看门狗，本任务到这就交棒
+                            return
+                        }
+                    }
+                    if let fa = fallbackAt, Date().timeIntervalSince(fa) >= 14 {
+                        self.failPlayback(self.startFailureText(elapsed: Int(startDeadline) + 14))
+                        return
+                    }
+                    // 最后兜底也必须跟着 startDeadline 走：写死 34 会让"大文件 45 秒"永远走不到，
+                    // 等于白放宽（这里曾经就是这样，大文件仍然在 34 秒被判死）。
+                    if !didFallback, elapsed >= startDeadline + 14 {
+                        self.failPlayback(self.startFailureText(elapsed: Int(startDeadline) + 14))
+                        return
+                    }
+                    continue
+                }
+
+                // ---- 已 ready：检查时间是否在走 ----
+                self.cancelStartWatchdog(reachedReady: true)   // 走完这一步就不再需要「起播」判定
+                return
+            }
+        }
+    }
+
+    /// 「已 ready 但播不动」的独立哨兵。与起播看门狗分开：
+    /// 起播只关心 status 有没有到 readyToPlay；到了之后卡住是解码/防盗链层面的问题，
+    /// 由这个 30 秒无推进判定，文案单列「【解码】音频已就绪但播不动」。
+    private func armProgressWatchdog(gen: Int) {
+        progressWatchdog?.cancel()
+        let track = current?.trackId ?? 0
+        progressWatchdog = Task { @MainActor in
+            var lastPos = -1.0
+            var lastMove = Date()
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                if Task.isCancelled { return }
+                guard gen == self.requestGeneration, self.current?.trackId == track else { return }
+                guard self.state == .playing || self.state == .loading else { return }
+                let pos = self.queue.currentTime().seconds
+                // 暂停/拖动都会让 pos 变动，只有「同一位置连续 30 秒」才算卡死
+                // 播放中 seek 会让 pos 往回跳，这里只认「变了」，不管方向
+                if pos != lastPos {
+                    lastPos = pos
+                    lastMove = Date()
+                    continue
+                }
+                if Date().timeIntervalSince(lastMove) >= 30 {
+                    // 【2026-11-28】音频会话没激活成功时，那个错误以前只写进 lastActivationError、没人读，
+                    // 用户看到的永远是 30 秒后的这句「播不动」，不知道真正原因。
+                    let sessionIssue = BackgroundSession.lastActivationError.map { "；另外：音频会话没激活成功（\($0)）" } ?? ""
+                    self.failPlayback("音频已就绪但播不动（30 秒没有前进：可能是解码失败或源站只给了开头一段）" + sessionIssue)
+                    return
+                }
+            }
+        }
+    }
+
+    private func cancelProgressWatchdog() {
+        progressWatchdog?.cancel()
+        progressWatchdog = nil
+    }
+
+    /// 取消看门狗。reachedReady 只用于日志：判定本身靠「同一个代际 + 同一个 trackId + item 仍未 ready」。
+    private func cancelStartWatchdog(reachedReady: Bool?) {
+        if let why = reachedReady {
+            CrashLog.write("PLAY", "watchdog cancel ready=\(why)")
+        }
+        startWatchdog?.cancel()
+        startWatchdog = nil
+        if reachedReady != nil { cancelProgressWatchdog() }   // 只在「确定结束」时停推进哨兵
+    }
+
+    /// 起播超时的归因文案。判据全部来自 loader 最近一次响应（首包码 / 总长 / 是否支持 Range）：
+    /// · 没有任何响应          → 网络 / DNS
+    /// · 4xx / 5xx            → CDN 拒绝
+    /// · 200 且无 Accept-Ranges 或长度 0 → CDN 拒绝（只给整包/空包，AVPlayer 要中段）
+    /// · 有 206 或合法长度却始终不 ready  → 容器无法解析（MIME/编码不对）
+    /// 区分这两类是为了让用户知道「换源/重试」有没有用：CDN 拒绝换源可能过，容器问题换源也没用。
+    private func startFailureText(elapsed: Int) -> String {
+        let p = ResourceLoaderDelegate.lastProbe()
+        if p.status == 0 {
+            return "音频加载失败（\(elapsed) 秒内没有任何响应：网络或 DNS 不通，可点重试）"
+        }
+        if p.status >= 400 {
+            return "音频加载失败（CDN 拒绝：HTTP \(p.status)，可点重试或换个源）"
+        }
+        if p.totalLength <= 0 {
+            return "音频加载失败（CDN 拒绝：没返回文件长度，HTTP \(p.status)，可点重试或换个源）"
+        }
+        if p.status == 200 && !p.rangeOK {
+            return "音频加载失败（CDN 拒绝：不支持断点续传（HTTP 200 无 Accept-Ranges），可点重试或换个源）"
+        }
+        let mb = Double(p.totalLength) / 1024 / 1024
+        return "音频加载失败（容器无法解析：已收到 \(p.receivedBytes) 字节 / 共 \(String(format: "%.1f", mb)) MB，"
+            + "HTTP \(p.status) \(p.mime)，解码器未就绪）"
+    }
+
+    /// 降级重试：去掉自定义请求头重建 AVURLAsset。同一集只试一次。
+    /// 依据：300 多个模板站里，部分 CDN 对额外的 Referer/UA 直接回 403 或 302，
+    /// 而不带 header 的裸 GET 是能播的；AVFoundation 对这种 403 的反应就是反复重试直到取消。
+    private func fallbackWithoutHeadersIfPossible(reason: String) -> Bool {
+        // 代际闸：重建 item 是异步链条里的一步，用户可能已经点了下一集。
+        // 没有这道闸时，旧集的降级重试会把 item 重新 insert 进队列，把新集顶掉。
+        let gen = requestGeneration
+        guard let ep = current, let url = currentAssetURL, !currentHeaders.isEmpty else { return false }
+        // 去 header 降级只对「额外的 Referer/UA 把 CDN 惹毛」的情况有意义。
+        // 但部分 CDN（实测 xmcdn 系列）反过来：**不带 UA 直接 403**，
+        // 这时去 header 等于把唯一能用的一条路也堵死，而且 AVPlayer 会反复重试到取消，
+        // 最终把「源站拒绝裸请求」误报成「音频无法播放：操作已停止」。
+        // 判据：原来有 User-Agent 而现在要丢掉它 —— 丢掉就可能失去授权，不降级。
+        guard currentHeaders["User-Agent"] == nil else {
+            CrashLog.write("PLAY", "skip no-header fallback track=\(ep.trackId) reason=\(reason) (UA required)")
+            return false
+        }
+        guard fallbackTriedTrack != ep.trackId else { return false }
+        fallbackTriedTrack = ep.trackId
+        CrashLog.write("PLAY", "fallback no-header track=\(ep.trackId) reason=\(reason)")
+        guard gen == requestGeneration else { return true }   // 已被新的一集取代，别再重挂 item
+        let (it, loader) = newItemWithLoader(url: url, headers: [:])
+        beginPlayback(it, ep: ep, via: "remote-plain", headers: [:], sourceURL: url, loader: loader)
+        return true
+    }
+
+    /// AVFoundation 的 NSURLError 原文 → 人话。原文太长，用户看不懂也不该看。
+    /// AVFoundationErrorDomain 的 -11800 是「万能壳」，真正原因埋在 userInfo[NSLocalizedFailureReasonErrorKey]
+    /// 的 underlying error 里（通常是 NSURLErrorDomain -1008/-1009/-1200 或 -11828 解码失败）。
+    /// 以前只打 -11800 等于什么都没说，这次把底层 reason 与 underlying code 一并挖出来。
+    private static func describe(_ error: Error?) -> String {
+        guard let error = error else { return "音频无法播放（源站没有响应）" }
+        let ns = error as NSError
+        var code = ns.code
+        var domain = ns.domain
+        var reason = (ns.userInfo[NSLocalizedFailureReasonErrorKey] as? String) ?? ns.localizedDescription
+        if let under = ns.userInfo[NSUnderlyingErrorKey] as? NSError {
+            code = under.code
+            domain = under.domain
+            let r2 = (under.userInfo[NSLocalizedFailureReasonErrorKey] as? String) ?? under.localizedDescription
+            if !r2.isEmpty { reason = r2 }
+        }
+        if domain == NSURLErrorDomain {
+            switch code {
+            case NSURLErrorTimedOut: return "连接超时（源站没在 15 秒内回第一个包）"
+            case NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost: return "连不上源站服务器"
+            case NSURLErrorNetworkConnectionLost: return "网络中断，播放已停止"
+            case NSURLErrorNotConnectedToInternet: return "当前没有网络"
+            case NSURLErrorSecureConnectionFailed: return "HTTPS 证书不被信任"
+            case NSURLErrorBadURL, NSURLErrorUnsupportedURL: return "音频地址不合法（源站返回的地址拼坏了）"
+            case 403: return "源站拒绝了这个请求（403，多半是防盗链要 Referer/UA）"
+            case 404: return "音频文件不存在（404，源站已下架或地址过期）"
+            case NSURLErrorCancelled: return "请求被系统中断（源站主动断开）"
+            default: break
+            }
+        }
+        // 解码层：-11828 是「格式不被支持」，常见于源站把错误页当音频返回
+        if code == -11828 { return "音频格式不支持（源站可能返回了网页而不是音频）" }
+        if code == -11800 { return "音频解码失败：" + reason }
+        return reason.isEmpty ? "音频无法播放（错误码 " + String(code) + "）" : ("音频无法播放：" + reason + "（" + String(code) + "）")
+    }
+
+    // MARK: - 前后台 / 生命周期
+
+    /// 回到前台 / 从 inactive 回到 active 时要做的事。
+    /// - reactivateSession: true 时顺带重新激活音频会话并确认 play()。
+    private func onReturnToForeground(reactivateSession: Bool) {
+        if reactivateSession {
+            // 后台期间 audio session 可能被系统回收（别的 App 抢过焦点），
+            // 回前台若仍在播放就重新激活+确认 play()，避免「界面在播但没声音」
+            if state == .playing || state == .paused {
+                BackgroundSession.activateForPlayback(force: true)
+                if state == .playing { playWithCurrentSpeed() }
+            }
+        }
+        // 后台切集没取到地址而挂起的那一集：回前台自动接着播。
+        if let p = pendingAutoResume {
+            pendingAutoResume = nil
+            errorText = nil
+            CrashLog.write("PLAY", "resume pending episode on foreground track=\(p.trackId)")
+            isAutoAdvancePending = true
+            playEpisode(p, book: currentBook, sourceId: currentSourceId, episodes: currentEpisodes)
+            return
+        }
+        // 没有挂起的也顺手把接下来几集的地址刷新一遍（后台做不了网页兜底，前台可以）
+        prefetchUpcoming(count: 4)
+    }
+
+    private func wireLifecycle() {
+        let n = NotificationCenter.default
+        // [最终] 音效切换后：零距离 seek 一次，强制 AVFoundation 重建音频处理链。
+        // 不这么做，播放中改 audioMix 可能要等下一集才生效（用户点了没反应）。
+        n.addObserver(
+            forName: .audioEffectChanged, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, let item = self.queue.currentItem else { return }
+                let t = item.currentTime()
+                guard t.isNumeric else { return }
+                self.queue.seek(to: t, toleranceBefore: .zero, toleranceAfter: .zero)
+                CrashLog.write("DSP", "refresh pipeline at " + String(format: "%.1f", t.seconds) + "s")
+            }
+        }
+        n.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.isLive else { return }
+                self.saveProgress(force: true)     // 进后台：系统随时可能挂起，先落地
+                // 【2026-11-28】趁系统还给宽限时间，把接下来几集的地址备好（已有就跳过）。
+                self.prefetchUpcoming(count: 4)
+            }
+        }
+        n.addObserver(
+            forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.isLive else { return }
+                self.saveProgress(force: true)   // 下拉通知中心/来电弹窗都可能触发，必须先落地
+            }
+        }
+        n.addObserver(
+            forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.isLive else { return }
+                self.onReturnToForeground(reactivateSession: true)
+            }
+        }
+        // 【2026-11-28】只挂 willEnterForeground 是不够的：失败判据是 applicationState == .background，
+        // 而从后台回来是 background → inactive → active，willEnterForeground 能覆盖这一段；
+        // 但如果那次失败恰好发生在 inactive 期间、App 没有真正进过后台，就只有 didBecomeActive 能把它接回来。
+        n.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.isLive else { return }
+                // 只处理挂起项：音频会话的重新激活只在前一条里做，那条每次回前台只跑一遍；
+                // didBecomeActive 关个弹窗都会触发，不该反复 setActive。
+                self.onReturnToForeground(reactivateSession: false)
+            }
+        }
+        n.addObserver(
+            forName: UIApplication.willTerminateNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.isLive else { return }
+                self.saveProgress(force: true)
+            }
+        }
+    }
+
+    func pause() {
+        resetListeningTick()
+        // 【2026-11-28】正在取地址的那几秒里按了暂停（锁屏、控制中心、定时到点、蓝牙断开都会走到这里）：
+        // 让在途的取地址作废。否则地址一回来，beginPlayback 会无条件 queue.play()，把这次暂停盖掉 ——
+        // 定时停止被绕过、蓝牙断开后从外放接着响。
+        if requestingEpisode {
+            requestGeneration &+= 1
+            requestingEpisode = false
+        }
+        pendingAutoResume = nil      // 用户明确暂停：之前挂起的「回前台自动续播」不再执行
+        // 打断期间用户主动暂停 → 打断结束后不要再替他续播（R2）
+        BackgroundSession.noteUserPaused()
+        queue.pause()
+        AmbiencePlayer.shared.pause()
+        // 暂停 = 用户不再等着听，30 秒无推进不该算卡死。
+        // 旧版不取消：暂停着听到锁屏超时，回来就是一条「播不动」错误页。
+        progressWatchdog?.cancel()
+        progressWatchdog = nil
+        saveProgress(force: true)
+        // playing→paused；loading（正在取地址/缓冲）→paused 也合法；
+        // error 态收到远程 pause（比如拔耳机时本来就失败）不动状态，免得把错误界面顶掉
+        if state == .playing || state == .loading { apply(.paused) }
+        updateNowPlayingInfo()
+    }
+
+    /// 起播并把当前倍速写回去。
+    /// [回归F] AVPlayer 的 play() 会把 rate 重置成 1.0：
+    /// 上一轮给 setSpeed 加了「只有 playing 才写 rate」的守卫（修"暂停改倍速会开播"），
+    /// 于是暂停中改的倍速必须在真正起播时补上，否则用户设了 1.5x 还是 1.0x 播。
+    private func playWithCurrentSpeed() {
+        queue.play()
+        let sp = effectivePlayback.speed
+        let safe = (sp.isFinite && sp > 0) ? min(3.0, max(0.5, sp)) : 1.0
+        if abs(queue.rate - Float(safe)) > 0.001 {
+            queue.rate = Float(safe)
+        }
+    }
+
+    func resume() {
+        AmbiencePlayer.shared.resume()
+        guard current != nil else { return }
+        if state == .error { retry(); return }
+        guard queue.currentItem != nil else {
+            // 队列空了（播放失败后被清空）：重新取地址，别装着播
+            retry()
+            return
+        }
+        // 【2026-11-28】队列里装的是「别的集」（切集取地址途中被暂停，或后台没取到地址挂起了）：
+        // 不能把那个已经播完的旧 item 接着播 —— 播了也不出声，30 秒后报「播不动」。
+        // 改为重新解析 current 这一集。锁屏上直接按播放也一样：取得到就播，取不到继续挂着。
+        if pendingAutoResume != nil || (queuedTrack?.trackId ?? 0) != (current?.trackId ?? 0) {
+            CrashLog.write("PLAY", "resume re-resolves current track=\(current?.trackId ?? -1) pending=\(pendingAutoResume != nil)")
+            pendingAutoResume = nil
+            retry()
+            return
+        }
+        BackgroundSession.activateForPlayback(force: state != .playing)
+        playWithCurrentSpeed()
+        apply(.playing)
+        updateNowPlayingInfo()
+        // 暂停时 progressWatchdog 已经 return 结束，恢复播放不会重新经过 readyToPlay，
+        // 不补这一步的话，暂停过再播的集之后真卡死 30 秒也没人报，界面永远停在「播放中」。
+        armProgressWatchdog(gen: requestGeneration)
+    }
+
+    func stop() {
+        resetListeningTick()
+        saveProgress(force: true)
+        // 停止要连「播不动」哨兵一起收掉，否则它会继续跑 30 秒才自己退出
+        progressWatchdog?.cancel()
+        progressWatchdog = nil
+        // 停止后不再续播：挂起的起播位置必须作废，否则下次 playEpisode 会沿用上一次的目标
+        pendingStartSeekMs = nil
+        requestGeneration &+= 1            // 让在途的取地址响应作废
+        requestingEpisode = false
+        pendingAutoResume = nil            // 停止就是停止，回前台不要自己接着播
+        cancelStartWatchdog(reachedReady: nil)
+        AmbiencePlayer.shared.stop()
+        resetPipeline()
+        clearNowPlaying()
+        if state != .stopped { apply(.stopped) }
+        position = 0
+        elapsedText = "0:00"
+        durationText = "0:00"
+        errorText = nil
+        canRetry = false
+        // 停止 = 用户明确不听了：把音频会话交还系统，否则别的 App 的音频不会被自动接回、
+        // 连续切 App 时偶发「对方播放器不出声」（R4）。暂停 / 切集不走这里，不会误伤。
+        BackgroundSession.deactivate()
+    }
+
+    /// 按偏好秒数快进/快退（对应安卓「快进快退秒数」，默认 10 秒）
+    func skip(_ forward: Bool) {
+        resetListeningTick()
+        defer { updateNowPlayingInfo() }
+        guard let item = queue.currentItem, item.duration.isNumeric else { return }
+        let secs = Double(LocalStore.loadPlayPrefs().seekSeconds)
+        let target = item.currentTime().seconds + (forward ? secs : -secs)
+        let clamped = max(0, min(item.duration.seconds, target))
+        queue.seek(to: CMTime(seconds: clamped, preferredTimescale: 600))
+        saveProgress(force: true)
+    }
+
+    func seek(toFraction f: Double) {
+        resetListeningTick()
+        guard let item = queue.currentItem else { return }
+        let d = item.duration
+        guard d.isNumeric else { return }
+        let secs = d.seconds * max(0, min(1, f))
+        queue.seek(to: CMTime(seconds: secs, preferredTimescale: 600))
+        saveProgress(force: true)          // 用户拖动后立刻落，避免退出时回到旧位置
+    }
+
+    /// 系统音频服务重置（AVAudioSession.mediaServicesWereReset）后由 BackgroundSession 调：
+    /// 会话已被重配，正在播的补一次 play（静默/暂停状态不擅自出声），否则会出现「在播但没声」。
+    func handleMediaServicesReset() {
+        guard state == .playing, !queue.items().isEmpty else {
+            CrashLog.write("PLAY", "media services reset (idle)")
+            return
+        }
+        playWithCurrentSpeed()
+        updateNowPlayingInfo()
+        armProgressWatchdog(gen: requestGeneration)
+        CrashLog.write("PLAY", "media services reset, re-play")
+    }
+
+    /// 打断恢复：interruption .shouldResume 到来时，队列里有章节才续播
+    func resumeAfterInterruption() {
+        guard !queue.items().isEmpty else { return }
+        BackgroundSession.activateForPlayback(force: true)
+        playWithCurrentSpeed()
+        apply(.playing)
+        updateNowPlayingInfo()
+        // 打断恢复同样要重新武装「播不动」哨兵：暂停时已经 cancel 掉了，
+        // 这条路径不经过 resume()，不补就整段监听缺失（第四轮播放器复检指出）。
+        armProgressWatchdog(gen: requestGeneration)
+    }
+
+    /// 拔耳机 / 蓝牙断开：暂停并落进度（由 BackgroundSession 路由过来）
+    func pauseForRouteChange() {
+        guard state == .playing || state == .loading else { return }
+        pause()
+    }
+
+    // MARK: - 进度
+
+    /// 实例级 1Hz observer：全 App 只注册一次，init 里调，换章不动它。
+    private func installTimeObserver() {
+        guard timeObserver == nil else { return }
+        let interval = CMTime(seconds: 1, preferredTimescale: 600)
+        timeObserver = queue.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] t in
+            guard let self, self.isLive else { return }
+            let d = self.queue.currentItem?.duration
+            if let d, d.isNumeric, d.seconds > 0 {
+                self.position = min(1.0, max(0, t.seconds / d.seconds))
+                self.elapsedText = self.fmt(Int64(t.seconds * 1000))
+                self.durationText = self.fmt(Int64(d.seconds * 1000))
+            }
+            self.saveProgress(force: false)
+        }
+    }
+
+    /// 换章时 AVQueuePlayer 会把实例 observer 摘掉（Apple 已知行为），
+    /// 原实现只装了实例 observer，切章的瞬间开始进度条就冻住。
+    /// 补一个绑在 item 上的 ticker 兜底：同一 item 只装一次，detachItem 统一摘。
+    private func installItemTimeObserver() {
+        removeItemTimeObserver()
+        // 不再重复安装实例级 observer：item 级已经每秒回调，两层同时跑会双写进度
+        // （实例级只在没有 item 的等待期兜底，这里不需要）
+        guard let item = observedItem else { return }
+        // AVPlayerItem 没有 addPeriodicTimeObserver，只能向 AVPlayer 注册；
+        // 用 observedItem 校验回调仍属于当前 item，换章后旧回调自动忽略。
+        itemObserver = queue.addPeriodicTimeObserver(
+            forInterval: CMTime(seconds: 1, preferredTimescale: 600), queue: .main
+        ) { [weak self] t in
+            Task { @MainActor in
+                guard let self, self.isLive, self.observedItem === item else { return }
+                let d = item.duration
+                // 每秒补一次码率测量：loader 的 Content-Range 可能比 ready 晚到（或不就绪）
+                self.measureActualBitrateIfNeeded(itemDuration: d.isNumeric ? d.seconds : nil)
+                if d.isNumeric, d.seconds > 0 {
+                    self.position = min(1.0, max(0, t.seconds / d.seconds))
+                    self.elapsedText = self.fmt(Int64(t.seconds * 1000))
+                    // 快结束时把下一集的地址刷新一遍：开头备的可能已经不新鲜
+                    if d.seconds - t.seconds <= 120 { self.refreshNextIfStale() }
+                    // 跳过片尾：到达「总长 - skipOutro」就主动结束本集
+                    let outro = Double(self.effectivePlayback.skipOutroSec)
+                    if outro > 0, d.seconds - t.seconds <= outro, d.seconds - t.seconds > 0 {
+                        self.handleItemDidEnd()
+                        return
+                    }
+                }
+                // 听书统计：只有真的在播（rate>0、不是缓冲暂停）才记，单 tick 上限 2 秒
+                self.recordListeningTick(at: t.seconds)
+                self.saveProgress(force: false)
+            }
+        }
+    }
+
+    // MARK: - 听书统计
+
+    private var lastStatsPositionSec: Double?
+    private var lastStatsWallClock: Date?
+
+    /// 每秒 tick 记一次真实播放时长。
+    /// 用「媒体时间前进量」而不是墙钟差：缓冲时媒体时间不动，天然不计入；
+    /// 墙钟差 > 3 秒说明 App 被挂起过，这一次直接跳过，避免一觉醒来补上几小时。
+    private func recordListeningTick(at seconds: Double) {
+        guard state == .playing, queue.rate > 0 else { return }
+        let now = Date()
+        defer {
+            lastStatsPositionSec = seconds
+            lastStatsWallClock = now
+        }
+        guard let lastPos = lastStatsPositionSec, let lastAt = lastStatsWallClock else { return }
+        let wall = now.timeIntervalSince(lastAt)
+        let media = seconds - lastPos
+        // media 跳变超过 4 秒 = 用户拖了进度条 / 切了集，不是连续收听：这次不记，只更新基准
+        guard wall >= 0, wall <= 3.0, media > 0, media <= 4.0 else { return }
+        // 按播放倍速换算成「真实收听时长」：2 倍速听 30 分钟媒体时间 = 听了 60 分钟。
+        // LocalStore 内部还会再钳到单次 2 秒，这里不重复钳。
+        let rate = max(0.25, min(4.0, queue.rate))
+        LocalStore.addListeningTime(seconds: media * Double(rate), at: now)
+    }
+
+    /// 暂停 / 停止 / 切集：清掉基准点，恢复播放时不把暂停时长算进去
+    private func resetListeningTick() {
+        lastStatsPositionSec = nil
+        lastStatsWallClock = nil
+    }
+
+    private func removeItemTimeObserver() {
+        if let t = itemObserver {
+            queue.removeTimeObserver(t)
+        }
+        itemObserver = nil
+    }
+
+    /// 队列整体清空后（stop / 播放失败后重来），AVQueuePlayer 会自行摘掉实例 observer；
+    /// dealloc 时再 removeTimeObserver 老 token 可能抛异常 —— 这里用防御式包一层。
+    private func safeRemoveInstanceObserver() {
+        guard let t = timeObserver else { return }
+        defer { timeObserver = nil }
+        queue.removeTimeObserver(t)
+    }
+
+    /// 失败后重来：清队列 → 重新装 observation → 重新装秒表。
+    /// 这是「点下一集能不能救回来」的关键路径，原来这里没有对应处理，
+    /// error 之后秒表和 item 观察全断，再点一集只有声音没进度。
+    private func resetPipeline() {
+        detachItem()
+        queue.pause()               // 先停速率再清，避免 AVQueuePlayer 在清空瞬间触发一次 -999
+        queue.removeAllItems()
+        queuedTrack = nil                       // 队列空了，进度不再落任何一集
+        // 不重装实例级 observer（init 已装且从未移除）
+    }
+
+    private func saveProgress(force: Bool) {
+        // 【2026-11-28】按「队列里实际在播的那个 item」记进度，不按 current。
+        // 切集时 current 已经是下一集，而队列里还是刚播完的旧 item —— 这时一暂停，
+        // 就会把旧集的结束位置（比如 13:16）记到下一集头上，回前台就从 13 分钟处开始播。
+        guard let playing = queuedTrack, currentBook != nil, queue.currentItem != nil else { return }
+        guard !requestingEpisode else { return }   // 地址还没回来，currentTime 是旧集的
+        let nowMs = Int64(queue.currentTime().seconds * 1000)
+        guard nowMs > 0 else { return }
+        // 强制保存不受 5 秒窗口约束（暂停/切章/退出/拖动必须落）
+        if !force, abs(nowMs - lastSavedMs) < 5_000 { return }
+        lastSavedMs = nowMs
+        let durMs: Int64 = {
+            if let d = queue.currentItem?.duration, d.isNumeric, d.seconds > 0 {
+                return Int64(d.seconds * 1000)
+            }
+            return currentEpisodes.first(where: { $0.trackId == playing.trackId })?.durationMs ?? 0
+        }()
+        guard let b = currentBook else { return }
+        LocalStore.saveProgress(.init(
+            bookUrl: b.bookUrl, title: b.title,
+            trackId: playing.trackId, episodeTitle: playing.title,
+            positionMs: nowMs, durationMs: durMs, updatedAt: Date(),
+            sourceId: currentSourceId, albumId: b.albumId))
+    }
+
+    private func fmt(_ ms: Int64) -> String {
+        let s = ms / 1000
+        if s >= 3600 { return String(format: "%d:%02d:%02d", s/3600, (s%3600)/60, s%60) }
+        return String(format: "%d:%02d", s/60, s%60)
+    }
+}

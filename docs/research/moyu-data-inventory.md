@@ -1,0 +1,245 @@
+# 摸鱼听书 应用数据清单（root 取证）
+
+## 目录
+
+./
+  cache/
+    cache/management_http_cache/
+    cache/coil3_disk_cache/
+    cache/media3_audio_cache/
+    cache/oat_primary/
+    cache/webview_com.crawler.listener/
+    cache/Crash Reports/
+  code_cache/
+  .sagittarius/
+    .sagittarius/1/
+  shared_prefs/
+  files/
+    files/tiny/
+    files/p_plugins/
+    files/plugin/
+    files/.cache/
+    files/Logs/
+    files/plugin_cache/
+  .1/
+  tvsafe/
+  databases/
+  ksad_dynamic/
+    ksad_dynamic/apk-5.10.20.1/
+  kwad_ex/
+    kwad_ex/java_crash/
+  app_textures/
+  no_backup/
+    no_backup/.webview_com.crawler.listener/
+    no_backup/.myts_dirscan/
+  oat/
+    oat/arm64/
+  app_sodler/
+    app_sodler/com.kwad.components.ksdp/
+    app_sodler/com.kwad.components.tachikoma/
+    app_sodler/sotk-v8a-lite/
+  app_webview_com.crawler.listener/
+    app_webview_com.crawler.listener/Default/
+  .cache/
+    .cache/oat/
+  .payload/
+
+## 文件（>1KB）
+
+- app_sodler/sotk-v8a-lite/3.3.60-lite/lib/libkwai-v8-lite.so  5903352 bytes
+- ksad_dynamic/apk-5.10.20.1/dynamic.apk  5037150 bytes
+- no_backup/.webview_com.crawler.listener/BrowserMetrics-spare.pma  4194304 bytes
+- app_sodler/sotk-v8a-lite/3.3.60-lite/base-1.apk  2912422 bytes
+- app_sodler/com.kwad.components.tachikoma/5.6.10.1/base-1.apk  2321736 bytes
+- app_sodler/sotk-v8a-lite/3.3.60-lite/lib/libkwad-fb.so  936304 bytes
+- app_sodler/sotk-v8a-lite/3.3.60-lite/lib/libc++_shared.so  911696 bytes
+- app_sodler/com.kwad.components.ksdp/1.0.0/base-1.apk  451577 bytes
+- ksad_dynamic/apk-5.10.20.1/libs/libplt-base.so  376632 bytes
+- app_sodler/sotk-v8a-lite/3.3.60-lite/lib/libtk_runtime_lite_v0_0_161.so  315208 bytes
+- app_sodler/sotk-v8a-lite/3.3.60-lite/lib/libkwad-yoga.so  268392 bytes
+- files/.cache/meta/res_35.dat  259466 bytes
+- cache/management_http_cache/6062a7d85503e0cd1918f80604a7f70d.1  259466 bytes
+- ksad_dynamic/apk-5.10.20.1/libs/libti-monitor.so  115872 bytes
+- cache/coil3_disk_cache/500f736a1335cbfaf26a424bdbb3e214ca69d6363d58ed7d3f9fe937e9fd1b7a.1  90216 bytes
+- databases/exoplayer_internal.db  90112 bytes
+- ksad_dynamic/apk-5.10.20.1/libs/libsgcore.so  88264 bytes
+- cache/coil3_disk_cache/cbbf3354715dddfbe222d6ba479228fa8deea84c3c9458e839975f7458747ac1.1  84764 bytes
+- files/plugin_cache/sources.core/XIAOLAN/rank/list/14685%3A6/page_1.json  83157 bytes
+- files/plugin_cache/sources.core/XIAOLAN/rank/list/14718%3A6/page_1.json  82894 bytes
+- files/plugin_cache/sources.core/XIAOLAN/rank/list/14717%3A6/page_1.json  82250 bytes
+- cache/coil3_disk_cache/journal  82213 bytes
+- files/plugin_cache/sources.core/XIAOLAN/rank/list/14714%3A6/page_1.json  82074 bytes
+- cache/coil3_disk_cache/0dbdedab86719accf0e9392d5752c328af728223732b58975ab50387d9845328.1  80854 bytes
+- cache/coil3_disk_cache/061f183770ed56c319746ccf04b759ffc9dd9b9ff6eeaf3e1cb8fed0a4959d5d.1  79572 bytes
+- files/plugin_cache/sources.core/XIAOLAN/categories/root.json  78151 bytes
+- cache/coil3_disk_cache/d28d11a06398de269cd093b9cba5e1f9efa4d8eb0fe9213683d7ecfc3e474993.1  72794 bytes
+- cache/coil3_disk_cache/04a29ae076adc145860c33c702ae6c4420189327b73efe40f7d38561f53a1304.1  66333 bytes
+- cache/coil3_disk_cache/0ba3cdc511b3ddea6a6ea17eeafef31ec6b37ff449c50445f06f17d7a40eff73.1  66037 bytes
+- cache/coil3_disk_cache/ddfef320b2ca101e50b204d884fec879fce9bb86fdcc00a2c87a5f0776fbee90.1  64714 bytes
+- shared_prefs/playback_buffer_prefs.xml  63806 bytes
+- cache/coil3_disk_cache/5c347766cf45c622dd069c237ef2622bbdb1cabd04f137fc4dc469d6a7dc5486.1  60012 bytes
+- cache/coil3_disk_cache/fc2de8784d411079c902dfbe1368394158c5bd31473b27bd769305dfefe4199e.1  58510 bytes
+- cache/coil3_disk_cache/ac7de7de56b4c2849e3d5bd3ab50573913b26cd2e6ebb115e38a3bb20c03c049.1  57868 bytes
+- cache/coil3_disk_cache/0e545294bbf659bee9b45a8eef8dfbaa0072cf4e4fa829ca0179e8474feb62c8.1  53021 bytes
+- cache/coil3_disk_cache/16e550cbf14b6881e584d94ed6edcdb749a0761daf9965b23f09b344f9f4018c.1  52500 bytes
+- cache/coil3_disk_cache/46612729a55fd5bae64ccfe9a362386eeaf571f761e54d3a495b8a2703ddde2b.1  51345 bytes
+- cache/coil3_disk_cache/b1dc4949bd90866aae7b7fc07d5078a50062c9a6821fdf253959bfecbe7884b0.1  49679 bytes
+- app_webview_com.crawler.listener/Default/Shared Dictionary/db  49152 bytes
+- cache/coil3_disk_cache/35df2e81bac1cfff6dedb518b54a41879698e035a0882b026c859887b1ffdf00.1  46436 bytes
+- cache/coil3_disk_cache/29d39674a1f560aab87f803c32d6265fa887f306759d81e3e287d55893e69c0d.1  45755 bytes
+- cache/coil3_disk_cache/0e6f997bb5fb62e6afc6f0662f41992c6988ebb99eed61e0205a0ec0201e5bed.1  41138 bytes
+- cache/coil3_disk_cache/bebff9198d6b6dc7b94802aed052bdb21bea8ef2e50af8cf7dcda1031615b354.1  40347 bytes
+- cache/coil3_disk_cache/1d401d1c6f81f4365d411b8af474fdd5557730bcfc1e20e04c836bc205e0aa20.1  39319 bytes
+- cache/coil3_disk_cache/c79b49c7e2e7dd2aa072b720a6e4831b793e93bec76b58f4d8d617a773fcbd88.1  38359 bytes
+- cache/coil3_disk_cache/7f9806a7576039757c620c64b52bc19738f92453088e4e7992b86de105a78b5d.1  37596 bytes
+- cache/coil3_disk_cache/6c556387c3447b671e63c7f51e53554eb696210a4c4990cf8924924d7bd7ca5a.1  36900 bytes
+- app_webview_com.crawler.listener/Default/declarative_performance_observer.db  36864 bytes
+- files/Logs/init-track-logstore_000  33184 bytes
+- files/Logs/user-track-logstore_000  31918 bytes
+- files/plugin_cache/sources.core/XIAOLAN/categories/sub/9011_11257.json  30205 bytes
+- shared_prefs/adset_init_info.xml  26343 bytes
+- cache/webview_com.crawler.listener/font_unique_name_table.pb  24416 bytes
+- shared_prefs/plugin_storage_sources.core.xml  23011 bytes
+- shared_prefs/sskj_ext_config.preferences.xml  22326 bytes
+- files/Logs/application-list-logstore_000  21965 bytes
+- cache/coil3_disk_cache/c09d7cbf0cf31aad1b17bb2107df45d8d460d4d8c5dea29d02a06bf62581185d.1  16634 bytes
+- cache/oat_primary/arm64/base.art  16544 bytes
+- cache/management_http_cache/journal  16523 bytes
+- files/Logs/error-log-track-logstore_000  15900 bytes
+- files/plugin_cache/sources.core/XIAOLAN/chapters/94326793/g1_/page_2.json  15131 bytes
+- files/plugin_cache/sources.core/XIAOLAN/chapters/94326793/g1_/page_1.json  15056 bytes
+- cache/coil3_disk_cache/fd000b3560b4bc52002089fc6ed3709c8c779abbcb8d6720c491537104c289cc.1  13742 bytes
+- cache/coil3_disk_cache/96ecbefd9eef3b1db28a0916fbf5016dae3114f6a6a871b74932eca5660f60f4.1  13556 bytes
+- cache/coil3_disk_cache/78af3c6f653ca49d0bf0d201810f18f2340b2ab61f98fc9d58191395ef51323a.1  11861 bytes
+- cache/coil3_disk_cache/f6e2dc28672101a389b7ce7c35ad741566936e3b6de62383d60f9d74e5add071.1  11823 bytes
+- cache/coil3_disk_cache/b50a6faf3d31fefd298761a98b2377af6c945273f88f78fab38f92a8bc6fc8e3.1  11613 bytes
+- cache/coil3_disk_cache/67a5f4f8a3afac1360220cfcd74f3cc635aa29b08c7a6738981a0f81d94cb79e.1  11402 bytes
+- cache/coil3_disk_cache/9c3bf675df7993988b1e0c2c662ee6c23b57e937418d0ac3fe15505d15edb90e.1  11377 bytes
+- app_webview_com.crawler.listener/variations_seed  11204 bytes
+- cache/coil3_disk_cache/d8ff4e4eed41baf8956e65d92bad26c687ac6e745d8c1887fb4f9ee31e4ef77e.1  11076 bytes
+- cache/coil3_disk_cache/c1cd2adec28c3e2eb72eb0364af8c31ef2edf2ecfa97975ca489d8e3270434d7.1  11037 bytes
+- cache/coil3_disk_cache/adb53de6cc6e296a774937de5a1b916959928b4fe6adb55ffbd5df9d2373f0fb.1  10994 bytes
+- cache/coil3_disk_cache/d8cb6d4dd56c984253e894d2280cf29f7c89f34188b1c5814c00b18bc86cede1.1  10790 bytes
+- cache/coil3_disk_cache/098b61a0987b7f6496f65023d245b0e1522b8560812270786023552d708499bc.1  10716 bytes
+- cache/coil3_disk_cache/d9bd4306b3599e6148b9b7fa73fd30eb08bb6d93a9fc4ea0212f7c0c98bbeaef.1  10471 bytes
+- cache/coil3_disk_cache/68f96fe2bcf1f728e85eba1ba06d82d286c8692273974ddad690525a3555de5e.1  10386 bytes
+- cache/coil3_disk_cache/15ed5a6c55fd5a5d9e9f93b14ac9f1533a8eae6674a223af98e800c8fccf048e.1  10236 bytes
+- cache/coil3_disk_cache/39582c75c0f45a40b6cd77109dc73aea4b167eebf3c71dbe96bcd73425b06551.1  9894 bytes
+- cache/coil3_disk_cache/d8c7ceec241ee7ca276a108e083b2bc24975358d88caa0493994904487a613c4.1  9885 bytes
+- cache/coil3_disk_cache/435543038fadf8bf8f1ffd1546da5ac83c2a54340e5c52893ba4720c3a057a58.1  9718 bytes
+- cache/coil3_disk_cache/a219c9478dd3e749bccf8cdd7c3e45d5f9eb9bf4ebb12cd584fb4121e8c3462e.1  9593 bytes
+- cache/coil3_disk_cache/4cd1910b6d480ab62d0607015cd524d052a2069cc367a508b5fd8a43ac20c012.1  9298 bytes
+- cache/coil3_disk_cache/b82d7727ce46a1da447793856d997cf076d362fc53ae348248805b169e371112.1  9183 bytes
+- cache/coil3_disk_cache/bc83e8f007ac3251a61a19013c37cd6401bd5121749eda049df5eb282faab097.1  9081 bytes
+- cache/coil3_disk_cache/dc62c85388c318ce9eb6ccbfd38cac8a516277d3061c4d3037e61ac540d68811.1  8681 bytes
+- cache/coil3_disk_cache/20e108ba63a48d8841fbc3045172e49dd3629a37165703a7378791cf1a7fbee1.1  8626 bytes
+- oat/arm64/Anonymous-DexFile@3262807317.vdex  8400 bytes
+- oat/arm64/Anonymous-DexFile@140099521.vdex  8356 bytes
+- cache/coil3_disk_cache/22323a43eb94d0f4f7ffafa7f18ef78d168f4515da1b6aa65353aad6d47aad98.1  8143 bytes
+- cache/coil3_disk_cache/3ae6efee7bf440aabee0e357f2020e98ed0b18a0457f350e9bc4afa19c7de8c7.1  7278 bytes
+- cache/coil3_disk_cache/31b304efcff6313cd946c81919276e0e0b4ef1660ce301c5229cf1b238b24091.1  6351 bytes
+- cache/coil3_disk_cache/69458f365f762efe352f3d9f56d45e7fe7b23393a103b4a7d7486d5e96242e29.1  5780 bytes
+- cache/coil3_disk_cache/8690fe0dcad21a67a9d1a239eb87b26976eb18d09a3bf930440aa1ce91b3ec54.1  5521 bytes
+- cache/coil3_disk_cache/e4797daa9111b60aa82ea72bc7d718f2870da499652422df5b150867c221ceff.1  5471 bytes
+- cache/coil3_disk_cache/b793930cf0ff81c0b7d9d8bbedbdcaf3e337995cb5b25c040f934298151aa9a7.1  5331 bytes
+- cache/coil3_disk_cache/d96e39ec331e6c38789189935d40de7976ddaff58810c8c267f757df40d36e2d.1  5310 bytes
+- cache/coil3_disk_cache/8a35f050098e4298165f1ad79675516c2016a340eacb17d3f94ca9f21b7a976a.1  5252 bytes
+- cache/coil3_disk_cache/fca1fc577f99367ce47e2f2c080439d1607d1abdd720866bd2f31743294208e8.1  5165 bytes
+- cache/coil3_disk_cache/e7e73cebc95933de667d76ffa07144a2599e700e44da7cab3d1a8c8e6028b8e8.1  5160 bytes
+- cache/coil3_disk_cache/2fa7d177314a0b500a47eab9385a795ff7408d7678f8253c7fc6f5481eb8520a.1  5136 bytes
+- cache/coil3_disk_cache/e80e933aed193874b040a04e8d5f0e0d268d954e01bf9a0dd32d3f4ad9279597.1  5038 bytes
+- cache/coil3_disk_cache/6987623f8dd9d4fb698cc6aafd7be5ee421d98c792d17aae9a95f091937470c7.1  5035 bytes
+- cache/coil3_disk_cache/d936de70e8f86a7f82d8f5962e73d46f79ac4db63b79869d1e7159582e01d1a0.1  4988 bytes
+- cache/coil3_disk_cache/d237095b023ec5a963f388eb24bf5dc59ab30a5e1c60ebc3b2d143201a54266b.1  4986 bytes
+- cache/coil3_disk_cache/e6b7993abf43e0218a73938425dfaaff14656c692b138a334657e5d5967d5415.1  4909 bytes
+- cache/coil3_disk_cache/60f66e5825e28316bec1b3fec1a4b472275ed068ce060b3dac85fbb707221487.1  4826 bytes
+- cache/coil3_disk_cache/493205ebecc110e75a7bdcd221219bd592552ee203008b221296e2b0c1a4bdf1.1  4805 bytes
+- cache/coil3_disk_cache/3c353bad2a6f1457ffc3288eb6f321c22b28da1abc1092ee68efa3c70a3ca8c5.1  4763 bytes
+- cache/coil3_disk_cache/9c62f387a75c17ba3d9a07b510735cd1b14cb5d2020f820556608d81ca275433.1  4734 bytes
+- cache/coil3_disk_cache/de18eb5e731529feefe547895f83040c386fd4ef8878023a3a8d2cdc24a7b34d.1  4727 bytes
+- cache/coil3_disk_cache/5d2bfc04f5d6a90d39b92c682f8efd90bb2f3b07bf7299b187c173956a023b00.1  4657 bytes
+- cache/coil3_disk_cache/9e46624da2c129473fd6cd48070080a17b5515e4c4e5cd321d8d5ed54322438b.1  4646 bytes
+- cache/coil3_disk_cache/5fd0f950ed7f4c55acb6952d22aa77c576b544a40d0db711f6301dd83da311ea.1  4637 bytes
+- cache/coil3_disk_cache/93e6c1c4fb82067e4ff05c1b2e76598c0701359e9fb13ef7f131dad9f2565822.1  4625 bytes
+- cache/coil3_disk_cache/6c348bb50aad5892ea2514a925d476455a89017783d87c68735c3febb1b6e996.1  4623 bytes
+- cache/coil3_disk_cache/50188be3ba6afeff85517cb18dcdb8a235321a18670a0757cd309b380c9b876d.1  4623 bytes
+- cache/coil3_disk_cache/a75965f15bab85b308718229e7ba5f1c482a94e3d333796763193c8ec8c69bb9.1  4593 bytes
+- cache/coil3_disk_cache/fdd0e44304177d68eebfa7797fb9b9c4eec8fb14e2dce3b3579e26f195471541.1  4563 bytes
+- cache/coil3_disk_cache/b02db293209c82cd163057b75711ea9cf8f73e498b5ce79831e6d49972906e60.1  4553 bytes
+
+## SharedPreferences 键
+
+### WebViewChromiumPrefs.xml
+CachedParams、lastVersionCodeUsed、CachedFlagsEnabled、CachedFlagsDisabled
+
+### ad_sdk_config_prefs.xml
+app_key、platform_code、ad_type、is_test_mode、ad_pos_id、vip_acquire_config、reward_ad_id、last_fetch_time、card_activate_ad_required
+
+### adset_init_info.xml
+user_track_time、sigmob_pre_load_token、app_key、init_config-802CD8F195A72389、init_track_time、s2s_basic_info、cache_init-802CD8F195A72389、sigmob_pre_load_app_id、device_ssid、device_uuid、first_install_init
+
+### adset_sort_info.xml
+api_version_num
+
+### app_time_prefs.xml
+first_install_time
+
+### com.crawler.listener_SP.xml
+launch_times、first_launch_time、forbid_times、last_forbid_day
+
+### data_cache_prefs.xml
+uuid、username
+
+### ksadsdk_device_sig.xml
+KEY_SDK_DEVICE_SIG
+
+### ksadsdk_idc.xml
+idc_current
+
+### ksadsdk_long_cost_api_cache.xml
+ksad_mac_address、ksad_device_info
+
+### ksadsdk_model.xml
+KEY_SDK_MODEL
+
+### ksadsdk_pref.xml
+random_android_id、webview_ua、android_id、config_data_transfer
+
+### ksadsdk_so_load_times.xml
+tk_so_load_times
+
+### kssdk_api_pref.xml
+curversion、sdkconfig、newversion、initFail、autoRevert、apiversion、interval、lastUpdateTime
+
+### myts_source_cache_flags.xml
+legacy_source_cache_cleaned_v3
+
+### myts_v2_token_store.xml
+v2_token、v2_expires_at_ms、v2_uuid、v2_device_id
+
+### notice_cache_prefs.xml
+last_read_notice_id、last_shown_date_10、last_read_notice_fingerprint
+
+### playback_buffer_prefs.xml
+book_session_XIAOLAN_94326793、playback_session_v2
+
+### playback_settings.xml
+is_reverse_playback、auto_sleep_timer_enabled、is_global_skip_enabled、playback_speed、skip_outro、last_sleep_timer_chapters、global_volume_level、skip_intro、is_global_speed_enabled、last_sleep_timer_minutes、is_global_volume_enabled、super_keep_alive
+
+### plugin_storage_sources.core.xml
+entity_type_40689、entity_type_86877297、entity_type_54480526、entity_type_33476295、entity_type_77500731、entity_type_60277930、entity_type_43005109、entity_type_39823095、entity_type_56532350、entity_type_19959573、entity_type_90733365、entity_type_66291563、entity_type_77945206、entity_type_98934984、entity_type_98334266、entity_type_23999416、entity_type_50929556、entity_type_29968463、entity_type_21932512、entity_type_48961961、entity_type_82999545、entity_type_15680405、entity_type_64226829、entity_type_69353618、entity_type_91614404、entity_type_79665059、entity_type_62765656、entity_type_83911573、entity_type_77821967、entity_type_12625289、entity_type_90862423、entity_type_95839986、entity_type_49528554、entity_type_76352099、entity_type_70339326、entity_type_97083951、entity_type_50771606、entity_type_39796858、entity_type_24772333、entity_type_12591058、entity_type_85024024、entity_type_47263046、entity_type_19809204、entity_type_89859208、entity_type_69484042、entity_type_87996275、entity_type_58427579、entity_type_49783840、entity_type_59202253、entity_type_18664199、entity_type_44973139、entity_type_38172426、entity_type_24383006、entity_type_78352465、entity_type_20389796、entity_type_12298523、entity_type_13327508、entity_type_95740828、entity_type_93036458、entity_type_26507118、entity_type_12077340、entity_type_89035599、entity_type_83166317、entity_type_61804896、entity_type_43628871、entity_type_68504304、entity_type_14608708、entity_type_59693394、entity_type_70840384、entity_type_54102538、entity_type_30219062、entity_type_59286447、entity_type_19641780、entity_type_37085、entity_type_73364399、entity_type_93939382、entity_type_1377、entity_type_91268050、entity_type_95751600、entity_type_23745013、entity_type_86502978、entity_type_70602241、entity_type_85121796、entity_type_55309655、entity_type_34496330、entity_type_34636841、entity_type_48858976、entity_type_45173246、entity_type_96303286、entity_type_89560009、entity_type_85280143、entity_type_53144902、entity_type_55342234、entity_type_79248909、entity_type_41573540、entity_type_26858021、entity_type_82310569、entity_type_27473813、entity_type_83526857、entity_type_76595035、entity_type_58300278、entity_type_85795434、entity_type_63208446、entity_type_99804910、entity_type_34988637、entity_type_99143275、entity_type_48969386、entity_type_43091832、entity_type_69933202、entity_type_92322824、entity_type_25352030、entity_type_74278345、entity_type_5622、entity_type_66014101、entity_type_84425301、entity_type_39484670、entity_type_86604233、entity_type_95771537、entity_type_80998026、entity_type_49065178、entity_type_26849534、entity_type_60215970、entity_type_49254485、entity_type_59025743、entity_type_45446025、entity_type_35431728、entity_type_99819441、entity_type_30837960、entity_type_86021717、entity_type_77818970、entity_type_28844382、entity_type_21362774、entity_type_29716274、entity_type_18074260、entity_type_82077027、entity_type_74489752、entity_type_60679733、entity_type_28271、entity_type_25615301、entity_type_41300624、entity_type_15358377、entity_type_36994347、entity_type_71788666、entity_type_23232117、entity_type_45301993、entity_type_21926925、entity_type_36519661、entity_type_56921074、entity_type_82474204、entity_type_27300144、entity_type_68840802、entity_type_18470271、entity_type_46256000、entity_type_10003589、entity_type_52168417、entity_type_29474402、entity_type_82293180、entity_type_98608231、entity_type_20114223、entity_type_11899620、entity_type_17193321、entity_type_38279266、entity_type_64817750、entity_type_29437141、entity_type_56256551、entity_type_57612856、entity_type_87207958、entity_type_93438963、entity_type_15850867、entity_type_85776561、entity_type_41246、entity_type_69344258、entity_type_55740619、entity_type_92554665、entity_type_31933938、entity_type_67920574、entity_type_89677230、entity_type_27414256、entity_type_55586806、entity_type_16105428、entity_type_24313203、entity_type_23757991、entity_type_16978628、entity_type_75684879、entity_type_30291、entity_type_43836954、entity_type_29284、entity_type_80859669、entity_type_51846832、entity_type_24455919、entity_type_61015558、entity_type_43820101、entity_type_71931128、entity_type_31573077、entity_type_43331323、entity_type_19883415、entity_type_49457551、entity_type_52574793、entity_type_11308953、entity_type_92022939、entity_type_64826016、entity_type_76463439、entity_type_85182882、entity_type_85519231、entity_type_63876824、entity_type_89153049、entity_type_87359933、entity_type_82865087、entity_type_26425036、entity_type_19544351、entity_type_72702862、entity_type_14044136、entity_type_35984304、entity_type_71151782、entity_type_88446378、entity_type_41320473、entity_type_85413036、entity_type_50743903、entity_type_30883622、entity_type_76039089、entity_type_26405217、entity_type_32219、entity_type_33131097、entity_type_21013510、entity_type_29560387、entity_type_84523621、entity_type_76593758、entity_type_26329696、entity_type_63831695、entity_type_86345144、entity_type_26433320、entity_type_88668741、entity_type_91202197、entity_type_63129289、entity_type_34059900、entity_type_25271978、entity_type_90360148、entity_type_77596311、entity_type_94492195、entity_type_75942532、entity_type_96597558、entity_type_62184121、entity_type_76466403、entity_type_38900601、entity_type_28297845、entity_type_19072346、entity_type_41092166、entity_type_67120605、entity_type_34699、entity_type_27792591、entity_type_16071882、entity_type_15946443、entity_type_88219654、entity_type_40339281、entity_type_78624638、entity_type_41885591、entity_type_18158442、entity_type_44464462、entity_type_19593922、entity_type_41544706、entity_type_34789、entity_type_33457、entity_type_83171040、entity_type_70599723、entity_type_90365738、entity_type_86283710、entity_type_11516786、entity_type_18172517、entity_type_70085920、entity_type_73455931、entity_type_31741606、entity_type_20954476、entity_type_28893944、entity_type_66868303、entity_type_29513169、entity_type_24393843、entity_type_68647251、entity_type_72545165、entity_type_62634748、entity_type_40940606、entity_type_82133789、entity_type_35967987、entity_type_13525633、entity_type_34489382、entity_type_60645132、entity_type_64895611、entity_type_47086237、entity_type_41328704、entity_type_61470649、entity_type_67917798、entity_type_29306004、entity_type_20885674、entity_type_31685907、entity_type_67970720、entity_type_96239685、entity_type_17267564、entity_type_68145346、entity_type_36301595、entity_type_26433512、entity_type_63387551、entity_type_23863196、entity_type_63051675、entity_type_25291652、entity_type_42822850、entity_type_39659226、entity_type_78978410、entity_type_18915692、entity_type_40940943、entity_type_47411417、entity_type_84155354、entity_type_80495984、entity_type_41451313、entity_type_71978227、entity_type_55474598、entity_type_50366904、entity_type_65692150、entity_type_62371643、entity_type_64950042、entity_type_83588869、entity_type_32172、entity_type_60026144、entity_type_36225433、entity_type_72515204、entity_type_29138437、entity_type_94948069、entity_type_68317426、entity_type_85153933、entity_type_49847711、entity_type_55915430、entity_type_23930053、entity_type_75702654、entity_type_40693377、entity_type_90006785、entity_type_62858481、entity_type_95181566、entity_type_53972555、entity_type_65026074、entity_type_36898427、entity_type_98804653、entity_type_57323683、entity_type_84115133、entity_type_60355118、entity_type_17143158、entity_type_16873364、entity_type_59229440、entity_type_33515465、entity_type_15288965、entity_type_39313143、entity_type_23331771、entity_type_44652866、entity_type_77849348、entity_type_99050039、entity_type_30964265、entity_type_94193020、entity_type_29955533、entity_type_15054709、entity_type_19715468、entity_type_20907747、entity_type_31572753、entity_type_94326793、entity_type_36278469、entity_type_10084582、entity_type_99299788、entity_type_81702273、entity_type_63605542、entity_type_27713396、entity_type_59215022、entity_type_41211348、entity_type_76992848、entity_type_97726086、entity_type_94526213、entity_type_64821225、entity_type_41968209、entity_type_22317368、entity_type_98689901、entity_type_39675941、entity_type_85116455、entity_type_75095351、entity_type_72811739、entity_type_16168826、entity_type_31830996、entity_type_34619879、entity_type_94755562、entity_type_74356747、entity_type_29819、entity_type_43127018、entity_type_54621080、entity_type_86340207、entity_type_90546593、entity_type_53751490、entity_type_46251、entity_type_29294974、entity_type_40287121、entity_type_77676148、entity_type_10272286、entity_type_31454043、entity_type_43913、entity_type_44128762、entity_type_89162581、entity_type_69073583、entity_type_74647516、entity_type_52332055、entity_type_72007516、entity_type_21955052、entity_type_93678729、entity_type_64110398、entity_type_37654841、entity_type_58771030、entity_type_21948465、entity_type_26165682、entity_type_64573257、entity_type_43579000、entity_type_91419155、entity_type_10451624、entity_type_63100375、entity_type_68252722、entity_type_69738894、entity_type_86164752、entity_type_76760896、entity_type_38490616、entity_type_61810138、entity_type_19143419、entity_type_59428868、entity_type_70236292、entity_type_343、entity_type_68160802、entity_type_61752466、entity_type_94466403、entity_type_44244435、entity_type_25949702、entity_type_34289580、entity_type_38791876、entity_type_69890603、entity_type_97583702、entity_type_10087784、entity_type_598、entity_type_57602458、entity_type_16205885、entity_type_80401691、entity_type_14022928、entity_type_85289118、entity_type_10518156、entity_type_42918161、entity_type_28145933、entity_type_58263418、entity_type_24354757、entity_type_43362858、entity_type_60835449、entity_type_20660832、entity_type_72285739、entity_type_53803667
+
+### quota_prefs.xml
+card_expire_time、daily_consumed_ids、card_cloud_name、last_reset_day、free_chapter_count、is_permanent、card_cloud_url
+
+### roo_dlna.xml
+LAST_SDK_VERSION、QUERY_SDK_PLUGIN_TIME、LAST_TV_VERSION
+
+### sskj.preferences.xml
+app_config_snapshot、private_info_snapshot
+
+### sskj_ext_config.preferences.xml
+full_scan_cache、mediation_config_snapshot、observed_all_path_diagnostic_signature、observed_all_path_state
+
+### unified_library_prefs.xml
+unified_book_list、last_favorites_update_time、migration_done_v19_to_v110、migration_done_source_v19

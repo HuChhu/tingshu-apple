@@ -1,0 +1,1471 @@
+import SwiftUI
+
+/// 专辑页：曲目列表，点集数播放。右上角收藏。
+struct AlbumView: View {
+    let card: SharedBridge.BookCard
+    /// 该书所属源：选集播放和取曲目都按它走；默认喜马拉雅登录版（书架搜索流）
+    var sourceId: String = "ximalaya"
+
+    @ObservedObject private var player = Player.shared
+    /// regular 宽度（iPad / 横屏 / iOS 26 配件档）下章节列表不吃 root inset，末行要自己补留白（F5 F1-d）
+    @Environment(\.horizontalSizeClass) private var hSizeClass
+    @State private var episodes: [SharedBridge.EpisodeRow] = []
+    @State private var loading = true
+    /// 骨架延后 200ms 才画（2026-12-01）：磁盘缓存命中时解码只要十几毫秒，
+    /// 以前首帧先把骨架画上去、下一帧又被内容顶掉，看起来就是「闪一下骨架」。
+    /// 真慢的时候 200ms 后照常给骨架，用户感知不到差别。
+    @State private var showSkeleton = false
+    @State private var errorText: String?
+    @State private var favorited = false
+    /// 正在/上次播放的是列表里第几行（-1 = 没有）。
+    /// 原来用 trackId 判：源没给 trackId 时每集都是 0，于是整列变成「已播放」全红 —— 图一的 bug。
+    @State private var playingRow: Int = -1
+    /// 分页：已加载的页 -> 该页集行
+    @State private var pageCache: [Int: [SharedBridge.EpisodeRow]] = [:]
+    @State private var pageSize = 50
+    @State private var lastLoadedPage = 1
+    @State private var loadedAll = false
+    @State private var totalChapters = 0
+    @State private var loadingMore = false
+    /// 防止视图重建时重复拉详情（同一本书只拉一次）
+    @State private var loadedOnce = false
+    @State private var lastPlayedTrackId: Int64 = -1
+    @State private var lastPlayedRow: Int = -1
+    /// 占位卡解析后的真实卡（P0-4）
+    @State private var resolvedCard: SharedBridge.BookCard?
+    /// 详情返回的专辑元信息（封面大图/简介/集数/播放量）
+    @State private var detail: SharedBridge.BookCard?
+    /// 分页用的全量集行（只在内存里存在一次，UI 只消费已加载的切片）。
+    /// 注意：不能存 BookDetail——那是 KMP 类型，Views 层禁止 import shared。
+    @State private var allEpisodes: [SharedBridge.EpisodeRow] = []
+    @State private var introExpanded = false
+    /// 点了不可播章节时弹出的原因（VIP/付费/已失效…）。
+    /// 用 alert 而不是 toast：这类原因用户需要读完，1.4 秒的提示留不住。
+    @State private var episodeNotice: EpisodeNotice?
+    /// 下载入队后的一句轻提示（2 秒自动消失）
+    @State private var downloadToast: String?
+    /// 本书的下载管理页（已有下载记录时点下载图标先进这里）
+    @State private var showBookDownloads = false
+    /// 观察下载管理器：图标要在「这本书有没有记录」之间切换
+    @ObservedObject private var downloads = DownloadManager.shared
+    /// 当前详情加载的取消令牌。用户返回上一页时置为已取消 ——
+    /// 否则 Kotlin 侧那个翻页协程会继续跑完 40 页，占着全局 1 秒/次的限速队列，
+    /// 导致「返回后点别的书/点播放取地址都要排队」这种无法归因的变慢。
+    @State private var detailCancel: SharedBridge.CancelFlag?
+
+    // ===== 排序 / 分页（2026-12-01 1.5.50）=====
+    /// 章节显示顺序：true = 按 index 正序（默认）。只影响列表，不影响发给 Player 的队列顺序。
+    @State private var ascending = true
+    /// 每页集数（100 / 200 / 300）。默认 200 = 旧版首屏量，小书（≤200）行为不变
+    @State private var chapterPageSize = 200
+    /// 按 index 升序的规范序（显示用）。allEpisodes 保持引擎原始顺序，原样传给 Player。
+    @State private var orderedEpisodes: [SharedBridge.EpisodeRow] = []
+    /// 当前显示方向的全量列表（orderedEpisodes 或它的倒序）
+    @State private var displayAll: [SharedBridge.EpisodeRow] = []
+    /// 「跳到第 N 集」输入
+    @State private var jumpText = ""
+    @State private var jumpMessage: String?
+    @FocusState private var jumpFocused: Bool
+    /// 命令式滚动请求：tick 变化时滚到 scrollTarget 行（display 行号）
+    @State private var scrollTarget: Int?
+    @State private var scrollAnchor: UnitPoint = .center
+    @State private var scrollTick = 0
+    /// 自动定位上次播放只做一次：之后静默刷新 / 翻页不再把用户拽走
+    @State private var didAutoScroll = false
+
+    private struct EpisodeNotice: Identifiable {
+        let id: Int
+        let message: String
+    }
+
+    /// 跨源唯一键（收藏/进度/分页都用它）
+    private var bookKey: BookKey {
+        BookKey(sourceId: sourceId, albumId: card.albumId, bookUrl: card.bookUrl)
+    }
+
+    /// 展示用：优先用详情里的真实信息，其次累计卡，最后回退占位卡
+    /// 详情页展示用卡片。详情头部的封面/简介可能是空串（免登录专辑接口不给 cover），
+    /// 直接 detail ?? card 会把搜索卡上好好的封面盖成空 → 详情页海报消失。
+    /// 现在空字段一律回落到上一级来源。
+    private var shown: SharedBridge.BookCard {
+        guard let d = detail else { return resolvedCard ?? card }
+        let base = resolvedCard ?? card
+        return SharedBridge.BookCard(
+            bookUrl: d.bookUrl,
+            title: d.title.isEmpty ? base.title : d.title,
+            author: d.author.isEmpty ? base.author : d.author,
+            // 详情封面「非空但坏」时也要回落搜索卡：否则详情页海报坏，还会被当兜底值写进收藏（ui-detail 应修-4）
+            coverUrl: LocalStore.isCoverUsable(d.coverUrl) ? d.coverUrl : base.coverUrl,
+            albumId: d.albumId > 0 ? d.albumId : base.albumId,
+            trackCount: d.trackCount > 0 ? d.trackCount : base.trackCount,
+            playCount: d.playCount > 0 ? d.playCount : base.playCount,
+            isFinished: d.isFinished ?? base.isFinished,
+            intro: d.intro.isEmpty ? base.intro : d.intro,
+            sourceId: d.sourceId.isEmpty ? base.sourceId : d.sourceId,
+            rank: d.rank,
+            narrator: d.narrator.isEmpty ? base.narrator : d.narrator,
+            categories: d.categories.isEmpty ? base.categories : d.categories,
+            latestChapter: d.latestChapter.isEmpty ? base.latestChapter : d.latestChapter,
+            paymentType: d.paymentType.isEmpty ? base.paymentType : d.paymentType)
+    }
+
+    var body: some View {
+        Group {
+            if loading {
+                // 别只给个转圈：先把已知的封面/书名/主播铺出来，章节区显示骨架，
+                // 这样「点进去立刻有东西」，详情回来再补简介和播放量
+                List {
+                    Section {
+                        albumHeader
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
+                    // 缓存命中就直接铺内容，骨架一帧都不画（showSkeleton 见 200ms 延时任务）
+                    if showSkeleton {
+                        Section {
+                            ForEach(0..<6, id: \.self) { _ in
+                                HStack(spacing: 10) {
+                                    RoundedRectangle(cornerRadius: DS.Radius.xs).fill(DS.Palette.skeletonFill)
+                                        .frame(width: 26, height: 12)
+                                    RoundedRectangle(cornerRadius: DS.Radius.xs).fill(DS.Palette.skeletonFill)
+                                        .frame(height: 12)
+                                }
+                                .redacted(reason: .placeholder)
+                            }
+                        } header: {
+                            HStack {
+                                Text("节目列表")
+                                Spacer()
+                                ProgressView().controlSize(.mini)
+                            }
+                        }
+                    }
+                }
+                .listStyle(.plain)
+            } else if let errorText {
+                VStack(spacing: 12) {
+                    Image(systemName: "exclamationmark.triangle").font(DS.Font.display).foregroundStyle(.secondary)
+                    Text(errorText).font(.footnote).multilineTextAlignment(.center)
+                    if !SharedBridge.loggedIn {
+                        Text("未登录时喜马拉雅专辑接口返回 status=76，先去「设置」登录")
+                            .font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    }
+                    if sourceId != "ximalaya-open" && card.bookUrl.contains("/album/") {
+                        Text("已自动试过免登录通道，还是取不到。可以在海外/风控环境下换「免登录」源再点一次。")
+                            .font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    }
+                    Button {
+                        Task { await load() }
+                    } label: {
+                        Label("重试", systemImage: "arrow.clockwise")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(loading)
+                }.padding()
+            } else {
+                albumList
+            }
+        }
+        .navigationTitle(shown.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    // 【2026-11-25】收藏时优先用**搜索卡片**（card）而不是详情回填的 resolvedCard：
+                    // 详情里的 trackCount 已经被钳到「实际拿到的条数」（比如 800），
+                    // 而搜索卡片带的是上游真实总集数（5546）。用后者收藏，
+                    // 才能在收藏列表里显示真实集数，不至于同一本书两个地方两个数字。
+                    // 占位卡（标题以「专辑 」开头）在详情回来之前不该收藏 —— 那时连书名都是假的。
+                    let isPlaceholder = card.title.hasPrefix("专辑 ")
+                    let favSource: SharedBridge.BookCard? = isPlaceholder ? (detail ?? resolvedCard) : card
+                    guard let favCard = favSource else {
+                        // 还没加载完就点了：什么都不做（按钮在加载中本来就是灰的）。
+                        // 以前这里会写 errorText，而加载成功后没人清它，整页就变成了错误页。
+                        return
+                    }
+                    // 【2026-11-29 复核修正】主播和封面用详情里的真信息。搜索卡（尤其是官方主推 / 占位卡）
+                    // 上这两项可能是空的；以前直接存卡，收藏列表里就是空白书壳，而回填只在进页面时做一次 ——
+                    // 用户之后才点心形的话永远补不上（用户报的「海报在外面加载不出来」就是它）。
+                    let real = shown
+                    // 搜索卡上已经能显示的封面优先保留：详情接口也可能返回 404 / 占位地址，
+                    // 只有搜索卡为空或明显坏掉时才用详情封面兜底（用户反馈的核心是空封面，不是换图）。
+                    let coverForSave = LocalStore.isCoverUsable(favCard.coverUrl)
+                        ? favCard.coverUrl
+                        : (LocalStore.isCoverUsable(real.coverUrl) ? real.coverUrl : favCard.coverUrl)
+                    favorited = LocalStore.toggleFavorite(
+                        bookUrl: favCard.bookUrl,
+                        title: favCard.title.isEmpty ? real.title : favCard.title,
+                        author: favCard.author.isEmpty ? real.author : favCard.author,
+                        coverUrl: coverForSave,
+                        albumId: favCard.albumId,
+                        sourceId: sourceId)
+                    // [复查K R2] 收藏/取消后必须通知书架：以前只在切页签时重读，
+                    // 从详情返回收藏页那条还在（点进去却是未收藏），用户以为没删掉。
+                    NotificationCenter.default.post(name: .favCoversUpdated, object: nil)
+                } label: {
+                    Image(systemName: favorited ? "heart.fill" : "heart")
+                        // 收藏态用主色：Color.pink 在深色模式下与背景对比不足
+                        .foregroundStyle(favorited ? Theme.accent : Color.secondary)
+                }
+                // 详情没回来之前不收藏（那时连书名都可能是占位的）
+                .disabled(loading)
+            }
+            // 整本下载（2026-12-03）：模式 × 音质；源没给的档位置灰并说明。
+            // 2026-12-03 起：本书已有下载记录时，图标变成「本书下载管理」入口（需求 3）。
+            ToolbarItem(placement: .topBarTrailing) {
+                if downloads.records.contains(where: { $0.bookUrl == card.bookUrl }) {
+                    Button {
+                        showBookDownloads = true
+                    } label: {
+                        Image(systemName: "arrow.down.circle.fill")
+                    }
+                    .accessibilityLabel("本书下载管理")
+                } else {
+                Menu {
+                    ForEach(DownloadMode.allCases) { mode in
+                        Menu(mode.title) {
+                            ForEach(DownloadQuality.allCases) { q in
+                                Button(q.title + " · " + q.detail) {
+                                    downloadAlbum(mode: mode, quality: q)
+                                }
+                                .disabled(!albumQualityAvailable(q))
+                            }
+                            if !albumQualityAvailable(.lossless) {
+                                Text("该专辑未提供无损音质")
+                            }
+                        }
+                    }
+                    Divider()
+                    NavigationLink {
+                        DownloadView()
+                    } label: {
+                        Label("下载管理", systemImage: "arrow.down.circle")
+                    }
+                } label: {
+                    Image(systemName: "arrow.down.circle")
+                }
+                .disabled((allEpisodes.isEmpty && episodes.isEmpty) || loading)
+                .accessibilityLabel("下载")
+                }
+            }
+            // 数字键盘没有 return 键：给「跳到第几集」一个收键盘的出口
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("完成") { jumpFocused = false }
+            }
+        }
+        // 绑定 bookKey：父视图重建（比如迷你播放条刷新）不会重跑 load()，
+        // 否则会把 episodes 重置回 loading 态，看起来像「闪退 / 闪一下回加载」
+        // 不可播章节的原因弹窗。挂在 body 最外层，切换章节/页面都不会丢。
+        .overlay(alignment: .bottom) {
+            if let downloadToast {
+                Text(downloadToast)
+                    .font(.footnote)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Capsule(style: .continuous).fill(.ultraThinMaterial))
+                    // 条高统一读 MiniPlayerBar.barHeight（唯一来源），不再用 Layout.miniBarHeight
+                    .padding(.bottom, MiniPlayerBar.barHeight + Layout.miniBarGap + Layout.dockBaseline + 16)
+                    .transition(.opacity)
+            }
+        }
+        // 本书下载管理：已经有记录时点下载图标先来这里（需求 3），里面还能「继续下载」
+        .sheet(isPresented: $showBookDownloads) {
+            NavigationStack {
+                DownloadBookView(
+                    bookUrl: card.bookUrl,
+                    mode: downloads.records.contains { $0.bookUrl == card.bookUrl && $0.mode == .local } ? .local : .cache,
+                    book: shown,
+                    episodes: allEpisodes.isEmpty ? episodes : allEpisodes,
+                    sourceId: sourceId
+                )
+            }
+        }
+        .alert(
+            "暂时无法播放",
+            isPresented: Binding(
+                get: { episodeNotice != nil },
+                set: { if !$0 { episodeNotice = nil } }
+            ),
+            presenting: episodeNotice
+        ) { _ in
+            Button("知道了", role: .cancel) { episodeNotice = nil }
+        } message: { notice in
+            Text(notice.message)
+        }
+        .task(id: bookKey.id) {
+            // loading 还是 true 说明上一次没走完（解码 / 请求途中被切页签取消），这次要重跑，
+            // 否则被挡在门口、骨架永远停住
+            guard !loadedOnce || loading else { return }
+            loadedOnce = true
+            await load()
+        }
+        .task {
+            // 骨架延时 200ms 上屏：缓存命中（磁盘解码 10–150ms）时这一屏根本不会出现骨架
+            do { try await Task.sleep(nanoseconds: 200_000_000) } catch { return }
+            guard !Task.isCancelled else { return }
+            showSkeleton = true
+        }
+        // 自动连播 / 迷你条切歌：把「播放中」高亮同步到 Player 当前集（review task-14）
+        .onChange(of: player.currentTrackId) { _, _ in syncPlayingRow() }
+        .onAppear {
+            CrashLog.write("UI", "album appear album=\(card.albumId) src=\(sourceId)")
+            favorited = LocalStore.isFavorite(sourceId: sourceId, albumId: card.albumId, bookUrl: card.bookUrl)
+            syncPlayingRow()
+        }
+        .onDisappear {
+            CrashLog.write("UI", "album disappear album=\(card.albumId) src=\(sourceId)")
+            // 返回/换书：让 Kotlin 侧那个翻页协程立刻停，别继续占着限速队列。
+            detailCancel?.cancel()
+            detailCancel = nil
+        }
+    }
+
+    // MARK: - 章节列表（排序 / 分页 / 定位）
+
+    /// 章节列表主体。ScrollViewReader 只包这一层：
+    /// 排序切换、跳到第 N 集、进页面定位上次播放，都要能命令式滚到某一行。
+    private var albumList: some View {
+        ScrollViewReader { proxy in
+            List {
+                // ===== 专辑信息区 =====
+                Section {
+                    albumHeader
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+
+                // ===== 排序 / 每页集数 / 集号跳转 =====
+                if !allEpisodes.isEmpty {
+                    Section {
+                        chapterPagingBar
+                            .id("chapterTop")
+                            .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
+                }
+
+                // ===== 章节列表 =====
+                Section {
+                    if episodes.isEmpty {
+                        Text("该专辑暂无曲目").font(.footnote).foregroundStyle(.secondary)
+                    } else {
+                        // 多数章节不可播时先说一句，省得用户一集一集点着失望。
+                        // 按已加载的 episodes 统计，不按 totalChapters（分页没加载完会误判）。
+                        episodeHealthBanner
+                        // id 用 offset 不用 element.url：不可播章节的 url 是空串，
+                        // 多集会同时得到 id == ""，SwiftUI 会报重复 id 并串行/丢行。
+                        // 分页是 append 追加，已有行的 offset 恒定，够用。
+                        ForEach(episodes.indices, id: \.self) { idx in
+                            let ep = episodes[idx]
+                            Button {
+                                if !ep.playable {
+                                    // 不调 Player、不动播放行标：只把原因说清楚
+                                    episodeNotice = EpisodeNotice(
+                                        id: idx,
+                                        message: ep.hint.isEmpty ? "这一集暂时无法播放，可以换一集或换个书源试试。" : ep.hint
+                                    )
+                                    return
+                                }
+                                playingRow = idx
+                                lastPlayedRow = idx
+                                lastPlayedTrackId = ep.trackId
+                                CrashLog.write("UI", "album select track=\(ep.trackId) src=\(sourceId) row=\(idx)")
+                                // 必须传全书，不能传当前分页：分页只加载到一页，
+                                // 传 episodes 时自动连播走到页尾就停，「下一章」也没数据。
+                                // [复核1 R1] 队列传 orderedEpisodes（升序规范序），
+                                // 连播方向由 setReverseOrder(!ascending) 决定 ——
+                                // 这样「列表看到的下一集」和「自动连播的下一集」永远是同一集。
+                                Player.shared.playEpisode(ep, book: shown, sourceId: sourceId, episodes: orderedEpisodes)
+                            } label: {
+                                episodeRow(ep, row: idx)
+                            }
+                            .buttonStyle(.plain)
+                            // 单集下载：长按章节（2026-12-03）。整本下载在右上角。
+                            .contextMenu {
+                                ForEach(DownloadMode.allCases) { mode in
+                                    Menu(mode.title) {
+                                        ForEach(DownloadQuality.allCases) { q in
+                                            Button(q.title + " · " + q.detail) {
+                                                downloadEpisode(ep, mode: mode, quality: q)
+                                            }
+                                            // 这一集明确没有该档位就置灰（档位表为空 = 未知，不禁用）
+                                            .disabled(!ep.qualityOptions.isEmpty && q.label(in: ep.qualityOptions) == nil)
+                                        }
+                                    }
+                                }
+                            }
+                            // 滚到倒数第 5 条就预取下一页
+                            .onAppear {
+                                if idx >= episodes.count - 5 { loadNextPageIfNeeded() }
+                            }
+                        }
+
+                        chapterFooter
+                    }
+                } header: {
+                    HStack {
+                        Text("节目列表")
+                        Spacer()
+                        // 分页后 episodes.count 只是「已加载」数，总数要用 trackCount。
+                        // 2026-11-25：只写「已加载 20 / 共 67 集」还是容易被一眼读成「只有 20 集」，
+                        // 改成先把总数摆在前面，让「67」成为第一眼信息。
+                        // 用 chaptersTotal（= max(上游 trackCount, 本地全量)）而不是裸 totalChapters：
+                        // 上游没给总数时，旧写法会写成「共 200 集」，而列表里其实有 2138 集。
+                        if chaptersTotal > episodes.count {
+                            Text("共 \(chaptersTotal) 集 · 已显示 \(episodes.count)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                        } else if !episodes.isEmpty {
+                            Text("共 \(chaptersTotal) 集")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+
+                // 【F5 F1-d】iPhone 竖屏（compact）：迷你条由 BottomDock 在 root safeAreaInset 里预留，
+                // ScrollView 会自动让位，这里**不能**再补（F1 修的就是双倍留白）。
+                // 但 regular 宽度 / iOS 26 配件档：List(.plain) 在 tabViewBottomAccessory 下不吃 root inset
+                // （原 90pt 透明行的注释就是当年实测写下的），最后一集 + 「加载更多」会被配件盖住。
+                // 折中：只在 regular 补一条「条高 + 间隙」，compact 高度为 0，两种宽度都不产生双倍空白。
+                if hSizeClass == .regular {
+                    Section {
+                        Color.clear
+                            .frame(height: MiniPlayerBar.barHeight + Layout.miniBarGap)
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
+                }
+            }
+            .listStyle(.plain)
+            // 加载完 / 重建分页后，List 要下一轮才把新行建出来；这里等一拍再滚
+            .onChange(of: scrollTick) { _, _ in scrollToRequested(proxy) }
+            .onAppear { scrollToRequested(proxy) }
+        }
+    }
+
+    /// 章节工具栏：正序/倒序、每页 100/200/300、页码区间跳转、集号定位。
+    /// 工具条只在有章节时出现；所有数字都来自引擎真实数据，不写死「共 N 集」。
+    private var chapterPagingBar: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                orderChip("正序", active: ascending) { setAscending(true) }
+                orderChip("倒序", active: !ascending) { setAscending(false) }
+                Spacer(minLength: 8)
+                Menu {
+                    ForEach([100, 200, 300], id: \.self) { size in
+                        Button {
+                            changePageSize(size)
+                        } label: {
+                            if size == chapterPageSize {
+                                Label("每页 \(size) 集", systemImage: "checkmark")
+                            } else {
+                                Text("每页 \(size) 集")
+                            }
+                        }
+                    }
+                } label: {
+                    Label("每页 \(chapterPageSize)", systemImage: "square.grid.2x2")
+                        .font(.caption)
+                }
+                .disabled(allEpisodes.isEmpty)
+
+                Menu {
+                    ForEach(pageRanges) { range in
+                        Button("\(range.label) 集") { jumpToPage(range.page) }
+                    }
+                } label: {
+                    Label("跳页", systemImage: "list.number")
+                        .font(.caption)
+                }
+                .disabled(displayAll.isEmpty)
+            }
+            HStack(spacing: 8) {
+                TextField("跳到第几集", text: $jumpText)
+                    .focused($jumpFocused)
+                    .keyboardType(.numberPad)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.caption)
+                    .frame(maxWidth: 150)
+                Button("定位") { jumpToTypedEpisode() }
+                    .font(.caption)
+                    .buttonStyle(.bordered)
+                    .disabled(displayAll.isEmpty)
+                Spacer(minLength: 0)
+                if let jumpMessage {
+                    Text(jumpMessage)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func orderChip(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.caption.weight(active ? .semibold : .regular))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(active ? Theme.accent.opacity(0.15) : Color.secondary.opacity(0.1),
+                            in: Capsule())
+                .foregroundStyle(active ? Theme.accent : Color.secondary)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title + (active ? "（当前）" : ""))
+    }
+
+    // MARK: - 排序 / 分页 / 跳转
+
+    private struct PageRange: Identifiable {
+        let page: Int
+        let label: String
+        var id: Int { page }
+    }
+
+    /// 每页覆盖的集号区间。排序后一页里的 index 仍连续（引擎 index 是 1..N），
+    /// 但真机上可能有缺口，所以取首尾而不用「(p-1)*size+1」硬算。
+    private var pageRanges: [PageRange] {
+        guard pageSize > 0, !displayAll.isEmpty else { return [] }
+        let pages = max(1, (displayAll.count + pageSize - 1) / pageSize)
+        return (1...pages).map { p in
+            let lo = (p - 1) * pageSize
+            let hi = min(p * pageSize, displayAll.count) - 1
+            // 页码区间也用「行上显示的集号」，别用引擎 index：酷我等源的 index 是拉取顺序，
+            // 重排后会和列表里的数字对不上（真机：正序页签写 200–101，列表却从 1939 起）。
+            let a = displayNumber(displayAll[lo])
+            let b = displayNumber(displayAll[hi])
+            return PageRange(page: p, label: a <= b ? "\(a)–\(b)" : "\(b)–\(a)")
+        }
+    }
+
+    private var maxPageCount: Int {
+        let size = max(1, pageSize)
+        return max(1, (displayAll.count + size - 1) / size)
+    }
+
+    @MainActor
+    private func setAscending(_ up: Bool) {
+        guard ascending != up else { return }
+        ascending = up
+        // [复核1 R1] 列表方向与播放器连播方向必须一致：
+        // 以前 ascending 只影响显示，播放器仍按 reverseOrder（默认 false=升序）走，
+        // 于是「倒序」视图点第一行（最后一集）播完直接提示「已播完」，而下面还有 2000 多集。
+        Player.shared.setReverseOrder(!up)
+        // 切排序必须回到第一页 + 列表顶：旧实现按「正在播 / 上次播放」锚定（rebuildDisplay(scrollToAnchor: true)），
+        // 用户切完还停在原偏移，看到的是新顺序中间的一段，于是「正序」里出现 2138→2131 递减的观感。
+        rebuildFirstPage()
+        // [真机·酷我] 列表没取全时，引擎首页拿到的是**最后** 200 集；
+        // 这时切正序，第一页会变成 2433..2632 这种「正序却从中间开始」的错乱（用户截图）。
+        // 切排序时若没取全，立即补全，补全后按新方向重铺第一页。
+        if !chaptersComplete {
+            Task {
+                // reloadFullList 在 loadingMore 时会直接返回（并发保护），
+                // 这时不能只等它 —— 也要重建一次，保证当前顺序立刻正确显示。
+                await reloadFullList()
+                rebuildFirstPage()
+                // 取全后提示可以撤掉；没取全（早退/失败）就换成明确说法
+                jumpMessage = chaptersComplete ? nil : "目录还没取全，当前只显示已加载的部分；点底部「重新加载」可再试"
+            }
+            jumpMessage = "正在取全目录，取全后按新顺序从头显示"
+        }
+        let firstNumber = displayAll.first.map { String(displayNumber($0)) } ?? "-1"
+        // [复核1 R2] 部分加载时倒序只能从「已加载的末集」开始，页头却写着总数；
+        // 给一句明确说明，避免用户以为 800 就是最后一集。
+        if !up, !chaptersComplete, let last = displayAll.first {
+            jumpMessage = "倒序从已加载的第 \(displayNumber(last)) 集开始；点底部「重新加载」取全后可从第 \(chaptersTotal) 集开始。"
+        }
+        CrashLog.write("UI", "album order \(up ? "asc" : "desc") total=\(displayAll.count) first=\(firstNumber)")
+    }
+
+    /// 切排序专用：只铺第一页并滚回章节列表顶部（不继承原偏移、不保留翻页深度）。
+    @MainActor
+    private func rebuildFirstPage() {
+        pageSize = chapterPageSize
+        displayAll = ascending ? orderedEpisodes : descendingOrder(orderedEpisodes)
+        pageCache = [:]
+        episodes = []
+        lastLoadedPage = 0
+        ensureLoaded(throughPage: 1)
+        refreshHighlightRows()
+        requestScrollToChapterTop()
+    }
+
+    @MainActor
+    private func changePageSize(_ size: Int) {
+        guard size != chapterPageSize, [100, 200, 300].contains(size) else { return }
+        chapterPageSize = size
+        rebuildDisplay(scrollToAnchor: true)
+        CrashLog.write("UI", "album pageSize=\(size) total=\(displayAll.count)")
+    }
+
+    @MainActor
+    private func jumpToPage(_ page: Int) {
+        guard !displayAll.isEmpty else { return }
+        let target = min(max(1, page), maxPageCount)
+        ensureLoaded(throughPage: target)
+        let row = (target - 1) * pageSize
+        guard row >= 0, row < episodes.count else { return }
+        requestScroll(to: row, anchor: .top)
+        CrashLog.write("UI", "album jump page=\(target) row=\(row)")
+    }
+
+    /// 「点集号直接定位」：按**行上显示的集号**（displayNumber，和排序同源）找；
+    /// 个别源集号缺失/重复时退一步按第 N 条定位，别让用户点了没反应。
+    @MainActor
+    private func jumpToTypedEpisode() {
+        jumpFocused = false
+        let raw = jumpText.trimmingCharacters(in: .whitespaces)
+        // 允许「500」或「500-600」区间：区间就定位到起点（跳页菜单给的是整页区间）
+        let head = raw.split(whereSeparator: { $0 == "-" || $0 == "–" || $0 == "~" })
+            .first.map(String.init) ?? raw
+        guard let n = Int(head.trimmingCharacters(in: .whitespaces)) else {
+            jumpMessage = "输入集号"
+            return
+        }
+        guard !displayAll.isEmpty else { return }
+        var row = displayAll.firstIndex { displayNumber($0) == n }
+        if row == nil, n >= 1, n <= displayAll.count { row = n - 1 }
+        guard let target = row else {
+            // 【遗留6 R5】本地只拿到前 displayAll.count 集时，n 可能落在「上游说有、本地还没取到」的区间
+            // （页头写着共 1190 集，本地 800）。这时不能说「没有第 N 集」，要说明还没加载并直接重取。
+            if n >= 1, n <= chaptersTotal {
+                jumpMessage = "还没加载到第 \(n) 集，点底部『重新加载』"
+                Task { await reloadFullList() }
+            } else {
+                jumpMessage = "没有第 \(n) 集"
+            }
+            return
+        }
+        jumpMessage = nil
+        jumpText = ""
+        ensureLoaded(throughPage: target / max(1, pageSize) + 1)
+        requestScroll(to: target, anchor: .center)
+        CrashLog.write("UI", "album jump episode=\(n) row=\(target)")
+    }
+
+    /// 按当前排序方向重建显示列表与已加载页（切排序 / 换每页集数时用）。
+    /// 只动显示层：allEpisodes 保持引擎原始顺序，交给 Player 的队列一个字没改。
+    @MainActor
+    private func rebuildDisplay(scrollToAnchor: Bool) {
+        pageSize = chapterPageSize
+        displayAll = ascending ? orderedEpisodes : descendingOrder(orderedEpisodes)
+        let anchor = anchorDisplayRow()
+        // 保留已加载的范围：全量合并发生在首屏后 1–3 秒，用户可能已经往下翻，
+        // 不能把列表缩回锚点页（review F R2）
+        let keepCount = episodes.count
+        let keepPage = (keepCount + pageSize - 1) / pageSize
+        pageCache = [:]
+        episodes = []
+        lastLoadedPage = 0
+        let anchorPage = anchor.map { $0 / max(1, pageSize) + 1 } ?? 1
+        ensureLoaded(throughPage: max(anchorPage, keepPage))
+        refreshHighlightRows()
+        if scrollToAnchor, let row = anchor {
+            requestScroll(to: row, anchor: .center)
+        }
+    }
+
+    /// 已加载页再往后补到 target 页（跳页 / 跳集 / 定位上次播放都用它）。
+    @MainActor
+    private func ensureLoaded(throughPage page: Int) {
+        guard !displayAll.isEmpty else { return }
+        let target = min(max(1, page), maxPageCount)
+        guard target > lastLoadedPage else { return }
+        for p in (lastLoadedPage + 1)...target {
+            guard let slice = ChapterPager.page(displayAll, number: p, pageSize: pageSize) else { break }
+            pageCache[p] = slice
+            episodes.append(contentsOf: slice)
+            lastLoadedPage = p
+        }
+        loadedAll = episodes.count >= displayAll.count
+        if let last = pageCache[lastLoadedPage] {
+            ChapterPager.recordPage(lastLoadedPage, episodes: last, albumKey: bookKey.id,
+                                    total: displayAll.count, pageSize: pageSize)
+        }
+        refreshHighlightRows()
+    }
+
+    /// 排序/分页之后「播放中 / 上次播放到」行号要重算：
+    /// 旧代码存的是 allEpisodes 下标，排序或跳页后就会指到别的集上。
+    private func refreshHighlightRows() {
+        if player.currentBookUrl == card.bookUrl, player.currentSourceId == sourceId,
+           let tid = player.currentTrackId, tid > 0 {
+            playingRow = episodes.firstIndex { $0.trackId == tid } ?? -1
+        } else {
+            playingRow = -1
+        }
+        if lastPlayedTrackId > 0 {
+            lastPlayedRow = episodes.firstIndex { $0.trackId == lastPlayedTrackId } ?? -1
+        } else {
+            lastPlayedRow = -1
+        }
+    }
+
+    /// 切排序/分页后要保住的那一行：正在播的优先，其次上次播放到的
+    private func anchorDisplayRow() -> Int? {
+        if player.currentBookUrl == card.bookUrl, player.currentSourceId == sourceId,
+           let tid = player.currentTrackId, tid > 0,
+           let row = displayAll.firstIndex(where: { $0.trackId == tid }) {
+            return row
+        }
+        if lastPlayedTrackId > 0,
+           let row = displayAll.firstIndex(where: { $0.trackId == lastPlayedTrackId }) {
+            return row
+        }
+        return nil
+    }
+
+    @MainActor
+    private func requestScroll(to row: Int, anchor: UnitPoint) {
+        guard row >= 0 else { return }
+        scrollTarget = row
+        scrollAnchor = anchor
+        scrollTick &+= 1
+    }
+
+    /// 滚回章节列表顶部（工具条那一行）：-1 是哨兵，区别于按行号滚动
+    @MainActor
+    private func requestScrollToChapterTop() {
+        scrollTarget = -1
+        scrollAnchor = .top
+        scrollTick &+= 1
+    }
+
+    private func scrollToRequested(_ proxy: ScrollViewProxy) {
+        guard let row = scrollTarget else { return }
+        let anchor = scrollAnchor
+        // List 是懒加载：新 append 的行要等下一轮布局才存在，立即 scrollTo 会落空
+        DispatchQueue.main.async {
+            withAnimation(DS.Motion.adaptive(DS.Motion.smooth)) {
+                if row < 0 {
+                    // 顶部这一行是排序/分页工具条：滚到第 0 行会把工具条顶出屏幕，切个排序就摸不到开关了
+                    proxy.scrollTo("chapterTop", anchor: .top)
+                } else {
+                    proxy.scrollTo(row, anchor: anchor)
+                }
+            }
+            // 消费掉目标：否则切 Tab/返回时 List.onAppear 会再次把用户拽回这一行（review F R1）
+            scrollTarget = nil
+        }
+    }
+
+    /// 源顺序不可信（真机 1198 集的书从 1190 开头）：显示层按**真实集号**升序重排；
+    /// 集号相同（或都取不到）时保持原始相对顺序 —— 排序必须稳定，否则每次重排都抖。
+    /// 季号解析：支持 1-99 的阿拉伯数字与中文（十/十一/二十一/一百 以内）。
+    /// 以前只取首字，「第十一季」与「第十季」都算 10 → 串季。
+    static func parseSeasonNumber(_ s: String) -> Int {
+        if let n = Int(s) { return n }
+        let digits: [Character: Int] = ["零":0,"〇":0,"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9]
+        let units: [Character: Int] = ["十":10,"百":100]
+        var total = 0, num = 0, seen = false
+        for ch in s {
+            if let d = digits[ch] { num = d; seen = true }
+            else if let u = units[ch] {
+                if num == 0 { num = 1 }
+                total += num * u
+                num = 0
+                seen = true
+            } else { return 0 }
+        }
+        return seen ? total + num : 0
+    }
+
+    /// 排序键 = 季 * 100000 + 集号。多季专辑（剑来 第一季/第二季）里
+    /// 「第一季·037」和「第二季·037」集号都是 37，只按集号排会交错；显示仍用 sortNumber（只有集号）。
+    private func sortKeyWithSeason(_ title: String) -> Int? {
+        guard let ep = sortNumber(title) else { return nil }
+        var season = 0
+        if let re = try? NSRegularExpression(pattern: "第([一二三四五六七八九十0-9]{1,2})季") {
+            let range = NSRange(title.startIndex..<title.endIndex, in: title)
+            if let m = re.firstMatch(in: title, range: range), let r = Range(m.range(at: 1), in: title) {
+                let raw = String(title[r])
+                season = Self.parseSeasonNumber(raw)
+            }
+        }
+        return season * 100_000 + ep
+    }
+
+    private func sortedAscending(_ rows: [SharedBridge.EpisodeRow]) -> [SharedBridge.EpisodeRow] {
+        // 集号可信度：标题里的「第N集/章」> 标题里的「-830-」分隔数字 > 引擎 index。
+        // 酷我实测《吞噬星空2：起源大陆-830-永恒》这类标题没有「第N集」，而 index 是拉取顺序
+        // （首页就是最后一集），拿 index 当集号会整列倒着排（真机：正序 2138→2131 递减）。
+        // 先把集号算一遍再排：NSRegularExpression 每次构造都要编译，2000 集的书排序要几万次比较，
+        // 逐个比较时现解析会把首屏拖慢几百毫秒（而且这段跑在主线程）。
+        let keyed = rows.enumerated().map { item in
+            (offset: item.offset, row: item.element, number: sortKeyWithSeason(item.element.title))
+        }
+        return keyed
+            .sorted { a, b in
+                // [真机] 预告（无集号）以前被统一排到最后 → 《在暴雪时分》第 1 条预告消失。
+                // 现在：两边都有集号才按集号；有一边没有就按**原始位置**比，
+                // 预告留在它原本的位置（官方列表里它在第 1 行）。
+                if let na = a.number, let nb = b.number, na != nb { return na < nb }
+                return a.offset < b.offset
+            }
+            .map { $0.row }
+    }
+
+    /// 倒序：有集号的行从大到小，**没有集号的行仍留在末尾**。
+    /// 不能直接 reversed()：那样没集号的行会跑到第一行，违背「倒序第一行必须是最后一集」。
+    private func descendingOrder(_ rows: [SharedBridge.EpisodeRow]) -> [SharedBridge.EpisodeRow] {
+        var numbered: [SharedBridge.EpisodeRow] = []
+        var unnumbered: [SharedBridge.EpisodeRow] = []
+        for row in rows {
+            if sortNumber(row.title) == nil { unnumbered.append(row) } else { numbered.append(row) }
+        }
+        var out = Array(numbered.reversed())
+        out.append(contentsOf: unnumbered.reversed())
+        return out
+    }
+
+    /// 排序主键：第N集/章 → 标题里的 -N- → nil（外面再按 index 兜底）
+    private func sortNumber(_ title: String) -> Int? {
+        episodeNumber(title) ?? dashEpisodeNumber(title)
+    }
+
+    /// 行首显示的集号 = 排序用的同一个键；都解析不到才用引擎 index。
+    /// 必须与排序同源，否则「正序」时左侧数字还是倒着走，用户看起来等于没修。
+    private func displayNumber(_ ep: SharedBridge.EpisodeRow) -> Int {
+        sortNumber(ep.title) ?? Int(ep.index)
+    }
+
+    /// 从「第1190集 绝世强者」里取 1190；解析不到返回 nil
+    private func episodeNumber(_ title: String) -> Int? {
+        // [真机] 剑来「第一季·037 手中剑胚（对应动漫第2季第21集）」被解析成 21 ——
+        // 因为正则 firstMatch 命中了括号里的「第21集」。
+        // 正确顺序：① 只看括号前的主体；② 主体里的 第N集/章；③ 季·NNN / -NNN- 分隔数字；
+        // ④ 主体里其它 1-5 位数字；都没有才返回 nil（由调用方回退 index）。
+        // [验收] 以前是「遇到 （ ( 【 就截断」：【第一季】001 会被截成空串 → 解析失败、回退 index。
+        // 现在是删除括号段（括号里的内容不当集号，但括号外的行首编号保留）。
+        var main = title
+        if let re = try? NSRegularExpression(pattern: "[（(【\\[《][^）)】\\]》]*[）)】\\]》]") {
+            main = re.stringByReplacingMatches(in: main,
+                range: NSRange(main.startIndex..<main.endIndex, in: main), withTemplate: " ")
+        }
+        let patterns = [
+            "第\\s*([0-9]{1,5})\\s*[集章]",
+            "[·\\-–—]\\s*([0-9]{1,5})",
+            "([0-9]{1,5})",
+        ]
+        for p in patterns {
+            guard let re = try? NSRegularExpression(pattern: p) else { continue }
+            let range = NSRange(main.startIndex..<main.endIndex, in: main)
+            if let m = re.firstMatch(in: main, range: range),
+               let r = Range(m.range(at: 1), in: main), let n = Int(main[r]), n > 0 {
+                return n
+            }
+        }
+        return nil
+    }
+
+    /// 从「吞噬星空2：起源大陆-830-永恒」里取 830。
+    /// 两侧都要有 -，且前一位不能是数字：否则「2024-05-01 更新」会被当成第 5 集。
+    private func dashEpisodeNumber(_ title: String) -> Int? {
+        let pattern = "(?:^|[^0-9])-([0-9]{1,5})-"
+        guard let re = try? NSRegularExpression(pattern: pattern) else { return nil }
+        let range = NSRange(title.startIndex..<title.endIndex, in: title)
+        guard let m = re.firstMatch(in: title, range: range),
+              let r = Range(m.range(at: 1), in: title) else { return nil }
+        return Int(title[r])
+    }
+
+    /// 上次播放到哪一集：进度优先，没有进度就用「最近播放」里同一本书同一源的记录。
+    private func resumeTrackId(saved: LocalStore.Progress?) -> Int64 {
+        if let saved, saved.trackId > 0 { return saved.trackId }
+        return LocalStore.loadRecent()
+            .first(where: { $0.bookUrl == card.bookUrl && $0.sourceId == sourceId && $0.trackId > 0 })?
+            .trackId ?? -1
+    }
+
+    /// 首次铺好内容后滚到上次播放集（只做一次；找不到就等全量到了再试）。
+    @MainActor
+    private func autoScrollToLastPlayedIfNeeded() {
+        guard !didAutoScroll, lastPlayedTrackId > 0 else { return }
+        guard let row = displayAll.firstIndex(where: { $0.trackId == lastPlayedTrackId }) else { return }
+        didAutoScroll = true
+        ensureLoaded(throughPage: row / max(1, pageSize) + 1)
+        refreshHighlightRows()
+        requestScroll(to: row, anchor: .center)
+        CrashLog.write("UI", "album resume row=\(row) track=\(lastPlayedTrackId) total=\(displayAll.count)")
+    }
+
+    // MARK: - 专辑信息区
+
+    private var albumHeader: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // 封面 + 标题 + 主播
+            HStack(alignment: .top, spacing: 14) {
+                // 统一封面组件（内存缓存 + 在途去重 + 失败不重打），自带圆角；调用方只给尺寸
+                CoverImage(shown.coverUrl)
+                    .frame(width: Layout.thumbHeader, height: Layout.thumbHeader)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(shown.title)
+                        .font(.headline)
+                        .lineLimit(3)
+                    if !shown.author.isEmpty {
+                        Label(shown.author, systemImage: "person.crop.circle")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    if !shown.narrator.isEmpty, shown.narrator != shown.author {
+                        Label("演播 " + shown.narrator, systemImage: "mic")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    if !shown.categories.isEmpty {
+                        Text(shown.categories)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    if !shown.latestChapter.isEmpty {
+                        Text("最新：" + shown.latestChapter)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    HStack(spacing: 14) {
+                        if totalChapters > 0 {
+                            stat("\(totalChapters)", "集数")
+                        } else if episodes.count > 0 {
+                            stat("\(episodes.count)", "集数")
+                        } else if shown.trackCount > 0 {
+                            stat("\(shown.trackCount)", "集数")
+                        }
+                        if shown.playCount > 0 {
+                            stat(playText(shown.playCount), "播放")
+                        }
+                        if shown.isFinished == true {
+                            Text("已完结").font(.caption2)
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                // 用语义色：深色模式下 green 会自动提亮，写死 Color.green 在深色里发灰
+                                .background(Capsule().fill(Color.green.opacity(0.15)))
+                                .foregroundStyle(Color.green)
+                        }
+                        if shown.paymentType == "vip" {
+                            Text("VIP").font(.caption2)
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                .background(Capsule().fill(Color.orange.opacity(0.15)))
+                                .foregroundStyle(Color.orange)
+                        } else if shown.paymentType == "free" {
+                            Text("免费").font(.caption2)
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                .background(Capsule().fill(DS.Palette.outline))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+
+            // 简介
+            if !shown.intro.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("简介")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Text(shown.intro)
+                        .font(.footnote)
+                        .lineLimit(introExpanded ? nil : 3)
+                        .foregroundStyle(.primary.opacity(0.85))
+                    Button(introExpanded ? "收起" : "更多") {
+                        withAnimation { introExpanded.toggle() }
+                    }
+                    .font(.caption)
+                }
+                .padding(.horizontal, 16)
+            }
+
+            Divider().padding(.horizontal, 16)
+        }
+    }
+
+    private func stat(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(value).font(.subheadline).fontWeight(.semibold)
+            Text(label).font(.caption2).foregroundStyle(.secondary)
+        }
+    }
+
+    /// 章节行。不可播的集：标题降为次要色 + 右侧锁图标 + 仍可点（点了看原因）。
+    /// 不用 .disabled —— 禁用后用户点不动，也就永远不知道为什么会失败。
+    private func episodeRow(_ ep: SharedBridge.EpisodeRow, row: Int) -> some View {
+        // 不可播的集不标「播放中/上次播放到」，避免视觉状态误导
+        let isCurrent = ep.playable && playingRow == row
+        let isLast = ep.playable && !isCurrent && lastPlayedRow == row
+        return HStack(spacing: 10) {
+            // [真机] 固定 30pt 时 4 位数（2,632）被挤成两行（用户截图）。
+            // 改成按内容宽度 + 单行 + 允许缩放，千集以上的书也不会折行。
+            Text("\(displayNumber(ep))")
+                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(minWidth: 30, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(ep.title)
+                    .lineLimit(2)
+                    .foregroundStyle(!ep.playable ? Color.secondary
+                        : (isCurrent || isLast ? Theme.accent : Color.primary))
+                if isCurrent {
+                    Text("播放中")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.accent)
+                } else if isLast {
+                    Text("上次播放到")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.accent)
+                }
+            }
+            Spacer()
+            if ep.durationMs > 0 {
+                Text(dur(ep.durationMs)).font(.caption).foregroundStyle(.secondary)
+            }
+            if !ep.playable {
+                // 用 lock 不用 crown：hint 不一定是会员问题，锁形不会误述原因
+                Image(systemName: "lock.fill")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("本集暂时无法播放")
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
+    /// 一半以上章节不可播时的一条说明。用中性底不用告警红 —— 可播章节一切正常。
+    @ViewBuilder private var episodeHealthBanner: some View {
+        let bad = episodes.filter { !$0.playable }.count
+        if bad > 0 && bad * 2 > episodes.count {
+            Label("本专辑多数章节暂不可播，点章节可查看原因。",
+                  systemImage: "info.circle")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.vertical, 6)
+                .listRowBackground(DS.Palette.surface)
+        }
+    }
+
+    // MARK: - 下载（2026-12-03）
+
+    /// 当前已知的档位表（取前 50 集拼接）。引擎没给档位表时返回空串 = 未知，
+    /// 未知就**不禁用**任何档位：下载时会走取地址桥按默认档解析。
+    private var qualityProbe: String {
+        let list = allEpisodes.isEmpty ? episodes : allEpisodes
+        return list.prefix(50).map { $0.qualityOptions }.filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    private func albumQualityAvailable(_ q: DownloadQuality) -> Bool {
+        let probe = qualityProbe
+        if probe.isEmpty { return true }
+        return q.label(in: probe) != nil
+    }
+
+    @MainActor
+    private func downloadAlbum(mode: DownloadMode, quality: DownloadQuality) {
+        let list = allEpisodes.isEmpty ? episodes : allEpisodes
+        let playable = list.filter { $0.playable && $0.trackId > 0 }
+        guard !playable.isEmpty else {
+            showToast("没有可下载的章节")
+            return
+        }
+        let added = DownloadManager.shared.enqueue(book: shown, sourceId: sourceId,
+                                                   episodes: list, quality: quality, mode: mode)
+        showToast(added > 0 ? "已加入\(mode.shortTitle)下载：\(added) 集" : "这些章节已在下载队列里")
+    }
+
+    @MainActor
+    private func downloadEpisode(_ ep: SharedBridge.EpisodeRow, mode: DownloadMode, quality: DownloadQuality) {
+        guard ep.playable, ep.trackId > 0 else {
+            showToast(ep.hint.isEmpty ? "这一集暂时无法下载" : ep.hint)
+            return
+        }
+        let ok = DownloadManager.shared.enqueue(book: shown, sourceId: sourceId,
+                                                episode: ep, quality: quality, mode: mode)
+        showToast(ok ? "已加入\(mode.shortTitle)下载" : "这一集已在下载队列里")
+    }
+
+    /// 轻提示：自己 2 秒后消失，不用 alert（详情页已经有一个 alert 了）
+    @MainActor
+    private func showToast(_ text: String) {
+        downloadToast = text
+        // AlbumView 是 struct，不能 [weak self]；@State 的存储在副本间共享，写入依然会刷新界面
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            if downloadToast == text { downloadToast = nil }
+        }
+    }
+
+    private func playText(_ n: Int64) -> String {
+        if n >= 100_000_000 { return String(format: "%.1f亿", Double(n) / 100_000_000) }
+        if n >= 10_000 { return String(format: "%.1f万", Double(n) / 10_000) }
+        return "\(n)"
+    }
+
+    // 【2026-11-29 复核修正】这几个函数都直接改 @State：必须钉在主线程。SwiftUI 的 View 不是 MainActor 隔离的，
+    // async 方法会在后台执行器上跑，以前缓存命中 / 静默刷新这两条路径就是在后台线程上改状态。
+    /// 自动连播/迷你条切歌时，把「播放中」高亮同步到 Player 当前集（review task-14）。
+    @MainActor
+    private func syncPlayingRow() {
+        guard player.currentBookUrl == card.bookUrl, player.currentSourceId == sourceId,
+              let tid = player.currentTrackId, tid > 0 else {
+            playingRow = -1
+            return
+        }
+        if let idx = episodes.firstIndex(where: { $0.trackId == tid }) {
+            playingRow = idx
+            lastPlayedRow = -1
+            return
+        }
+        // 自动连播走到了还没加载的页：把那一页补出来（不滚动，别抢用户当前的位置）
+        if let row = displayAll.firstIndex(where: { $0.trackId == tid }) {
+            ensureLoaded(throughPage: row / max(1, pageSize) + 1)
+            playingRow = episodes.firstIndex(where: { $0.trackId == tid }) ?? -1
+        } else {
+            playingRow = -1
+        }
+        lastPlayedRow = -1
+    }
+
+    @MainActor
+    private func load() async {
+        showSkeleton = false
+        // 重新加载（含重试）允许再定位一次上次播放；日常翻页/排序不会重置它
+        didAutoScroll = false
+        scrollTarget = nil
+        jumpMessage = nil
+        CrashLog.write("UI", "album load begin album=\(card.albumId) src=\(sourceId)")
+        // 用户真打开书了：首页预取和收藏封面回填如果还在跑就都停 —— 它们和详情共用同源限速队列
+        DetailCache.cancelPrefetch()
+        FavCoverFix.cancelAll()
+        let saved = LocalStore.progress(for: bookKey)
+
+        // ===== ① 缓存命中：不走骨架，直接按缓存把页面铺好 =====
+        // 目标是和「applyDetail 之后」一模一样的界面状态：头部、章节第一页、集数、简介。
+        // 【2026-11-29 解码离开主线程】先 peek 内存层（零解码、不挂起）；未命中才 await 后台读盘 + 解码。
+        // 不能写成 peek(...) ?? await loadOffMain(...)：?? 的右操作数是 autoclosure，里面不许 await。
+        var cacheHit = DetailCache.peek(sourceId: sourceId, bookUrl: card.bookUrl)
+        if cacheHit == nil {
+            cacheHit = await DetailCache.loadOffMain(sourceId: sourceId, bookUrl: card.bookUrl)
+            // 解码这几百毫秒里用户已经离开（.task 被取消）：别再发起一次没人取消的网络刷新。
+            // 上面的 .task 守卫是 !loadedOnce || loading：这次没走完（loading 仍为 true），回来时会重跑
+            if Task.isCancelled {
+                return
+            }
+        }
+        if let hit = cacheHit {
+            CrashLog.write("UI", "album cache hit album=\(card.albumId) episodes=\(hit.entry.episodes.count) stale=\(DetailCache.isStale(hit.entry))")
+            errorText = nil
+            layOut(header: hit.entry.book, all: hit.rows, totalChapters: hit.entry.totalChapters, saved: saved)
+            loading = false
+            LocalStore.backfillFavorite(card: shown, sourceId: sourceId, replaceCover: true)
+            // 过期才后台静默刷新：不闪回骨架、不清列表；失败就保留缓存内容
+            if DetailCache.isStale(hit.entry) {
+                await refreshFromNetwork(saved: saved)
+            }
+            return
+        }
+
+        // ===== ② 未命中：两段式网络流程（骨架只撑到首屏）=====
+        await MainActor.run {
+            loading = true
+            errorText = nil
+        }
+        defer { loading = false }
+        let flag = SharedBridge.CancelFlag()
+        await MainActor.run { detailCancel = flag }
+
+        // 【2026-11-29 两段式重做】用户实测第一次进详情要 2–3 秒骨架：loadFullPages:true 得把整本翻完
+        // （大书几十页 × 限速 1 秒/次）才肯回调。现在第一段只要「专辑信息 + 首屏 + 真实 trackCount」，
+        // 到手就铺页面、撤骨架；第二段再补全量。和 11-28 撤回那版的区别：
+        //   ① 集数用引擎给的真实 trackCount，不再从 67 跳成 20 再跳回来；
+        //   ② 第二段只追加不重铺，用户滚到哪就是哪，已读页不清；
+        //   ③ 第一段落地 loading 就变 false，骨架不再盖住已到的内容；
+        //   ④ 首屏已经是整本的小书不打第二轮，和以前一样一次请求。
+        guard let first = await SharedBridge.bookDetail(sourceId: sourceId, bookUrl: card.bookUrl,
+                                                        loadFullPages: false, cancel: flag) else {
+            let why = SharedBridge.lastDetailError ?? ""
+            errorText = why.isEmpty ? "专辑加载失败（该源可能已下架或需要登录）" : why
+            CrashLog.write("UI", "album load failed album=\(card.albumId) reason=\(errorText ?? "")")
+            return
+        }
+        let header = SharedBridge.card(from: first.book)
+        let firstRows = SharedBridge.rows(from: first)
+        let total = Int(first.book.trackCount)
+        if total > 0 && firstRows.count >= total {
+            // 首屏就是整本：老路一条（铺页面 + 落盘），不用第二轮
+            applyDetail(first, saved: saved)
+            return
+        }
+        applyFirstScreen(header: header, rows: firstRows, total: total, saved: saved)
+        await fillFullEpisodes(cancel: flag)
+    }
+
+    /// 网络详情落地：铺页面 + 写磁盘缓存（下次打开秒开）+ 回填收藏封面。
+    @MainActor
+    private func applyDetail(_ d: SharedBridge.Detail, saved: LocalStore.Progress?) {
+        let header = SharedBridge.card(from: d.book)
+        let all = SharedBridge.rows(from: d)
+        let total = Int(d.book.trackCount)
+        layOut(header: header, all: all, totalChapters: total, saved: saved)
+        if episodes.isEmpty { errorText = "该专辑暂无曲目" }
+        CrashLog.write("UI", "album load ok album=\(card.albumId) episodes=\(episodes.count) all=\(all.count)")
+        DetailCache.saveInBackground(sourceId: sourceId, bookUrl: card.bookUrl,
+                                     book: header, rows: all, totalChapters: total)
+        LocalStore.backfillFavorite(card: header, sourceId: sourceId, replaceCover: true)
+    }
+
+    /// 第一段落地：按首屏铺页面（和 applyDetail 同一条 layOut），骨架撤掉、封面回填。
+    /// 不写缓存：首屏不是整本，写进去就是「310 集只显示 1 集」那种残缺条目
+    @MainActor
+    private func applyFirstScreen(header: SharedBridge.BookCard, rows: [SharedBridge.EpisodeRow],
+                                  total: Int, saved: LocalStore.Progress?) {
+        layOut(header: header, all: rows, totalChapters: total, saved: saved)
+        if rows.isEmpty {
+            errorText = "该专辑暂无曲目"
+        }
+        loading = false
+        CrashLog.write("UI", "album first screen ok album=\(card.albumId) episodes=\(rows.count) total=\(total)")
+        LocalStore.backfillFavorite(card: header, sourceId: sourceId, replaceCover: true)
+    }
+
+    /// 第二段：补全量章节。成功 → 只追加不重铺；失败 / 取消 → 静默保留首屏，
+    /// 页脚会如实给「只拿到 N 集，点这里重新加载」。和第一段共用一个 cancel，onDisappear 一起停
+    @MainActor
+    private func fillFullEpisodes(cancel flag: SharedBridge.CancelFlag) async {
+        loadingMore = true
+        defer { loadingMore = false }
+        CrashLog.write("UI", "album fill begin album=\(card.albumId)")
+        guard let d = await SharedBridge.bookDetail(sourceId: sourceId, bookUrl: card.bookUrl,
+                                                    loadFullPages: true, cancel: flag) else {
+            CrashLog.write("UI", "album fill failed album=\(card.albumId) reason=\(SharedBridge.lastDetailError ?? "")")
+            return
+        }
+        // 翻页这几秒里用户已经离开：别再动一个没人看的页面
+        if Task.isCancelled {
+            return
+        }
+        let header = SharedBridge.card(from: d.book)
+        let all = SharedBridge.rows(from: d)
+        let total = Int(d.book.trackCount)
+        mergeFullList(header: header, all: all, total: total)
+        DetailCache.saveInBackground(sourceId: sourceId, bookUrl: card.bookUrl,
+                                     book: header, rows: all, totalChapters: total)
+        LocalStore.backfillFavorite(card: header, sourceId: sourceId, replaceCover: true)
+        CrashLog.write("UI", "album fill ok album=\(card.albumId) all=\(all.count) shown=\(episodes.count)")
+    }
+
+    /// 全量到了：只追加，不重铺。已读的页、pageCache、滚动位置全保留，页脚按新数据重算
+    @MainActor
+    private func mergeFullList(header: SharedBridge.BookCard, all: [SharedBridge.EpisodeRow], total: Int) {
+        detail = header
+        if header.title != card.title {
+            resolvedCard = header
+        }
+        totalChapters = total
+        if episodes.isEmpty {
+            // 首屏一条都没有（第一段只拿到专辑信息）：全量到了直接铺第一页，不然列表空着连页脚都没有。
+            // 全量也是空的就别重铺：applyFirstScreen 写的「该专辑暂无曲目」继续留着才对
+            guard !all.isEmpty else {
+                return
+            }
+            layOut(header: header, all: all, totalChapters: total, saved: LocalStore.progress(for: bookKey))
+            // 【复核 P2】第一段空列表时 errorText 已经写成「该专辑暂无曲目」，补全成功有内容了得清掉，
+            // 不然列表明明出来了、上面还挂着错误文案
+            errorText = nil
+            return
+        }
+        guard all.count >= allEpisodes.count else {
+            // 全量没比首屏多（上游本来就这么少 / 翻页只拿到这些）：列表不动，页脚自己会说实话
+            return
+        }
+        let ordered = sortedAscending(all)
+        let changed = all.count != allEpisodes.count
+            || ordered.first?.trackId != orderedEpisodes.first?.trackId
+        // allEpisodes 保持引擎原始顺序（发给 Player 的队列语义不变），显示层用 orderedEpisodes
+        allEpisodes = all
+        orderedEpisodes = ordered
+        errorText = nil
+        guard changed else { return }
+        // 只重建显示层：锚定「正在播 / 上次播放」的行，别把用户甩回第一页
+        rebuildDisplay(scrollToAnchor: false)
+        autoScrollToLastPlayedIfNeeded()
+        CrashLog.write("UI", "album merge full total=\(all.count) displayed=\(episodes.count)")
+    }
+
+    /// 「只拿到 N 集」的重试入口：整本重取一次。失败也静默（和过期静默刷新一个脾气），
+    /// 页脚原样留着，用户还能再点
+    @MainActor
+    private func reloadFullList() async {
+        // 【复核 P2】并发保护：第二段补全 / 上一次重试还在跑就直接返回。页脚这时显示「正在加载…」
+        // 本来点不到按钮，但 Button 的闭包是 Task 异步起的，连点两下能进来两次；
+        // 而 refreshFromNetwork 会换掉 detailCancel，撞上正在跑的第二段就没人取消它了
+        if loadingMore {
+            return
+        }
+        loadingMore = true
+        await refreshFromNetwork(saved: LocalStore.progress(for: bookKey))
+        loadingMore = false
+    }
+
+    /// 缓存命中后的后台静默刷新。三条铁律：不闪回骨架、不清空列表、失败不弹错误。
+    ///   · 刷新成功且章节数没变 → 只更新头部（标题/封面/简介/播放量），列表一根手指都不动；
+    ///   · 章节数变了 → 整表替换并重新铺第一页（和 applyDetail 同一条路）；
+    ///   · 失败 → 什么都别动，缓存内容照常显示。
+    /// 两种成功都会重写缓存：保存时间刷新，下次打开又是「新鲜」的。
+    @MainActor
+    private func refreshFromNetwork(saved: LocalStore.Progress?) async {
+        CrashLog.write("UI", "album refresh begin album=\(card.albumId) src=\(sourceId)")
+        let flag = SharedBridge.CancelFlag()
+        await MainActor.run { detailCancel = flag }
+        guard let d = await SharedBridge.bookDetail(sourceId: sourceId, bookUrl: card.bookUrl,
+                                                   loadFullPages: true, cancel: flag) else {
+            CrashLog.write("UI", "album refresh failed album=\(card.albumId) reason=\(SharedBridge.lastDetailError ?? "")")
+            return
+        }
+        let header = SharedBridge.card(from: d.book)
+        let all = SharedBridge.rows(from: d)
+        let total = Int(d.book.trackCount)
+        DetailCache.saveInBackground(sourceId: sourceId, bookUrl: card.bookUrl,
+                                     book: header, rows: all, totalChapters: total)
+        LocalStore.backfillFavorite(card: header, sourceId: sourceId, replaceCover: true)
+        if all.count == allEpisodes.count {
+            // 章节数没变：只换头部，列表不动（用户可能已经滚到第 3 页，不能给他拽回顶部）
+            detail = header
+            if header.title != card.title {
+                resolvedCard = header
+            }
+            totalChapters = total
+            CrashLog.write("UI", "album refresh ok header-only album=\(card.albumId) count=\(all.count)")
+            return
+        }
+        layOut(header: header, all: all, totalChapters: total, saved: saved)
+        CrashLog.write("UI", "album refresh ok relaid album=\(card.albumId) count=\(all.count)")
+    }
+
+    /// 把一份详情铺到界面上（网络详情 / 磁盘缓存 / 静默刷新共用）。
+    /// 铺完的状态 = 头部真信息 + 章节第一页 + 分页元信息 + 上次播放行号。
+    @MainActor
+    private func layOut(header: SharedBridge.BookCard, all: [SharedBridge.EpisodeRow],
+                        totalChapters total: Int, saved: LocalStore.Progress?) {
+        // 回填真实元信息（封面/简介/集数/播放量都在 header 里）
+        if header.title != card.title {
+            resolvedCard = header
+        }
+        detail = header
+        // 原始顺序留一份给 Player（播放器队列语义不动）；显示层另存一份按真实集号升序（默认正序）
+        allEpisodes = all
+        orderedEpisodes = sortedAscending(all)
+        totalChapters = total
+        // 每页 100/200/300：首屏只铺第一页，其余滚到边界或跳页再拉
+        pageSize = chapterPageSize
+        displayAll = ascending ? orderedEpisodes : descendingOrder(orderedEpisodes)
+        pageCache = [:]
+        episodes = []
+        lastLoadedPage = 0
+        ensureLoaded(throughPage: 1)
+        // 上次播放到哪：进度优先，没有就用「最近播放」同书同源的记录
+        lastPlayedTrackId = resumeTrackId(saved: saved)
+        refreshHighlightRows()
+        autoScrollToLastPlayedIfNeeded()
+    }
+
+    /// 页头 / 页脚写的「共 N 集」：上游给了就用上游的，没给（0）按已到手的全量算；
+    /// 上游给的比实际还少时按实际，别写「共 310 集」下面却列着 311 行
+    private var chaptersTotal: Int {
+        max(totalChapters, allEpisodes.count)
+    }
+
+    /// 章节真齐了 = 已显示的行数 >= 总数。loadedAll 只说明本地 allEpisodes 翻完了：
+    /// 首屏 20 条时它也是 true（20 <= pageSize 20），拿它当「已全部加载」就是在骗人
+    private var chaptersComplete: Bool {
+        episodes.count >= chaptersTotal
+    }
+
+    /// 章节列表底部状态：加载中 / 已全部加载 / 可上滑加载 / 只拿到一部分时的重试入口。
+    /// 原来只有 loadingMore 一个分支，全部加载完什么都没有，用户不知道是不是卡住了。
+    /// 【2026-11-29】「已全部加载」只看 chaptersComplete，不再看 loadedAll ——
+    /// 「310 集只显示 1 集，底部却写已全部加载」那个 bug 的另一半就是这里
+    @ViewBuilder
+    private var chapterFooter: some View {
+        if episodes.isEmpty {
+            EmptyView()
+        } else if loadingMore {
+            HStack(spacing: 8) {
+                Spacer()
+                ProgressView().controlSize(.small)
+                Text("正在加载…").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+            }
+        } else if chaptersComplete {
+            Text("已全部加载（共 \(chaptersTotal) 集）")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+        } else if episodes.count < displayAll.count {
+            // 本地还有没显示的页：正常翻页
+            Button {
+                loadNextPageIfNeeded()
+            } label: {
+                // 「还有 N 集」按本地剩余页算：这个按钮只拉本地 displayAll 里没显示的页，
+                // 用上游 chaptersTotal 会把「本地已翻完、还差上游」的数量也算进来（如 1190-800=390，实际只剩 0 页）。
+                Text("加载更多（还有 \(max(0, displayAll.count - episodes.count)) 集）")
+                    .font(.caption)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+        } else {
+            // 本地全量用完了，上游却说还有：给个诚实的重试入口，而不是假装全加载了
+            Button {
+                Task { await reloadFullList() }
+            } label: {
+                Text("只拿到 \(episodes.count) 集，点这里重新加载")
+                    .font(.caption)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+        }
+    }
+
+    /// 滚动触底时加载下一页。已经在拉 / 已全加载 / 还没有首屏数据 → 直接返回
+    private func loadNextPageIfNeeded() {
+        guard !loadingMore, !loadedAll, !episodes.isEmpty else { return }
+        // 显示顺序用 displayAll（排序方向），不是 Player 那份原始顺序
+        let all = displayAll
+        guard !all.isEmpty else { return }
+        let next = lastLoadedPage + 1
+        guard let slice = ChapterPager.page(all, number: next, pageSize: pageSize) else {
+            loadedAll = true
+            return
+        }
+
+        loadingMore = true
+        pageCache[next] = slice
+        lastLoadedPage = next
+        episodes.append(contentsOf: slice)
+        ChapterPager.recordPage(next, episodes: slice, albumKey: bookKey.id,
+                                total: all.count, pageSize: pageSize)
+        if episodes.count >= all.count { loadedAll = true }
+        loadingMore = false
+        refreshHighlightRows()
+    }
+
+    private func dur(_ ms: Int64) -> String {
+        let s = ms / 1000
+        if s >= 3600 { return String(format: "%d:%02d:%02d", s/3600, (s%3600)/60, s%60) }
+        return String(format: "%d:%02d", s/60, s%60)
+    }
+}

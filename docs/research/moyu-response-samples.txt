@@ -1,0 +1,14 @@
+# 摸鱼听书 HTTP 响应 data 加密样本（来自 /tmp/moyu.flows）
+# 格式：method URL code message data_len data_b64_prefix
+GET	http://47.103.62.118/api/app/plugin/?bundleId=sources.core	200	获取插件清单成功	420	gDnrKQ5cYHHNI2EN7ebn9pK7u3zaEyTZxmjU/kFXes81OPp19KiUkFfFo3n1U0mZrWd2lzAzUOO7WSS6yCHmrRhqP/JqnczL+j/pVzQG3kQR2j215dzOgF3o
+GET	http://47.103.62.118/api/app/plugin/?bundleId=sources.core	200	获取插件清单成功	420	5T1gAUHAQa3M3q87haQ2I3JPE1uxE4SG6hknVM+SGnMzk1T0fGZkTRwQEkjlsN6di48RYRJJrrm9ETFYt81qqpWZ7GG25pS0sxEHPG4bFNnshUyzq46AnxiO
+GET	http://47.103.62.118/api/app/card/download-info/	200	获取下载信息成功	224	MYEcFNi5f7zRRcY5jtpyMZWrPE/ssqClBJNi+DREOjoHYKJw6B6TJ2WPpAWY//WTWNL24q4oYCHtsmNOOm9yJWQp7PGQ4X3/yPtyqUy+xEBbM6x991ANeHtq
+GET	http://47.103.62.118/api/app/check-update/	200	获取版本更新信息成功	512	wiRMoeJMNiu+Y/e6qgs189ylnXnMvHx1kdUg8SuC0Qo44aj9AVQXaynM5J0FGgIUDs/d7GFDeaXqlRzBJ8i1VMObFqoIkz8ZPwsrFVqU7NVCFOhLesJcZkJd
+GET	http://47.103.62.118/api/app/card/vip-status/	200	获取VIP状态成功	664	g9QlUwfP3LlBdEU9J9p4aJwaof9dGZidA17dLdBWuZOp75VPWeovCG1XJSbC59gvU39Ae/v0oKHidGyVxclUffJDfBDezfSxeQnEPGii+Up+tfvuecOd1gsP
+GET	http://47.103.62.118/api/app/card/vip-status/	200	获取VIP状态成功	664	yQdfJAvI4a4j03eskLwtiW4pkmIRuoqA6Gd+Xlzor2ah0af3OIxZKleajI8vOY9ogY0tInu3aj/hnRBNYcgVb3nyOwD7N1wfpq4iWsBy1SCQoc5Jdo+E9hmz
+GET	http://47.103.62.118/api/app/ad/params/?ad_type=jlgg	200	获取广告参数成功	820	Hb1x3E44E4sTiZAVcgrcOWGFAyQTQiiMwmXg8yJovK95LMm9URyWdOa/btD2aKCz6t25MDhD0D9ttOKetfPC6D2f3SJmiSZnmM7fda8Pj8zGZkg13/bvoaFO
+GET	http://47.103.62.118/api/app/card/vip-status/	200	获取VIP状态成功	664	GUJV1vQQTvXXaBF/odyVv0+JMMhRsAi9msVQDjWmTuO4fhxZyd8dyBe6wMunkbbtMKjm3cl5f9SW0OSXlYOt3D2+b5NvhJRrW7pKXji7eX4rj0N31Vh37g0/
+GET	http://47.103.62.118/api/app/card/download-info/	200	获取下载信息成功	224	ridEU9RhcTby+ypd3IsR1lm6Mtz5nGI1AvK7UgPCxCIXgM3Y4IMaBIoGG3y0Rh7VFlJtJs6EN3DSw/ruk0ziTUtY09ySt5Mcj/X7lKkb58iwDNJF8Xbpywym
+GET	http://47.103.62.118/api/app/notice/v2/?type=system	200	获取公告成功	680	NzHNMSKxu5vOl+AyDDNPoGmt/QIxmfCcfqDS/q51muI60UZ6LBNouVjYosvcgPSDc5/l/bvCp66CBbjWFqxyVXqeEhyNaiKeNSYgVXTKzt3YFpDS5B2gc8z1
+GET	http://47.103.62.118/api/app/usage-log-v2/	200	使用记录成功	20	4W84FlzsYNFnnak/pjw=
+GET	http://47.103.62.118/api/app/check-update/	200	获取版本更新信息成功	512	QhdXIZNoyne6bGIJdGjXhZ5ar7JzCazIvKOrRDgq01g4b3huwz5tqZAf2gicMQxUixUilyEUUvbCc92+aabdR3KNQhlUujVt9Cnsi/738NPZ4cR1eXMMrMMr

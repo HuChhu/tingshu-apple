@@ -1,0 +1,23 @@
+{
+ "ret": 200,
+ "msg": "成功",
+ "data": {
+  "list": [
+   {
+    "clusterId": 41,
+    "title": "儿童",
+    "name": "ertong"
+   },
+   {
+    "clusterId": 42,
+    "title": "音乐",
+    "name": "yinyue"
+   },
+   {
+    "clusterId": 43,
+    "title": "有声书",
+    "name": "youshengshu"
+   }
+  ]
+ }
+}

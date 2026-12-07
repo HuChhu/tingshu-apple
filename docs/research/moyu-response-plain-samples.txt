@@ -1,0 +1,7 @@
+### check-update
+PLAIN: {"version_code": 29, "version_name": "1.29", "update_log": "1.支持搜索历史阅览记录\n2.修复v1.28偶发播放失败\n3.修复部分已知BUG\n提示：因数据结构变动较大，旧版本升级后如出现播放或显示异常，需清空APP数据再打开。", "apk_url": "", "netdisk_url": "https://link3.cc/wamoyu", "is_force": false, "need_update": false}
+CIPHER_B64: LVZgkBkSxUpSvF5ui5i7bZZMIIstWEpx0Ra60PXZVANzNntwagTAFm+T8iuqYBPd/v5TGyoW0PpNZx7fQntyEcsj1JziH7xAWBQ1H9sqHXXjadqSnHxDcULdcWENMcXpFuKcgmwdsWjKZ60lQPJqlrkcqxV4lYsZFsm0qPhu/O9ajGollNUu8rJa/HhfvPsKbWcbkCCPeYsq7rmf1nfVIQDeUm5/ADP+X+k6THwmz2Z9IFUT2XIqZbY+hdue8jCdIghhNEJ4XOaoIe6oSluTF5J4GaWVSHrvOQ95YUyVoSN3zhcZCs3Q4KCaYAZh5Q9gWdSfRzuf+MyCc9Qd6OUrvjsHtJIRPeJuYdLxxun9LJZ3aLWoMMG0w3z/thRa0dB4bS0G/Ae4m7YH3pFZHhtzpziUNSTLkdnSeLkOd79AaAoNtZFs0V1D8CHN6xiUDZwZP6/wVavKlcGgpsYvttuUPn9Nnerl7bZlItK7PuTX0h5UQnqaRZ0uIcq2Y4vZSZlE
+
+### plugin
+PLAIN: [{"bundle_id": "sources.core", "bundle_version": 35, "entry_class": "com.crawler.listener.plugins.SourceBundlePlugin", "sha256": "2b171e4d847cf73e9b6a465f228bc2836ba08bf54d6855bf3851e8ab9d790c6c", "url": "/api/app/plugin/40/download/", "min_version_code": 28, "max_version_code": 29, "update_log": ""}]
+CIPHER_B64: gDnrKQ5cYHHNI2EN7ebn9pK7u3zaEyTZxmjU/kFXes81OPp19KiUkFfFo3n1U0mZrWd2lzAzUOO7WSS6yCHmrRhqP/JqnczL+j/pVzQG3kQR2j215dzOgF3oe3KhpX9vNgS4QsRmdFEa6+pXMwOObQ06EuR4n5c9rBdSfI5D+3LXtJuNaAYXsEtqR2iXmMC3hJMH2VIAhFyDhI8bNRiXAJu5d6l6m/GYVizd0xFTRqx61bxqf+smQzvllXA6Bsq30u5U8F+jlZJ+7gnNObepBS3v647c6YZa4IDIQ9SPWNsz/ERuOPajinOPSnDmyh0aO2pkcMqhFU5JRuWV5JJ7OXs3Ukj7txiCdGHBNcwJu+d4EJutwijaeEB/UQFWNauh9C/qSx3eqPw4qtRtvsKa6czqYnIcrQ644X8=

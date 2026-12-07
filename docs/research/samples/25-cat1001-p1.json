@@ -1,0 +1,83 @@
+{
+ "ret": 200,
+ "data": {
+  "currentUid": 0,
+  "total": 3000,
+  "pageNum": 1,
+  "pageSize": 100,
+  "albums": [
+   {
+    "albumId": 68117318,
+    "albumPlayCount": 544585432,
+    "albumTrackCount": 671,
+    "albumCoverPath": "storages/49fd-audiofreehighqps/4E/3D/GMCoOSUGYgOfAAuNoAFbSAX-.jpeg",
+    "albumTitle": "《哈利·波特》1-7部精品中文有声书全集| J.K.罗琳原著，光合积木演播",
+    "albumUserNickName": "哈利·波特官方账号",
+    "anchorId": 332505348,
+    "anchorGrade": 12,
+    "mvpGrade": 9,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/332505348",
+    "albumUrl": "/album/68117318",
+    "intro": "无删节全本有声小说+光合积木献声精制 ↑欢迎订阅",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 40121646,
+    "albumPlayCount": 748752780,
+    "albumTrackCount": 313,
+    "albumCoverPath": "group84/M08/40/E1/wKg5JF9a59SgL7RJABAwIagWTM0229.jpg",
+    "albumTitle": "三体|有声书全本无删减|王明军单播|刘慈欣原著",
+    "albumUserNickName": "三体宇宙",
+    "anchorId": 170217760,
+    "anchorGrade": 12,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/170217760",
+    "albumUrl": "/album/40121646",
+    "intro": "喜马拉雅&三体宇宙年度巨献！",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 71689475,
+    "albumPlayCount": 72579355,
+    "albumTrackCount": 516,
+    "albumCoverPath": "storages/c503-audiofreehighqps/4C/B0/GMCoOSUHXLsqAAP_QQHYVGII.jpeg",
+    "albumTitle": "【白夜剧场】东野圭吾“恶意”系列|加贺恭一郎全11部",
+    "albumUserNickName": "白夜剧场",
+    "anchorId": 79758517,
+    "anchorGrade": 12,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/79758517",
+    "albumUrl": "/album/71689475",
+    "intro": "“恶意”系列（全11部）上线（具体详情见下方专辑页），订阅专辑每日抢先畅听！",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   }
+  ]
+ }
+}

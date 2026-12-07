@@ -1,0 +1,123 @@
+{
+  "http://47.103.62.118/api/app/plugin/": {
+    "url": "http://47.103.62.118/api/app/plugin/",
+    "flows": 22,
+    "messages": [
+      "获取插件清单成功"
+    ],
+    "data_lens": [
+      "420"
+    ],
+    "plaintext": "plain-plugin.json"
+  },
+  "http://47.103.62.118/api/app/card/download-info/": {
+    "url": "http://47.103.62.118/api/app/card/download-info/",
+    "flows": 22,
+    "messages": [
+      "获取下载信息成功"
+    ],
+    "data_lens": [
+      "224"
+    ],
+    "plaintext": "plain-download-info.json"
+  },
+  "http://47.103.62.118/api/app/check-update/": {
+    "url": "http://47.103.62.118/api/app/check-update/",
+    "flows": 22,
+    "messages": [
+      "获取版本更新信息成功"
+    ],
+    "data_lens": [
+      "512"
+    ],
+    "plaintext": "plain-check-update.json"
+  },
+  "http://47.103.62.118/api/app/card/vip-status/": {
+    "url": "http://47.103.62.118/api/app/card/vip-status/",
+    "flows": 34,
+    "messages": [
+      "获取VIP状态成功"
+    ],
+    "data_lens": [
+      "664"
+    ],
+    "plaintext": "plain-vip-status.json"
+  },
+  "http://47.103.62.118/api/app/ad/params/": {
+    "url": "http://47.103.62.118/api/app/ad/params/",
+    "flows": 11,
+    "messages": [
+      "获取广告参数成功"
+    ],
+    "data_lens": [
+      "820"
+    ],
+    "plaintext": "plain-ad-params.json"
+  },
+  "http://47.103.62.118/api/app/notice/v2/": {
+    "url": "http://47.103.62.118/api/app/notice/v2/",
+    "flows": 11,
+    "messages": [
+      "获取公告成功"
+    ],
+    "data_lens": [
+      "680"
+    ],
+    "plaintext": null
+  },
+  "http://47.103.62.118/api/app/usage-log-v2/": {
+    "url": "http://47.103.62.118/api/app/usage-log-v2/",
+    "flows": 11,
+    "messages": [
+      "使用记录成功"
+    ],
+    "data_lens": [
+      "20"
+    ],
+    "plaintext": null
+  },
+  "http://47.103.62.118/api/app/auth/device-status/": {
+    "url": "http://47.103.62.118/api/app/auth/device-status/",
+    "flows": 11,
+    "messages": [
+      "设备状态校验完成"
+    ],
+    "data_lens": [
+      "76"
+    ],
+    "plaintext": "plain-device-status.json"
+  },
+  "http://47.103.62.118/api/app/bookmarks/info/": {
+    "url": "http://47.103.62.118/api/app/bookmarks/info/",
+    "flows": 2,
+    "messages": [
+      "获取成功"
+    ],
+    "data_lens": [
+      "64"
+    ],
+    "plaintext": null
+  },
+  "http://47.103.62.118/api/app/auth/nonce/": {
+    "url": "http://47.103.62.118/api/app/auth/nonce/",
+    "flows": 1,
+    "messages": [
+      "当前为破解版，请下载最新正版摸鱼听书：https://link3.cc/wamoyu"
+    ],
+    "data_lens": [
+      "276"
+    ],
+    "plaintext": null
+  },
+  "http://47.103.62.118/api/app/bookmarks/download/": {
+    "url": "http://47.103.62.118/api/app/bookmarks/download/",
+    "flows": 1,
+    "messages": [
+      ""
+    ],
+    "data_lens": [
+      "-1"
+    ],
+    "plaintext": null
+  }
+}

@@ -1,0 +1,83 @@
+{
+ "ret": 200,
+ "data": {
+  "currentUid": 0,
+  "total": 3000,
+  "pageNum": 5,
+  "pageSize": 100,
+  "albums": [
+   {
+    "albumId": 8031503,
+    "albumPlayCount": 11473667,
+    "albumTrackCount": 67,
+    "albumCoverPath": "group26/M01/59/DF/wKgJWFkRgaCCfN9uAAGnBa5Lk5I632.jpg",
+    "albumTitle": "纪连海：正说清朝二十四臣",
+    "albumUserNickName": "纪连海",
+    "anchorId": 79155770,
+    "anchorGrade": 14,
+    "mvpGrade": 9,
+    "isDeleted": false,
+    "isPaid": false,
+    "isFinished": 0,
+    "anchorUrl": "/zhubo/79155770",
+    "albumUrl": "/album/8031503",
+    "intro": "纪连海《百家讲坛》正说清朝二十四臣",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": -1,
+     "url": ""
+    },
+    "albumSubscript": -1
+   },
+   {
+    "albumId": 63009985,
+    "albumPlayCount": 8536399,
+    "albumTrackCount": 1529,
+    "albumCoverPath": "storages/ace6-audiofreehighqps/21/B0/GKwRINsGJV7kAAINpwE3c1mR.jpg",
+    "albumTitle": "老六看世界",
+    "albumUserNickName": "老六杂谈",
+    "anchorId": 116865228,
+    "anchorGrade": 10,
+    "mvpGrade": 8,
+    "isDeleted": false,
+    "isPaid": false,
+    "isFinished": 0,
+    "anchorUrl": "/zhubo/116865228",
+    "albumUrl": "/album/63009985",
+    "intro": "说说这个地球上的国家人文，地理，历史，行万里路，读万卷书用思想丈量世界，观世界，看众生，见自己！",
+    "vipType": 0,
+    "logoType": 3,
+    "subscriptInfo": {
+     "albumSubscriptValue": 65,
+     "url": "http://imagev2.xmcdn.com/storages/85f9-audiofreehighqps/2E/F8/GKwRIaIIQzmjAAAG_AIgdbuU.png"
+    },
+    "albumSubscript": 65
+   },
+   {
+    "albumId": 65431160,
+    "albumPlayCount": 19355018,
+    "albumTrackCount": 480,
+    "albumCoverPath": "storages/d40d-audiofreehighqps/F6/7F/GKwRIJEGO7OcAAQCOgFDYSjR.jpeg",
+    "albumTitle": "中华上下五千年（完整版）",
+    "albumUserNickName": "说书人王猛",
+    "anchorId": 105431713,
+    "anchorGrade": 11,
+    "mvpGrade": 9,
+    "isDeleted": false,
+    "isPaid": false,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/105431713",
+    "albumUrl": "/album/65431160",
+    "intro": "讲述中华历史故事，无背景音乐",
+    "vipType": 0,
+    "logoType": -1,
+    "subscriptInfo": {
+     "albumSubscriptValue": -1,
+     "url": ""
+    },
+    "albumSubscript": -1
+   }
+  ]
+ }
+}

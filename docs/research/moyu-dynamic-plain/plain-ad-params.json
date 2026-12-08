@@ -1,0 +1,27 @@
+{
+  "app_key": "802CD8F195A72389",
+  "positions": [
+    {
+      "ad_pos_id": "39893DBBEA26C085B887878971FFAA7C",
+      "ad_type": "jlgg",
+      "name": "获取VIP时长-激励1"
+    }
+  ],
+  "is_test_mode": false,
+  "platform_code": "ad1",
+  "vip_acquire_config": {
+    "enable_pan_free_card": true,
+    "enable_ad_reward": true,
+    "enable_card_distribution": true,
+    "card_distribution_url": "https://www.16688.store/shop/WAMOYU",
+    "card_distribution_desc": "前往获取更长时间卡密",
+    "ad_reward": {
+      "reward_vip_hours": 6,
+      "daily_max_count": 4,
+      "success_tip": "观看完成，已为您发放VIP时长"
+    }
+  },
+  "card_activate_ad_required": {
+    "enabled": false
+  }
+}

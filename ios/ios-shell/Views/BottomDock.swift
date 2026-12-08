@@ -1,0 +1,764 @@
+import Foundation
+import SwiftUI
+import UIKit
+
+// MARK: - 底部栏的三种形态（谁来决定用哪个）
+
+/// 底部栏样式判定。三种形态互斥，任一时刻只会渲染其中一种：
+///
+///   `.systemAccessory` —— iOS 26+：迷你条交给 `tabViewBottomAccessory`，
+///       系统把配件贴在悬浮 TabBar 正上方（TabBar 收缩时自动内联），
+///       不需要知道 TabBar 多高 —— 这正是 iOS 26 空隙问题的正解。
+///   `.systemSafeAreaInset` —— iOS 17–25：`.safeAreaInset(edge: .bottom)`，
+///       系统给的 bottom safe area 本来就 = TabBar + Home 指示条。
+///   `.customDock` —— 需要"中间大播放键"时自绘：隐藏系统 TabBar，画 4 个导航键 + 中间圆键。
+///
+/// 自绘只在 `horizontalSizeClass == .compact`（iPhone 竖屏）时启用：
+/// iPad / 横屏会切成 `.sidebarAdaptable` 侧栏，自绘 HStack 会横跨整屏变得难看，
+/// 那些尺寸下退回系统 TabView（见 `BottomDock.shouldUseSystemTabs`）。
+enum BottomBarStyle {
+
+    /// 用户想要中间播放键（本次交付 → true）
+    static let wantsCenterPlayKey = true
+
+    /// 系统是否支持 tabViewBottomAccessory（iOS 26.0+）。
+    /// 用 stored property 在类型加载时算一次：`#available` 在静态属性里是合法表达式。
+    /// 真正的分支仍然在 RootTabView 的 body 里用 `if #available` 写死，
+    /// 因为 SwiftUI 的视图构建需要编译器看得见的 unavailable 分支。
+    static let systemSupportsBottomAccessory: Bool = {
+        if #available(iOS 26.0, *) { return true }
+        return false
+    }()
+
+    /// 是否自绘 dock（隐藏系统 TabBar）。
+    /// 尺寸判定不在这里：`horizontalSizeClass` 只有 View 环境能读，
+    /// 由 RootTabView 的 `useCustomDock` 组合（compact && wantsCenterPlayKey）。
+    /// 这里只回答"用户要不要中间键"。
+    static var wantsCustomDock: Bool { wantsCenterPlayKey }
+
+    /// 当前设备是不是「真会画自绘栏」——尺寸和系统能力一起判。
+    /// 和 RootTabView.useCustomDock 必须同源，否则页面留白与底部栏会各算各的：
+    /// 栏用系统方案而页面按自绘条加 80pt，底部就多出一大块空白。
+    static func usesCustomBar(regularWidth: Bool) -> Bool {
+        wantsCenterPlayKey && !regularWidth
+    }
+}
+
+// MARK: - 自绘底部 dock
+
+/// 自绘底部栏：首页 / 分类 —— 中间播放键 —— 书架 / 我的
+///
+/// 为什么不直接用 TabView 的 5 个 Tab：
+///   iOS 26 SDK 没有"TabBar 中间插自定义按钮"的公开 API。
+///   `TabRole` 在 iOS 18 只有 `.search`（会被拎到右侧独立成圆钮，语义是搜索）；
+///   `role: .prominent` 要 iOS 27。所以"中间大播放键"只能自绘。
+///
+/// 为什么内容仍然是 TabView（见 RootTabView）：
+///   保留系统容器，`onAppear` / `.task` / 切页转场 / 内存回收都和原来一致；
+///   这里只是把系统 TabBar 用 `.toolbar(.hidden, for: .tabBar)` 藏起来，再画一条视觉替身。
+struct BottomDock: View {
+    @Binding var selection: Int
+    @ObservedObject private var player = Player.shared
+    /// 旋转时钟：独立 ObservableObject，避免 TimelineView 每帧改 @State 重建整棵 dock
+    @StateObject private var vinyl = CoverRotationClock()
+
+    /// 无内容时点播放键的提示
+    @State private var showEmptyHint = false
+    /// U1：动态字体放大时放开 dock 的固定高度，避免 tab 文字被裁
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    // 【FB】本视图不再自己算底部留白：留白由每个 Tab 根上的 MiniBarSpacer 负责
+    // （TabView 会吃掉挂在自己身上的 safeAreaInset）。收起状态的高度切换也在那里处理。
+    /// 封面只加载一次，Timeline 每帧复用它 —— 避免逐帧重建 AsyncImage 造成闪变
+    @State private var coverImage: Image?
+
+    /// 左二 + 右二；中间播放键单画
+    private static let leftTabs: [(id: Int, title: String, icon: String)] = [
+        (0, "首页", "house.fill"),
+        (1, "分类", "square.grid.2x2.fill"),
+    ]
+    private static let rightTabs: [(id: Int, title: String, icon: String)] = [
+        (2, "书架", "books.vertical.fill"),
+        (3, "我的", "person.fill"),
+    ]
+
+    var body: some View {
+        // 【v1.4.9-B 收口：dock 绝对不动，迷你条 overlay 在其上方】
+        //
+        // 前两版都错在同一件事上：把「迷你条占多少高度」塞进了底部 safeAreaInset，
+        // 于是 dock 自身位置随迷你条显隐移动（一版会跳、一版永久留白），
+        // 而 dock 是导航锚点，它动一下整个 App 都在抖。
+        //
+        // 现在拆成两层：
+        //   · 布局层（参与 safeAreaInset 高度）：只有 dockCapsule 本身。
+        //     迷你条**完全不占布局**，所以 dock 的垂直位置恒定，页面内容也不因迷你条显隐而跳动。
+        //   · 装饰层（overlay，不参与布局）：迷你条画在 dock 上方
+        //     —— .overlay(alignment: .bottom) { 偏移 miniBarOffsetUp }，向上溢出绘制区。
+        //     溢出部分不占位、不吃 safeArea，只是"画"上去。
+        //
+        // 代价（明确写出来）：迷你条偶尔会盖住列表最后一两行。
+        // 这比「dock 位置漂移」和「永久留白」都轻 —— 而且用户可以上滑看全，
+        // 内容在迷你条下方的可点性不受影响（dock 区域才是不可穿透的）。
+        // 【v1.5.1 修「导航栏下边一直有空隙」】
+        // 旧版给这块加 .padding(.bottom, 8)，于是 safeAreaInset 的高度里
+        // 永远含着 8pt 死白 —— 胶囊底下跟屏幕底边之间就有一道缝，怎么调都不严丝合缝。
+        // 而且那 8pt 是写死的，在带 Home 指示条的机型上还叠加了系统安全区，缝隙更明显。
+        // 现在：胶囊**贴到 safeAreaInset 的边界**，底部留白交给系统安全区统一处理 ——
+        // 有 Home 条就自动让出来，没有 Home 条（老机型 / 已被 safeAreaInset 吃掉）就紧贴屏幕底。
+        //
+        // 【2026-12-05 用户反馈：悬浮窗盖住下面内容、点不到】
+        // 以前迷你条是纯 overlay，不占布局 —— 代价是列表最后几行会被它盖住，
+        // 而且条本身 .contentShape(Rectangle()) + onTapGesture 会把那一块的点击全吃掉，
+        // 用户根本点不到下面的行（真机视频为证）。
+        // 现在在胶囊**上方**预留一段透明占位：胶囊仍然贴底（dock 位置不变、不抖），
+        // 但页面内容会停在迷你条上方，既不被盖住也不会被挡点击。
+        VStack(spacing: 0) {
+            // 【FB 2026-12-07】预留块已交出去：TabView 会吃掉挂在自己身上的 safeAreaInset，
+            // 留白必须挂在**每个 Tab 的内容根**上（MiniBarSpacer）。这里只保留胶囊与迷你条 overlay。
+            dockCapsule()
+            .padding(.horizontal, Layout.dockSideMargin)
+            // 【2026-12-08 用户拍板：撤掉 P1 的上移】
+            // 上一版为了避开 Home indicator 把胶囊整体上移了一个安全区高度（34pt），
+            // 结果胶囊底下露出一条 34pt 的白缝 —— 用户明确反馈「下面很空旷、很难看」，
+            // 并给出取舍：「就算有时候会误触，也总比下面空旷好看」。
+            // 现在胶囊贴到 safeAreaInset 的边界（系统会自己给 home indicator 留位），
+            // 视觉上紧贴屏幕底，没有缝。代价：点最底边那条横线附近时系统手势优先。
+            // 注意：MiniBarSpacer 里也同步不再加 bottomInset，否则内容会多留白。
+            .overlay(alignment: .bottom) {
+                // [2026-12-05] 玻璃底/描边已挪进 MiniPlayerBar（收起态要小胶囊），
+                // 外层只负责位置、显隐和触摸开关。
+                // keepsMounted：条的显隐由它自己用 opacity 动画（与 MiniBarSpacer 同一条 smooth）。
+                // 以前这里靠「条返回 EmptyView + 父层 opacity」——EmptyView 没有可动画对象，所以瞬变。
+                MiniPlayerBar(keepsMounted: true)
+                    .padding(.horizontal, Layout.miniBarSideMargin)
+                    // 向上抬：胶囊高 + 间隙 = 56+6 = 62。
+                    // 不要再加 playKeyOverhang —— 含在 dockCapsule 的布局高度里。
+                    // 也不要加原来那 8pt 底部 padding：它已经删掉了，加了反而多抬。
+                    // 【U2】迷你条要抬到「当前实际胶囊高度」之上（大字号胶囊会变高）
+                    .offset(y: -(Self.effectiveHeight(for: dynamicTypeSize) + Self.gapBetweenMiniBarAndDock))
+                    // 幽灵热区防线：透明度 0 的条不许吃触摸（瞬时开关，不参与动画）
+                    .allowsHitTesting(hasMiniPlayer)
+                    .accessibilityHidden(!hasMiniPlayer)
+            }
+            // 【Y1】比贴底稍微高一点点（用户：「比小白条稍微高一点就可以」）：
+            // 10pt 视觉上移 —— 不再留 34pt 大白缝，也不至于和 Home indicator 完全重叠。
+            // 用 offset（不参与布局），留白由 MiniBarSpacer 同步补同样的 10pt。
+            .offset(y: -Self.dockRaise)
+            // 【v1.5.6 第三次修缝隙 —— 前两次都没修在点上，这次说清楚】
+            //
+            // 事实：这块是 `safeAreaInset(edge: .bottom, spacing: 0)` 的内容。
+            // 系统给 safeAreaInset 内容的布局高度 = 内容自身高度，**然后**再在屏幕底部
+            // 额外保留 home indicator 的那一段（34pt 左右）。也就是说：
+            //   屏幕底 ↑34pt  [系统保留区，透明]  ← 用户看到的就是"缝"
+            //   再往上        [dockCapsule]
+            // v1.5.1 删了 .padding(.bottom, 8)，缝还在；
+            // v1.5.3 加 .ignoresSafeArea(edges: .bottom)，被 safeAreaInset 的容器裁掉，也没生效。
+            //
+            // 正确做法：把 home indicator 那一段**自己画掉**。
+            //   · 外层用 safeAreaInset 给的常规布局（胶囊位置不动）
+            //   · 里面套一层 background，背景材质向下延伸到物理屏幕底边
+            // 这样胶囊下方那段不再是"透出页面底色"，而是与胶囊同材质的一片，视觉上严丝合缝。
+            // 胶囊自身下沉吃掉 home indicator 那一段：负 bottom padding 把布局高度
+            // 往外扩，胶囊跟着下移到屏幕物理底边；同时在胶囊内部留 12pt，避免圆角贴边难看。
+            .padding(.bottom, -Self.homeIndicatorSlot)
+            .background(alignment: .bottom) {
+                // 光靠下沉还不够：safeAreaInset 容器会把内容裁回安全区。
+                // 所以再铺一层同材质，向下盖住那段被裁掉的区域。
+                // 高度给足，多出来的部分被屏幕自然裁掉，不写死 34（不同机型不一样）。
+                // 【LG6 结构补丁】这层是「把 home indicator 那一段画掉」的矩形补片，不是圆角玻璃控件：
+                // 只取 DS.Glass 的材质档（blur(.container)），**不套 dsGlass**、不加高光/描边/阴影。
+                Rectangle()
+                    .fill(DS.Glass.blur(.container))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 140)
+                    .allowsHitTesting(false)
+                    .padding(.bottom, -120)
+            }
+        }
+        // 封面下载挂在**稳定的最外层**，不在 vinylDisc 内部：
+        // vinylDisc 的形态随状态（空/加载/播放/暂停/失败）变化，视图身份一变 task 就被取消重跑，
+        // 表现为盘面每换一次状态就重新下一遍图 —— 这也是「盘面闪变」的一条来源。
+        .task(id: player.currentCoverUrl) { await loadCover() }
+        .accessibilityElement(children: .contain)
+        .onAppear {
+            bottomSafeInset = Self.windowBottomInset
+            CrashLog.write("UI", "dock appear inset=\(bottomSafeInset)")
+        }
+        // 旋转/分屏后安全区会变，重新读一次（只在布局变化时触发，不影响滚动帧率）
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+            bottomSafeInset = Self.windowBottomInset
+        }
+    }
+
+
+    /// 中间键轻微凸出条面的高度（58 直径 + 12 热区 = 70，条面 56，露 8）。
+    private static let playKeyOverhang: CGFloat = 8
+    // 迷你条不再参与布局（v1.4.9-B 改成 overlay），旧槽位常量已删除。
+    // 迷你条尺寸唯一来源 = MiniPlayerBar.barHeight。
+    /// 迷你条底边到胶囊顶边的可见空隙（不含播放键凸出的那 8pt）。
+    private static let gapBetweenMiniBarAndDock: CGFloat = 6
+    /// home indicator 预留段（iOS 全系都是 34pt；下沉这么多让胶囊贴到物理底边）
+    private static let homeIndicatorSlot: CGFloat = 34
+
+    /// 【U2】dock 在当前字号下的**实际高度** —— 全 App 唯一真相来源。
+    /// MiniBarSpacer 必须调它，不许自己再算一套（否则以后必然漂移、又出现遮挡）。
+    ///
+    /// 规则：常规字号锁一行一高 56；辅助功能字号不锁高度（文字自己撑开），
+    /// 预留按经验倍数放大 —— **宁可多留**：多留只是空白，少留就是遮挡。
+    static func effectiveHeight(for size: DynamicTypeSize) -> CGFloat {
+        (Layout.dockHeight * scale(for: size)).rounded(.up)
+    }
+
+    /// 字号 → 高度倍数。xxLarge 起才放大（xLarge 及以下文字还是单行高度）。
+    static func scale(for size: DynamicTypeSize) -> CGFloat {
+        switch size {
+        case .xSmall, .small, .medium, .large, .xLarge: return 1.0
+        case .xxLarge: return 1.15
+        case .xxxLarge: return 1.25
+        case .accessibility1: return 1.45
+        case .accessibility2: return 1.7
+        case .accessibility3: return 2.0
+        case .accessibility4: return 2.3
+        case .accessibility5: return 2.6
+        @unknown default: return 1.0
+        }
+    }
+
+    /// 当前窗口底部安全区。dock 在 overlay 里，自己的 safeAreaInsets 拿不到系统值，
+    /// 只能从 key window 读（onAppear / 旋转时读一次，不进帧循环）。
+    static var windowBottomInset: CGFloat {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+            .first { $0.isKeyWindow }?
+            .safeAreaInsets.bottom ?? 0
+    }
+
+    // 【P1 2026-12-07】实验性真液态玻璃开关在下面的 DockGlassStyle 里读（同一个 key）
+
+    /// 系统底部安全区（Home indicator ≈ 34pt）。
+    /// 【P1】dock 胶囊原来贴着物理底边，四个 Tab 按钮和 Home indicator 的横条**垂直重叠** ——
+    /// 点「分类/书架」时系统手势优先，Tab 收不到点击（用户图 4 的黑圈）。
+    /// 现在胶囊整体视觉上移一个安全区高度（offset 不参与布局，不会把页面顶出多余留白），
+    /// 内容那侧的留白由 MiniBarSpacer 补（它也加了同样的 safe bottom）。
+    @State private var bottomSafeInset: CGFloat = 0
+    /// 【LG7】实测底盘尺寸：玻璃圆角 / 透镜槽宽都从这一份读数来，不再用名义常量。
+    @State private var dockSize: CGSize = .zero
+    /// 【LG7】icon+文字 VStack 的实测高度：透镜高度 = 它 + 上下内边距。
+    @State private var tabLabelHeight: CGFloat = 0
+    /// 【LG7】拖动中透镜相对当前选中格的位移（@GestureState：手势被系统打断会自动归零，
+    /// 不会像 @State 那样留下脏值把指示器卡在半路）。
+    @GestureState private var dragOffset: CGFloat = 0
+
+    // MARK: - 【LG8 · 规范 1.7】弹性共享胶囊的形变量
+
+    /// 水平伸展系数（喂给 scaleEffect.x）。**纯 transform，不动 frame** —— 改 frame 会重排整条 dock。
+    /// 取值 1.09：规范 1.7 说的是「水平伸展」，没给数字；Lead 给的区间是 1.06–1.10。
+    /// 取偏上是因为 dock 胶囊本身只有几十 pt 宽，1.06 在 60Hz 下只有 2~3 帧能看出来，1.09 才看得出「拉长」。
+    @State private var capsuleStretch: CGFloat = 1.0
+    /// 垂直压缩系数（喂给 scaleEffect.y）。规范 1.7 原文「最长处高度压缩约 15%」→ 1 - 0.15 = 0.85。
+    @State private var capsuleSquash: CGFloat = 1.0
+
+    /// 【Y1】dock 比贴底高出的距离。用户要「比小白条稍微高一点」，取 10pt（不是原来 34pt 的安全区）：
+    /// 既消除「下面很空旷」的观感，又不至于让整条悬在半空。
+    /// MiniBarSpacer 会同步加这个值，保证内容不被抬高后的胶囊盖住。
+    static let dockRaise: CGFloat = 10
+
+    // MARK: - 水平拖动切 Tab（LG7 重写）
+
+    /// 【LG7】水平拖动切 Tab —— 重写原因（原来那三条都是乱跳的来源）：
+    ///
+    ///  1. **拖动中改 selection**：每跨过 32pt（64/2）就写一次 selection，
+    ///     手指在阈值附近抖动 → selection 在 0↔1 之间反复横跳，配上 .animation 就是肉眼可见的乱跳。
+    ///     现在拖动期间**只动透镜、绝不改 selection**，selection 只在松手那一帧写一次。
+    ///  2. **simultaneousGesture**：它和 Button 自己的手势并行。松手时若手指还落在某个 tab 上，
+    ///     Button 的 action 也会把 selection 写成那个 tab —— 和拖动的结果互相覆盖，
+    ///     表现就是「拖过去了又被拽回来」。现在改 highPriorityGesture：位移超阈值后
+    ///     Button 的按压被取消，只有一个手势在写 selection。
+    ///  3. **写死 64pt 换一格**：iPhone SE 上单格只有 ~78pt，64 的阈值意味着拖半格就跳；
+    ///     现在用**实测槽宽** dockSlotWidth（= dockSize.width / tabCount）判定「跨了几格」，
+    ///     任何屏宽都按实际格子吸附。
+    ///
+    /// - minimumDistance 10：小于 10pt 当点击，不抢 Button
+    /// - 拖动中：透镜跟手（clampedDragOffset 夹住两端，第一格不能再往左、最后一格不能再往右）
+    /// - 松手：round(translation / slot) 吸附到最近一格，再 withAnimation 弹到位
+    private var tabDragGesture: some Gesture {
+        DragGesture(minimumDistance: Self.tabDragMinDistance, coordinateSpace: .local)
+            .updating($dragOffset) { value, state, _ in
+                state = clampedDragOffset(value.translation.width)
+            }
+            .onEnded { value in
+                let slot = dockSlotWidth
+                // 槽宽还没量出来（首帧）就不做吸附，避免除零后跳到第 0 格
+                guard slot > 0 else { return }
+                let steps = Int((value.translation.width / slot).rounded())
+                let target = min(Self.tabCount - 1, max(0, selection + steps))
+                // 【LG8】松手吸附走同一条前缘曲线，和点按的手感保持一致；
+                // 形变由 .onChange(of: selection) 接后缘曲线，拖动/点按共用一套。
+                withAnimation(DS.Motion.adaptive(DS.Motion.capsuleLead)) {
+                    if target != selection { selection = target }
+                }
+            }
+    }
+
+    /// 一个 tab 占的实测宽度（= 底盘宽 / tab 数）。0 表示还没量到。
+    private var dockSlotWidth: CGFloat {
+        dockSize.width > 0 ? dockSize.width / CGFloat(Self.tabCount) : 0
+    }
+
+    /// 把拖动位移夹在「第 0 格 … 最后一格」之间，避免透镜滑出底盘。
+    private func clampedDragOffset(_ dx: CGFloat) -> CGFloat {
+        let slot = dockSlotWidth
+        guard slot > 0 else { return 0 }
+        let minDx = -CGFloat(selection) * slot
+        let maxDx = CGFloat(Self.tabCount - 1 - selection) * slot
+        return min(max(dx, minDx), maxDx)
+    }
+
+    /// 拖动一格的最小位移（低于它一律当点击）。不再有「一格 = 64pt」这种写死的换算。
+    private static let tabDragMinDistance: CGFloat = 10
+
+    // MARK: - 【LG8】弹性胶囊的峰值形变
+
+    /// 水平伸展峰值 1.09（Lead 给的区间 1.06–1.10，取偏上：胶囊只有几十 pt 宽，
+    /// 6% 在 60Hz 下只剩 2~3 帧可见，9% 才看得出「拉长」）。
+    private static let capsuleStretchPeak: CGFloat = 1.09
+    /// 垂直压缩峰值 0.85 = 规范 1.7 原文「最长处高度压缩约 15%」的 1 - 0.15。
+    /// 取 0.85 不取 0.86：规范给的是 15%，且 x 拉伸 / y 压缩的比值更接近真实拉伸形变。
+    private static let capsuleSquashPeak: CGFloat = 0.85
+    /// Tab 数量（边界 clamp 用）
+    private static let tabCount: Int = 4
+
+    /// 唯一一层玻璃：胶囊本体。中间键画在它上面，凸出部分露在胶囊上沿之外。
+    private func dockCapsule() -> some View {
+        let h = Self.effectiveHeight(for: dynamicTypeSize)   // 【U2】大字号下胶囊跟着变高
+        // 【LG8 · 铁律 3 同心圆角】三层（底盘 / 选中胶囊 / 玻璃）现在是同一个推导：
+        //   内圆角（选中胶囊）  lensRadius  = lensHeight / 2        —— 胶囊形
+        //   内边距              lensInset   = (dockH - lensHeight) / 2
+        //   外圆角（底盘=玻璃） glassRadius = DS.Radius.concentric(inner: lensRadius, padding: lensInset)
+        // concentric 的定义就是 inner + padding，所以它恒等于 dockH / 2 —— 但它是**推导**出来的，
+        // 不是另写一个 dockH/2。以后谁来改胶囊高度，底盘半径自动跟着变，不可能再不同心。
+        // （旧写法底盘用 dockSize.height/2、胶囊用 DS.Radius.full，两个半径各算各的。）
+        let dockH = dockSize.height > 0 ? dockSize.height : h
+        let measuredLabel = tabLabelHeight > 0 ? tabLabelHeight + DS.Space.xxs * 2 : 0
+        let fallbackLabel = max(0, dockH - DS.Space.s * 2)
+        let lensHeight = min(max(measuredLabel, fallbackLabel), dockH)
+        let lensRadius = lensHeight / 2
+        let lensInset = max(0, (dockH - lensHeight) / 2)
+        let glassRadius = DS.Radius.concentric(inner: lensRadius, padding: lensInset)
+        return ZStack(alignment: .top) {
+            // 【2026-11-26 用户要求】去掉中间播放键轮盘 —— 跟悬浮窗里的轮盘重复，看着乱。
+            // 现在只有「液态玻璃胶囊 + 4 个导航键」，胶囊不再需要给凸出的播放键让位，
+            // 所以 height 就是 dockHeight，playKeyOverhang 归零（不再有 8pt 上边距）。
+            // 【LG6】dock 胶囊统一走 DS.Glass（L2 容器）。
+            // 【LG8】radius 由 glassRadius（= lensRadius + lensInset）推导，恒等于 dockH/2 ——
+            // 底盘、选中胶囊、UIVisualEffectView 的 cornerRadius 现在是同一条推导链。
+            // 材质/内散射/菲涅尔描边/顶部高光/双层阴影全部由 DS.Glass 提供，这里不再手拼。
+            // 【MG3】真液态玻璃底板：Capsule 只提供形状，layerEffect 采样它下面已渲染的页面。
+            // 原来这里的 .dsGlass 是合成玻璃（不折射），换成真折射；代价是同屏多一个 layerEffect。
+            // 【P1】真玻璃默认关闭（性能）；开关在设置里，和迷你条共用同一个 key。
+            Capsule(style: .continuous)
+                .fill(Color.clear)
+                .frame(height: h)
+                .modifier(DockGlassStyle(radius: glassRadius))
+
+            // 【LG2】滑动玻璃透镜（规范 §9，参考 GlassTabs 的 sliding lens）：
+            // 选中项后面一枚玻璃胶囊，切 Tab 时用 capsuleLead 弹簧滑过去（不是瞬间跳）。
+            // 四个 Tab 等宽，所以透镜位置 = selection × (总宽 / 4)；
+            // 纯装饰层：allowsHitTesting(false)，绝不抢 dock 的点击。
+            GeometryReader { geo in
+                let slot = geo.size.width / CGFloat(Self.tabCount)
+                let lensWidth = max(0, slot - DS.Space.s * 2)
+                // 高度/圆角不再在这里重算：dockCapsule() 顶部已经按「实测内容高 + 兜底」算好 lensHeight，
+                // 这里只是夹进可用高度，保证不溢出底盘。
+                let lensH = min(lensHeight, max(0, geo.size.height))
+                if lensWidth > 0, lensH > 0 {
+                    // 【LG6】透镜也走 DS.Glass（tinted）：材质 + 主色底 + 内散射 + 高光 + 阴影全部来自令牌；
+                    // 只有「主色描边」这层保留 —— 它是选中态的强调，不属于玻璃配方。
+                    Capsule(style: .continuous)
+                        .fill(Color.clear)
+                        .frame(width: lensWidth, height: lensH)
+                        // 【LG8·同心圆角】内圆角用推导出来的 lensRadius（= lensHeight/2），
+                        // 不再写死 DS.Radius.full —— 那样底盘和胶囊不是一个推导链，边缘容易不同心。
+                        .dsGlass(.control, radius: lensRadius, tint: DS.Palette.primaryContainer)
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .strokeBorder(
+                                    LinearGradient(
+                                        colors: [DS.Palette.primary.opacity(0.55), DS.Palette.primary.opacity(0.12)],
+                                        startPoint: .top, endPoint: .bottom
+                                    ),
+                                    lineWidth: 1
+                                )
+                        )
+                        // 【LG8 · 规范 1.7】双弹簧的「形变端」：x 伸展 1.09 / y 压缩 0.85。
+                        // 只作用在 transform（GPU），不参与布局 —— 不会重排 HStack 和四个按钮。
+                        .scaleEffect(x: capsuleStretch, y: capsuleSquash, anchor: .center)
+                        // 【LG7】x = 选中格 × 实测槽宽 + 拖动位移（两端已夹住）；y = 在底盘里垂直居中。
+                        // 【LG8】位移端走前缘曲线 capsuleLead（0.30 / 0.72，带过冲）；
+                        // 后缘曲线 capsuleTrail（0.44 / 0.84）在 .onChange(of: selection) 里收形变。
+                        // 两条曲线落在两个事务：中心被前缘拽走、宽度被后缘拖着收回 ⇒ 途中前缘在前、
+                        // 后缘落后（这就是「水平伸展 + 高度压缩」的来源），落位时回弹。
+                        .offset(x: lensOriginX(slot: slot),
+                                y: max(0, (geo.size.height - lensH) / 2))
+                        .animation(DS.Motion.adaptive(DS.Motion.capsuleLead), value: selection)
+                        .allowsHitTesting(false)
+                }
+            }
+            .frame(height: h)
+            .allowsHitTesting(false)
+
+            HStack(spacing: 0) {
+                ForEach(Self.leftTabs + Self.rightTabs, id: \.id) { tabButton($0) }
+            }
+            .frame(minHeight: h)
+            // 【LG7】highPriorityGesture 而不是 simultaneousGesture：
+            // 位移超过 10pt 后 Button 的按压会被取消，松手时不再额外写一次 selection
+            // （那是「乱跳」的第二条来源：拖动结果被 Button action 覆盖）。
+            // 阈值内仍是普通点击，Button 照常响应。
+            .highPriorityGesture(tabDragGesture)
+
+        }
+        .frame(minHeight: h)
+        // 【LG8 · 规范 1.7 / 铁律 1】后缘弹簧的落点。
+        // 为什么必须分成两个事务：SwiftUI 一个事务只能挂一条动画曲线，想在「同一次切 Tab」里
+        // 同时要 capsuleLead（位移）和 capsuleTrail（回弹）就只能分两拍提交 ——
+        //   第 1 拍（本 onChange）：无动画直接切到峰值形变（1.09 / 0.85）；
+        //   第 2 拍（下一 runloop）：用 capsuleTrail 把形变收回 1.0。
+        // 形变比位移慢一截 = 后缘跟进；两次都是弹簧，中途再切 Tab 会从当前值继续，天然可打断。
+        .onChange(of: selection) { oldValue, newValue in
+            guard oldValue != newValue else { return }
+            // 【铁律 1】减弱动态效果：形变本身就是「动」，直接跳过；
+            // 位移那条走 DS.Motion.adaptive → 自动降级成 DS.Motion.reduced（150ms 淡入淡出），不硬切。
+            guard !UIAccessibility.isReduceMotionEnabled else { return }
+            withAnimation(nil) {
+                capsuleStretch = Self.capsuleStretchPeak
+                capsuleSquash = Self.capsuleSquashPeak
+            }
+            DispatchQueue.main.async {
+                withAnimation(DS.Motion.adaptive(DS.Motion.capsuleTrail)) {
+                    capsuleStretch = 1.0
+                    capsuleSquash = 1.0
+                }
+            }
+        }
+        // 【LG7】实测底盘尺寸：玻璃圆角、透镜槽宽、吸附步长三处都读这一份，保证同一套来源。
+        // 用 background + GeometryReader + onChange 读实测尺寸（仓库里 onChange 到处都是，
+        // onPreferenceChange 反而一处没有 —— 不在这里引入没被验证过的构造）。
+        .background {
+            GeometryReader { g in
+                Color.clear
+                    .onAppear { dockSize = g.size }
+                    .onChange(of: g.size) { _, newSize in
+                        if abs(newSize.height - dockSize.height) > 0.5
+                            || abs(newSize.width - dockSize.width) > 0.5 {
+                            dockSize = newSize
+                        }
+                    }
+            }
+        }
+    }
+
+    /// 【LG7】透镜左边距：选中格 × 实测槽宽 + 拖动位移，夹在两端后再补一个 DS.Space.s 内缩。
+    private func lensOriginX(slot: CGFloat) -> CGFloat {
+        guard slot > 0 else { return DS.Space.s }
+        let raw = CGFloat(selection) * slot + dragOffset
+        let maxX = CGFloat(Self.tabCount - 1) * slot
+        return min(max(raw, 0), maxX) + DS.Space.s
+    }
+
+    // MARK: 导航键
+
+    private func tabButton(_ t: (id: Int, title: String, icon: String)) -> some View {
+        let on = selection == t.id
+        return Button {
+            guard selection != t.id else { return }
+            // 用 withAnimation 而不是直接赋值：TabView(selection:) 的切换交给系统做转场，
+            // 我们只负责高亮变化不做额外位移，避免内容"跳一下"
+            selection = t.id
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: t.icon)
+                    .font(DS.Font.title.weight(on ? .semibold : .regular))
+                    .symbolVariant(.fill)
+                Text(t.title)
+                    .font(DS.Font.minimum.weight(on ? .semibold : .regular))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            // 【LG7】把「图标+文字」的真实高度报上去，透镜高度 = 它 + 上下内边距。
+            // 这一句是「胶囊与内容共用同一套尺寸」的关键：透镜不再猜内容多高，而是量出来的。
+            .background {
+                GeometryReader { g in
+                    Color.clear
+                        .onAppear { tabLabelHeight = max(tabLabelHeight, g.size.height) }
+                        .onChange(of: g.size.height) { _, newHeight in
+                            if newHeight > tabLabelHeight { tabLabelHeight = newHeight }
+                        }
+                }
+            }
+            .foregroundStyle(on ? Theme.accent : Color.secondary)
+            .frame(maxWidth: .infinity)
+            // U1：常规字号保持 dock 一行一高；辅助功能大字号下不锁死，让文字自己撑开
+            .frame(minHeight: Layout.dockHeight)
+            // 常规字号锁一行高（与 effectiveHeight 的 1.0 倍一致）；辅助功能字号让文字自己撑开
+            .frame(height: dynamicTypeSize.isAccessibilitySize ? nil : Layout.dockHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(t.title)
+        // 系统 TabBar 自带选中 trait，自绘必须自己补，否则 VoiceOver 听不出当前页
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    }
+
+    // MARK: 中间播放键（v2026-11-26 已移除）
+    //
+    // 用户反馈：底部 dock 的轮盘和悬浮窗（迷你条）里的轮盘重复，看着乱。
+    // 现在 dock 只保留 4 个导航键 —— 播放/暂停/进播放页仍然可以从上方迷你条点。
+    // 这里留注释而不是彻底删干净，是为了以后想加回来时知道曾经为什么去掉。
+    private func vinylDisc(size: CGFloat, spinning: Bool, dimmed: Bool = false) -> some View {
+        let coverSide = max(0, size - 6)      // 3pt 白边左右各一
+        return ZStack {
+            Circle().fill(DS.Palette.discVeil(dimmed: dimmed))
+
+            // 【v1.4.6 真修「重影」】
+            // 上一版把 coverFace 写在 TimelineView 闭包里 —— 名字叫「外面加载一次」，
+            // 实际每帧仍在闭包里重建 AsyncImage。录屏帧分析显示盘面每 0.7~1.2 秒
+            // 突然亮到暗再恢复，就是封面被反复重建。
+            // 现在改成「Image 只在外面加载一次 → 存进 @State → Timeline 只做 rotationEffect」。
+            if let img = coverImage {
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !spinning)) { ctx in
+                    img
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: coverSide, height: coverSide)
+                        .clipShape(Circle())
+                        .overlay(alignment: .center) {
+                            Circle()
+                                .fill(Color.black)
+                                .frame(width: coverSide * 0.16, height: coverSide * 0.16)
+                        }
+                        .rotationEffect(.degrees(vinyl.angle(at: ctx.date)))
+                }
+                .frame(width: coverSide, height: coverSide)
+            } else {
+                coverPlaceholder(side: coverSide)
+                    .frame(width: coverSide, height: coverSide)
+                    .clipShape(Circle())
+            }
+
+            // 3pt 白描边 + 外圈进度环（不参与旋转）
+            Circle()
+                .strokeBorder(DS.Palette.discRing, lineWidth: 3)
+                .frame(width: size, height: size)
+            Circle()
+                .trim(from: 0, to: CGFloat(progress))
+                .stroke(Theme.accent,
+                        style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .frame(width: size + 5, height: size + 5)
+                .allowsHitTesting(false)
+        }
+        .frame(width: size, height: size)
+        .saturation(dimmed ? 0 : 1)
+        .opacity(dimmed ? 0.65 : 1)
+        .onChange(of: spinSignature) { _, _ in pushSpinState() }
+        .onAppear { pushSpinState() }
+        .task(id: spinSignature) { pushSpinState() }
+    }
+
+    /// 封面只在这里下载一次，下载完存成 Image；Timeline 每帧只改角度。
+    private func loadCover() async {
+        let want = player.currentCoverUrl
+        // 换书：立刻清掉上一本的封面，不要「先显示旧书、下载完再突变」
+        coverImage = nil
+        // 和播放页/锁屏统一：无协议、协议相对、带空格中文都由 Layout.coverURL 归一（ui-detail 应修-5）
+        guard !want.isEmpty, let u = Layout.coverURL(want) else { return }
+        var req = URLRequest(url: u)
+        req.timeoutInterval = 15
+        do {
+            let (data, resp) = try await URLSession.shared.data(for: req)
+            guard let http = resp as? HTTPURLResponse, http.statusCode < 400 else { return }
+            // 下载期间用户可能又换了一本：只接受当前 URL 的结果
+            guard want == player.currentCoverUrl else { return }
+            // 预先按目标像素解码，交给 Timeline 的只是一张已解码小图
+            let side = max(1, Layout.dockPlayKey)
+            guard let img = downscale(data: data, side: side) else { return }
+            coverImage = img
+        } catch {
+            // 失败就保持占位，不抛
+        }
+    }
+
+    /// 把封面解码并缩到 dock 键尺寸，避免每帧在 Timeline 里对原图做 fill 布局。
+    private func downscale(data: Data, side: CGFloat) -> Image? {
+        guard let src = UIImage(data: data) else { return nil }
+        let target = CGSize(width: side * 3, height: side * 3)   // 3x 供 Retina
+        let fmt = UIGraphicsImageRendererFormat.default()
+        fmt.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: target, format: fmt)
+        let out = renderer.image { _ in
+            let scale = max(target.width / src.size.width, target.height / src.size.height)
+            let w = src.size.width * scale
+            let h = src.size.height * scale
+            src.draw(in: CGRect(x: (target.width - w) / 2, y: (target.height - h) / 2,
+                                width: w, height: h))
+        }
+        return Image(uiImage: out)
+    }
+
+    private func coverPlaceholder(side: CGFloat) -> some View {
+        ZStack {
+            LinearGradient(colors: [Theme.accent, Color.black],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            Image(systemName: "music.note")
+                .font(.system(size: side * 0.4))  // 按容器尺寸计算，非固定档位
+                .foregroundStyle(.white.opacity(0.8))
+        }
+    }
+
+    /// 影响旋转的输入签名（播放态 + 倍速 + 曲目）。
+    private var spinSignature: String {
+        let s = state
+        let playing = (s == .playing)
+        return "\(playing)-\(player.currentSpeed)-\(player.currentBookUrl)-\(player.nowPlaying)"
+    }
+
+    private func pushSpinState() {
+        vinyl.sync(playing: state == .playing,
+                   rate: player.currentSpeed,
+                   trackKey: player.currentBookUrl + "#" + player.nowPlaying)
+    }
+
+    private func playCircle<C: View>(size: CGFloat, fill: Color, foreground: Color,
+                                     @ViewBuilder content: () -> C) -> some View {
+        Circle()
+            .fill(fill)
+            .frame(width: size, height: size)
+            .overlay(content().foregroundStyle(foreground))
+    }
+
+    // MARK: 状态
+
+    /// 五种状态 → 五种视觉：空 / 加载中 / 播放中（含进度环）/ 已暂停 / 失败（红点）
+    private enum KeyState { case empty, loading, playing, paused, failed }
+
+    private var state: KeyState {
+        guard hasContent else { return .empty }
+        switch player.state {
+        case .playing: return .playing
+        case .loading: return .loading
+        case .error: return .failed
+        case .paused: return .paused
+        case .stopped: return .empty
+        }
+    }
+
+    /// 有当前集才算"有内容"（nowPlaying 是标题，空标题时也不能当成有）
+    private var hasMiniPlayer: Bool {
+        !player.nowPlaying.isEmpty && player.state != .stopped
+    }
+
+    private var hasContent: Bool {
+        !player.nowPlaying.isEmpty && player.state != .stopped
+    }
+
+    private var progress: Double {
+        let p = player.position
+        return p.isFinite ? min(1, max(0, p)) : 0
+    }
+
+    // 中间键已移除，保留此函数仅为将来可能的「长按进播放页」入口
+    @available(*, deprecated, message: "dock 中间键已移除")
+    private func handlePlayTap() {
+        guard hasContent else {
+            withAnimation(DS.Motion.adaptive(DS.Motion.snappy)) { showEmptyHint = true }
+            CrashLog.write("UI", "dock play tap with no content")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                withAnimation(DS.Motion.adaptive(DS.Motion.snappy)) { showEmptyHint = false }
+            }
+            return
+        }
+        // 【v1.4.5 回到原设计】用户原话："我不是说让你做成点一下开、点一下关，
+        // 而是说可以直接进入播放页面……开始做得挺好的，我只是让你增加了一点功能。"
+        // 所以中间键 = 进播放页（和最初一致）；播放/暂停仍然由播放页里的大按钮负责。
+        player.showFullScreen = true
+    }
+}
+
+// MARK: - 旋转时钟（中间键的海报转圈）
+
+/// 累加角度时钟。
+///
+/// 为什么不能用 `withAnimation(.linear.repeatForever(autoreverses: false))`：
+/// 那是「一次性动画」——暂停 = 移除动画，恢复 = 从头再播一遍，角度必然跳回 0。
+/// 用户明确要求「暂停停在当前角度，恢复从该角度继续」，所以只能自己累加。
+///
+/// 做法：
+///   · 观察 Player 的播放状态/倍速/曲目，状态变化时把「之前的累计角度」结算进
+///     `baseAngle`，然后换新的角速度继续跑；
+///   · 视图侧用 `TimelineView(.animation)` 每帧取 `angle(at:)`，没有任何 @State 变更，
+///     所以不会因为旋转触发 body 重建（这是它必须独立成 ObservableObject 的原因）。
+@MainActor
+final class CoverRotationClock: ObservableObject {
+
+    /// 基准：1.0 倍速下 20 秒转一圈 → 每秒 18°
+    static let degreesPerSecondAt1x: Double = 360.0 / 20.0
+
+    /// 上一次结算的时刻（也是当前分段的起点）
+    private var segmentStart = Date()
+    /// 已经走完的角度（跨倍速/暂停结算后的累计值）
+    private var baseAngle: Double = 0
+    /// 当前角速度（度/秒）；0 = 不转
+    private var speed: Double = 0
+
+
+
+    /// 由 BottomDock 在 body 求值时调用（幂等：参数没变就什么都不做）。
+    func sync(playing: Bool, rate: Double, trackKey: String) {
+        // 换曲：角度归零（新唱片从正面开始）
+        if trackKey != lastTrackKey {
+            lastTrackKey = trackKey
+            baseAngle = 0
+            segmentStart = Date()
+        }
+        let target = playing ? Self.degreesPerSecondAt1x * (rate.isFinite ? max(0.25, rate) : 1) : 0
+        settle(at: Date())
+        if target != speed {
+            // 只改角速度，绝不重置 baseAngle —— 倍速变化时角度必须连续
+            speed = target
+        }
+    }
+
+    /// 当前角度（度）。TimelineView 每帧调用。
+    func angle(at date: Date) -> Double {
+        let elapsed = max(0, date.timeIntervalSince(segmentStart))
+        return (baseAngle + speed * elapsed).truncatingRemainder(dividingBy: 360)
+    }
+
+    /// 把「已走过的角度」写进 baseAngle，并把新分段的起点设为 now。
+    private func settle(at now: Date) {
+        let elapsed = max(0, now.timeIntervalSince(segmentStart))
+        baseAngle = (baseAngle + speed * elapsed).truncatingRemainder(dividingBy: 360)
+        segmentStart = now
+    }
+
+    private var lastTrackKey: String = ""
+}
+
+/// dock 胶囊的玻璃：默认 dsGlass（零 GPU）；设置里打开实验开关才走真液态玻璃。
+/// 为什么要开关：layerEffect 每帧做多次纹理采样，迷你条 + dock 常驻底部时滚动掉帧（用户反馈「非常卡」）。
+private struct DockGlassStyle: ViewModifier {
+    let radius: CGFloat
+    @AppStorage("ting.glass.experimental.v1") private var glassExperimental = false
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if glassExperimental {
+            // 【Y1】真玻璃要"看得出折射"：strength 0.15→0.5、frost 0.30→0.12
+            // （frost 高会把折射糊掉，看起来像磨砂塑料；低 frost 才能看到边缘弯折）
+            content.liquidGlass(radius: radius, strength: 0.5, dispersion: 0.12, frost: 0.12, tint: .clear)
+        } else {
+            content.dsGlass(.container, radius: radius)
+        }
+    }
+}

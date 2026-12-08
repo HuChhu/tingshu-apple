@@ -1,0 +1,52 @@
+# SUPERSEDED: superseded by v3 login sample
+唔语 task-61 请求/响应样本（脱敏）
+
+1) 登录态来源
+GET shared_prefs/FlutterSharedPreferences.xml
+flutter.token = <JWT redacted, len=212, HS256>
+payload claims:
+{"username":"hu74820309","deviceId":"b160a22717248811","loginTime":1789344124365,"iat":1789344124}
+flutter.bindInfoSharedKey:
+{"type":"xm","phone":"<redacted>","isVip":false,"vipExpireTime":null,"ck":"<Ximalaya cookie redacted>"}
+
+2) login POST 尝试
+POST https://47.76.165.64:8899/user/login
+Content-Type: application/x-www-form-urlencoded
+body: username=hu74820309&password=&deviceId=b160a22717248811&token=<JWT redacted>
+HTTP/1.1 500 Internal Server Error
+Content-Type: application/json; charset=utf-8
+{"statusCode":500,"message":"Internal server error"}
+
+POST https://47.76.165.64:8899/user/login
+Content-Type: application/json
+{"username":"hu74820309","password":"","deviceId":"b160a22717248811","token":"<JWT redacted>"}
+HTTP/1.1 500 Internal Server Error
+{"statusCode":500,"message":"Internal server error"}
+
+POST https://47.76.165.64:8899/user/loginCheck
+body: token=<JWT redacted>
+HTTP/1.1 500 Internal Server Error
+{"statusCode":500,"message":"Internal server error"}
+
+3) Shark privileges
+GET https://app.sojan.top:7730/privileges
+Host: app.sojan.top
+User-Agent: Dart/3.12 (dart:io)
+x-shark-key: <placeholder>
+
+curl: --resolve app.sojan.top:7730:47.76.165.64
+HTTP/1.1 200 OK
+Server: nginx/1.20.1
+Content-Type: text/html
+Content-Length: 1606
+ETag: "6b083349-646"
+Last-Modified: Thu, 26 Nov 2026 13:25:29 GMT
+body: <!doctype html><html lang="zh-CN">...<title>1.3.14</title>...React SPA assets...</html>
+
+同样 --resolve app.sojan.top:7730:47.239.185.176 → HTTP 200 同页面。
+用 http:// 访问 7730 → HTTP 400 "plain HTTP request was sent to HTTPS port".
+app.sojan.top DNS NXDOMAIN；223.6.6.6/resolve?name=app.sojan.top 返回 []。
+
+4) 结论
+- login POST 未取得 200；当前登录态仍有效（user/detail 正常），未退出会话。
+- Shark /privileges 已用备用 IP 访问成功，返回 SPA HTML；x-shark-key 真实值与业务权益 API 未取得。

@@ -1,0 +1,83 @@
+{
+ "ret": 200,
+ "data": {
+  "currentUid": 0,
+  "total": 3000,
+  "pageNum": 1,
+  "pageSize": 20,
+  "albums": [
+   {
+    "albumId": 128447172,
+    "albumPlayCount": 306694,
+    "albumTrackCount": 1758,
+    "albumCoverPath": "storages/e5c7-audiofreehighqps/82/3A/GKwRIDoOU3ycAAjpUgTGP7x7.jpg",
+    "albumTitle": "穿越之凤惊天下|雪凡心&夜九觞|惊世医妃",
+    "albumUserNickName": "TME女频剧场",
+    "anchorId": 599060431,
+    "anchorGrade": 1,
+    "mvpGrade": 8,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 0,
+    "anchorUrl": "/zhubo/599060431",
+    "albumUrl": "/album/128447172",
+    "intro": "她，雪凡心，二十一世纪赫赫有名的医学天才，却穿越到镇国公呆呆傻傻的废材小姐身...",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 127038245,
+    "albumPlayCount": 167327,
+    "albumTrackCount": 1659,
+    "albumCoverPath": "storages/34f2-audiofreehighqps/C3/13/GKwRIUEOLhLHAAoyYwS3cg34.jpg",
+    "albumTitle": "如意小郎君|穿越|多位女主|搞笑轻松|多人精品喜剧",
+    "albumUserNickName": "TME女频剧场",
+    "anchorId": 599060431,
+    "anchorGrade": 1,
+    "mvpGrade": 8,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 0,
+    "anchorUrl": "/zhubo/599060431",
+    "albumUrl": "/album/127038245",
+    "intro": "21世纪双料硕士，魂穿古代。没有戒指，没有系统，没有白胡子老爷爷，连关于这个世...",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 128334086,
+    "albumPlayCount": 172371,
+    "albumTrackCount": 1804,
+    "albumCoverPath": "storages/48df-audiofreehighqps/A7/6F/GAqh6-4OUJ2fAAiCugTFJMBO.jpg",
+    "albumTitle": "鬼手毒医|毒医辣妻|鬼手天医|强强对决|虐渣开大|爽辣开撕",
+    "albumUserNickName": "TME女频剧场",
+    "anchorId": 599060431,
+    "anchorGrade": 1,
+    "mvpGrade": 8,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 0,
+    "anchorUrl": "/zhubo/599060431",
+    "albumUrl": "/album/128334086",
+    "intro": "她，唐心，堂堂二十一世纪鬼手天医，一朝重生，竟成五岁孩童被困笼中？真是叔可忍...",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   }
+  ]
+ }
+}

@@ -1,0 +1,187 @@
+{
+ "ret": 200,
+ "data": {
+  "metadata": [
+   {
+    "id": 10787,
+    "displayName": "小说分类",
+    "name": "小说分类",
+    "metadataValues": [
+     {
+      "id": 5162,
+      "displayName": "男频",
+      "name": "男频",
+      "metadataValues": [
+       {
+        "id": 11505,
+        "displayName": "情节",
+        "name": "情节",
+        "metadataValues": [
+         {
+          "id": 1280,
+          "displayName": "穿越",
+          "name": "穿越"
+         },
+         {
+          "id": 1325,
+          "displayName": "重生",
+          "name": "重生"
+         },
+         {
+          "id": 11125,
+          "displayName": "系统流",
+          "name": "系统流"
+         }
+        ]
+       },
+       {
+        "id": 11506,
+        "displayName": "恋爱",
+        "name": "恋爱",
+        "metadataValues": [
+         {
+          "id": 1280,
+          "displayName": "穿越",
+          "name": "穿越"
+         },
+         {
+          "id": 1325,
+          "displayName": "重生",
+          "name": "重生"
+         },
+         {
+          "id": 11125,
+          "displayName": "系统流",
+          "name": "系统流"
+         }
+        ]
+       },
+       {
+        "id": 11507,
+        "displayName": "角色",
+        "name": "角色",
+        "metadataValues": [
+         {
+          "id": 1280,
+          "displayName": "穿越",
+          "name": "穿越"
+         },
+         {
+          "id": 1325,
+          "displayName": "重生",
+          "name": "重生"
+         },
+         {
+          "id": 11125,
+          "displayName": "系统流",
+          "name": "系统流"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": 5163,
+      "displayName": "女频",
+      "name": "女频",
+      "metadataValues": [
+       {
+        "id": 11511,
+        "displayName": "情节",
+        "name": "情节",
+        "metadataValues": [
+         {
+          "id": 1280,
+          "displayName": "穿越",
+          "name": "穿越"
+         },
+         {
+          "id": 11362,
+          "displayName": "穿书",
+          "name": "穿书"
+         },
+         {
+          "id": 11304,
+          "displayName": "快穿",
+          "name": "快穿"
+         }
+        ]
+       },
+       {
+        "id": 11512,
+        "displayName": "恋爱",
+        "name": "恋爱",
+        "metadataValues": [
+         {
+          "id": 1280,
+          "displayName": "穿越",
+          "name": "穿越"
+         },
+         {
+          "id": 11362,
+          "displayName": "穿书",
+          "name": "穿书"
+         },
+         {
+          "id": 11304,
+          "displayName": "快穿",
+          "name": "快穿"
+         }
+        ]
+       },
+       {
+        "id": 11513,
+        "displayName": "角色",
+        "name": "角色",
+        "metadataValues": [
+         {
+          "id": 1280,
+          "displayName": "穿越",
+          "name": "穿越"
+         },
+         {
+          "id": 11362,
+          "displayName": "穿书",
+          "name": "穿书"
+         },
+         {
+          "id": 11304,
+          "displayName": "快穿",
+          "name": "快穿"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": 10787,
+    "displayName": "播讲形式",
+    "name": "播讲形式",
+    "metadataValues": [
+     {
+      "id": 4363,
+      "displayName": "多人",
+      "name": "多人"
+     },
+     {
+      "id": 4362,
+      "displayName": "双人",
+      "name": "双人"
+     },
+     {
+      "id": 4361,
+      "displayName": "单人",
+      "name": "单人"
+     }
+    ]
+   },
+   {
+    "id": 10787,
+    "displayName": "书籍荣誉",
+    "name": "书籍荣誉"
+   }
+  ]
+ }
+}

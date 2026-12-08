@@ -1,0 +1,1171 @@
+import SwiftUI
+import UIKit
+
+// MARK: - 音质
+
+/// 下载音质。**只映射引擎真实给出的档位**（EpisodeRow.qualityOptions / SharedBridge.qualities），
+/// 引擎没给某一档就置灰，不自己编一个档位出来。
+enum DownloadQuality: String, CaseIterable, Identifiable, Codable {
+    case standard, high, ultra, lossless
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .standard: return "标准"
+        case .high: return "高清"
+        case .ultra: return "超清"
+        case .lossless: return "无损"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .standard: return "64k"
+        case .high: return "128k"
+        case .ultra: return "320k"
+        case .lossless: return "FLAC"
+        }
+    }
+
+    /// 在引擎的 `label|url` 档位表里找这一档，找不到返回 nil（= 源没提供）
+    func label(in options: String) -> String? {
+        for line in options.split(separator: "\n") {
+            let parts = line.split(separator: "|", maxSplits: 1)
+            guard parts.count == 2, let first = parts.first else { continue }
+            let label = String(first)
+            let l = label.lowercased()
+            switch self {
+            case .lossless:
+                if l.contains("flac") { return label }
+            case .ultra:
+                if l.contains("320") { return label }
+            case .high:
+                if l.contains("128") || l.contains("120") { return label }
+            case .standard:
+                if l.contains("64") || l.contains("24") || l.contains("标准") { return label }
+            }
+        }
+        return nil
+    }
+}
+
+// MARK: - 模式
+
+enum DownloadMode: String, CaseIterable, Identifiable, Codable {
+    /// 存进 Documents/TingshuDownloads，可导出到「文件」App
+    case local
+    /// 存进 AudioCache 缓存目录，缓存管理里能一并统计/清理
+    case cache
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .local: return "下载到本地"
+        case .cache: return "存为缓存"
+        }
+    }
+
+    /// [CI 修复] 落库用的是 LocalStore.DownloadRecord.Mode（同名不同型），这里显式转换一次，
+    /// 两边 rawValue 一致（local/cache），不要在调用点各写一遍。
+    var recordMode: LocalStore.DownloadRecord.Mode {
+        LocalStore.DownloadRecord.Mode(rawValue: rawValue) ?? .cache
+    }
+
+    var shortTitle: String {
+        switch self {
+        case .local: return "本地"
+        case .cache: return "缓存"
+        }
+    }
+
+    var hint: String {
+        switch self {
+        case .local: return "保存在 App 的文档目录，可导出到「文件」App"
+        case .cache: return "存进缓存目录，不导出；可在「缓存管理」里清理"
+        }
+    }
+}
+
+// MARK: - 传输层（真实进度）
+
+/// 只负责「把 URL 拉到临时文件」并回报**真实字节数**（didWriteData 给的是已写/总字节）。
+/// 一次只跑一个任务：下载管理器串行调度，pause/resume 靠 resumeData。
+final class DownloadSession: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    static let shared = DownloadSession()
+
+    var onProgress: ((String, Int64, Int64) -> Void)?
+    var onDone: ((String, URL) -> Void)?
+    var onFail: ((String, Error?, Data?) -> Void)?
+
+    lazy var session: URLSession = {
+        let cfg = URLSessionConfiguration.default
+        cfg.timeoutIntervalForRequest = 30
+        cfg.timeoutIntervalForResource = 3600
+        cfg.httpMaximumConnectionsPerHost = 1
+        return URLSession(configuration: cfg, delegate: self, delegateQueue: nil)
+    }()
+
+    func makeTask(id: String, url: URL, headers: [String: String]) -> URLSessionDownloadTask {
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 60
+        // 引擎给的取地址结果带 headers（Referer/UA 之类），下载请求必须原样带上，否则 CDN 403
+        for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
+        let t = session.downloadTask(with: req)
+        t.taskDescription = id
+        return t
+    }
+
+    func makeResumeTask(id: String, data: Data) -> URLSessionDownloadTask {
+        let t = session.downloadTask(withResumeData: data)
+        t.taskDescription = id
+        return t
+    }
+
+    func urlSession(_ s: URLSession, downloadTask: URLSessionDownloadTask,
+                    didWriteData bytes: Int64, totalBytesWritten: Int64,
+                    totalBytesExpectedToWrite: Int64) {
+        onProgress?(downloadTask.taskDescription ?? "", totalBytesWritten, totalBytesExpectedToWrite)
+    }
+
+    func urlSession(_ s: URLSession, downloadTask: URLSessionDownloadTask,
+                    didFinishDownloadingTo location: URL) {
+        // [审查6 R1] URLSession 不会把 404/403 当错误：风控页/错误页也会走到这里。
+        // 不判状态码就会把 HTML 存成 .m4a，用户导出后是坏文件、下载管理却显示成功。
+        let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
+        if !(200..<300).contains(status) {
+            try? FileManager.default.removeItem(at: location)
+            onFail?(downloadTask.taskDescription ?? "", NSError(
+                domain: "Download", code: status,
+                userInfo: [NSLocalizedDescriptionKey: "服务器返回 HTTP \(status)"]), nil)
+            return
+        }
+        // 同前：先挪到自己的临时文件，再交给上层
+        let tmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("dl-" + UUID().uuidString + ".m4a")
+        do {
+            try FileManager.default.moveItem(at: location, to: tmp)
+            onDone?(downloadTask.taskDescription ?? "", tmp)
+        } catch {
+            onFail?(downloadTask.taskDescription ?? "", error, nil)
+        }
+    }
+
+    func urlSession(_ s: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        // 成功路径由 didFinishDownloadingTo 处理，这里只报真正的失败（含取消）
+        guard let error else { return }
+        let data = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data
+        onFail?(task.taskDescription ?? "", error, data)
+    }
+}
+
+// MARK: - 下载管理器
+
+@MainActor
+final class DownloadManager: ObservableObject {
+    static let shared = DownloadManager()
+
+    @Published private(set) var records: [LocalStore.DownloadRecord] = []
+    /// 正在跑的 record id（nil = 空闲）
+    @Published private(set) var activeID: String?
+
+    private var task: URLSessionDownloadTask?
+    private var resumeData: [String: Data] = [:]
+    /// 正在用 resumeData 续传的 id：续传失败（签名 URL 过期）时要能识别出来并从头重下
+    private var resumingIDs: Set<String> = []
+    /// 已经因为「续传失败」重来过一次的 id：只重试一次，避免死循环
+    private var resumeRetried: Set<String> = []
+    /// 用户主动暂停的 id：用来区分「暂停」和「失败」（取消也会回调 didCompleteWithError）
+    private var pausedIDs: Set<String> = []
+    /// 每条任务实际取到的扩展名：无损档有 .flac 和 **.wav** 两种（实测哈利·波特是 .wav），
+    /// 只看档位标签会写错扩展名，导出到「文件」App 就播不了。
+    private var resolvedExt: [String: String] = [:]
+    private var lastPersist = Date.distantPast
+    /// U1：进度 UI 刷新的节流时间（每 500ms 最多一次；最后一包强制放行）
+    private var lastProgressUIAt = Date.distantPast
+
+    private init() {
+        // [迁移] 旧目录 Documents/TingshuDownloads → 新目录 Documents/我的听书，
+        // 老用户已下载的文件不能丢；同名已存在就跳过（新目录优先）。
+        Self.migrateOldDownloadsDir()
+        var loaded = LocalStore.loadDownloads()
+        // [W4 断点续传] 先把落盘的续传数据捞回来，再判断每条记录是「可续传」还是「要重下」
+        resumeData = DownloadResumeStore.loadAll()
+        for i in loaded.indices where loaded[i].state == .downloading || loaded[i].state == .waiting {
+            loaded[i].state = .paused
+            loaded[i].errorText = resumeData[loaded[i].id] == nil
+                ? "上次下载被中断，点继续会重新开始"
+                : "上次下载被中断，已保存进度，点继续接着下"
+        }
+        records = loaded
+        LocalStore.saveDownloads(loaded)
+
+        DownloadSession.shared.onProgress = { [weak self] id, written, total in
+            Task { @MainActor in self?.handleProgress(id: id, written: written, total: total) }
+        }
+        DownloadSession.shared.onDone = { [weak self] id, tmp in
+            Task { @MainActor in self?.handleDone(id: id, tmp: tmp) }
+        }
+        DownloadSession.shared.onFail = { [weak self] id, error, data in
+            Task { @MainActor in self?.handleFail(id: id, error: error, resumeData: data) }
+        }
+        pump()
+    }
+
+    // MARK: 入队
+
+    /// 整本下载：只挑可播的集，已在队列里的自动跳过
+    @discardableResult
+    func enqueue(book: SharedBridge.BookCard, sourceId: String,
+                 episodes: [SharedBridge.EpisodeRow],
+                 quality: DownloadQuality, mode: DownloadMode) -> Int {
+        // 先记一次书名/封面/总集数：下载管理首页按书聚合要用它（封面就是「点进去海报」）
+        LocalStore.rememberDownloadMeta(bookUrl: book.bookUrl, title: book.title,
+                                        coverUrl: book.coverUrl,
+                                        totalEpisodes: Int(book.trackCount))
+        var added = 0
+        for ep in episodes where ep.playable && ep.trackId > 0 {
+            if add(book: book, sourceId: sourceId, ep: ep, quality: quality, mode: mode) { added += 1 }
+        }
+        persist(force: true)
+        pump()
+        return added
+    }
+
+    @discardableResult
+    func enqueue(book: SharedBridge.BookCard, sourceId: String,
+                 episode: SharedBridge.EpisodeRow,
+                 quality: DownloadQuality, mode: DownloadMode) -> Bool {
+        LocalStore.rememberDownloadMeta(bookUrl: book.bookUrl, title: book.title,
+                                        coverUrl: book.coverUrl,
+                                        totalEpisodes: Int(book.trackCount))
+        let ok = add(book: book, sourceId: sourceId, ep: episode, quality: quality, mode: mode)
+        persist(force: true)
+        pump()
+        return ok
+    }
+
+    private func add(book: SharedBridge.BookCard, sourceId: String,
+                     ep: SharedBridge.EpisodeRow,
+                     quality: DownloadQuality, mode: DownloadMode) -> Bool {
+        // [验收 R1] id 以前不含 mode：同一集被缓存过（done）就永远下不到本地，
+        // 还提示「已在下载队列里」，可本地分组里根本没有它。现在 id 带 mode，
+        // 查重也按 (bookUrl, trackId, mode) 三元组，两个模式互不阻塞。
+        let id = book.bookUrl + "#" + mode.rawValue + "#" + String(ep.trackId)
+        if let idx = records.firstIndex(where: {
+            $0.bookUrl == book.bookUrl && $0.trackId == ep.trackId && $0.mode == mode.recordMode
+        }) {
+            // 已有记录：只有失败/暂停的才重新排队，已完成的再来一次会被用户当成重复下载
+            switch records[idx].state {
+            case .failed, .paused:
+                records[idx].state = .waiting
+                records[idx].errorText = nil
+                records[idx].mode = mode.recordMode
+                records[idx].qualityTitle = quality.rawValue
+                return true
+            default:
+                return false
+            }
+        }
+        records.append(LocalStore.DownloadRecord(
+            id: id,
+            bookUrl: book.bookUrl,
+            bookTitle: book.title,
+            trackId: ep.trackId,
+            index: ep.index,
+            episodeTitle: ep.title,
+            sourceId: sourceId,
+            qualityTitle: quality.rawValue,
+            qualityLabel: "",
+            mode: mode.recordMode,
+            state: .waiting,
+            bytesWritten: 0,
+            totalBytes: 0,
+            relativePath: nil,
+            errorText: nil,
+            createdAt: Date(),
+            qualityOptions: ep.qualityOptions
+        ))
+        return true
+    }
+
+    // MARK: 调度
+
+    private func pump() {
+        guard activeID == nil else { return }
+        guard let next = records.first(where: { $0.state == .waiting }) else { return }
+        start(next)
+    }
+
+    private func start(_ rec: LocalStore.DownloadRecord) {
+        activeID = rec.id
+        // [审查6 R3] 缓存模式：播放器可能已经缓存过这一集。命中就直接标完成，
+        // 不重复下一次（省流量，也避免两边同时 remove+move 打架）。
+        if rec.mode == .cache,
+           let hit = AudioCache.playableCachedFile(bookUrl: rec.bookUrl, trackId: rec.trackId) {
+            let size = (try? FileManager.default.attributesOfItem(atPath: hit.path))?[.size] as? NSNumber
+            update(rec.id) {
+                $0.state = .done
+                $0.relativePath = Self.relativePath(for: hit, mode: .cache)
+                $0.bytesWritten = size?.int64Value ?? 0
+                $0.totalBytes = $0.bytesWritten
+                $0.errorText = nil
+            }
+            persist(force: true)
+            activeID = nil
+            pump()
+            return
+        }
+        update(rec.id) { $0.state = .downloading; $0.errorText = nil }
+        persist(force: true)
+
+        // 已经暂停过的：有 resumeData 就续传，没有就从头来
+        if let data = resumeData[rec.id] {
+            resumeData.removeValue(forKey: rec.id)
+            resumingIDs.insert(rec.id)
+            if let t = launch(rec.id, resume: data) { task = t; t.resume(); return }
+            resumingIDs.remove(rec.id)
+        }
+
+        Task { [weak self] in
+            guard let self else { return }
+            let resolved = await Self.resolve(rec)
+            await MainActor.run {
+                guard let url = resolved.url else {
+                    self.activeID = nil
+                    self.task = nil
+                    self.update(rec.id) {
+                        $0.state = .failed
+                        $0.errorText = resolved.reason
+                    }
+                    self.persist(force: true)
+                    self.pump()
+                    return
+                }
+                // [审查2 R6] resolve 是网络请求，期间用户可能已经点了暂停：
+                // 以前这里无条件 resume，结果"已暂停"却继续下载直到完成。
+                guard self.activeID == rec.id else {
+                    CrashLog.write("DL", "resolve done but paused \(rec.id)")
+                    return
+                }
+                self.update(rec.id) { $0.qualityLabel = resolved.label }
+                if let e = Self.extOf(url: url) { self.resolvedExt[rec.id] = e }
+                let t = DownloadSession.shared.makeTask(id: rec.id, url: url, headers: resolved.headers)
+                self.task = t
+                t.resume()
+                CrashLog.write("DL", "start \(rec.id) \(resolved.label) \(url.host ?? "?")")
+            }
+        }
+    }
+
+    private func launch(_ id: String, resume: Data) -> URLSessionDownloadTask? {
+        let t = DownloadSession.shared.makeResumeTask(id: id, data: resume)
+        return t
+    }
+
+    /// 解析这一集的真实音频地址：优先用引擎给的档位表（真实可播档），没有再走取地址桥
+    nonisolated private static func resolve(_ rec: LocalStore.DownloadRecord) async
+        -> (url: URL?, label: String, headers: [String: String], reason: String) {
+        var options = rec.qualityOptions
+        if options.isEmpty, rec.trackId > 0 {
+            // 引擎接口：按需探测真实档位（失败原样返回 known，不会抛）
+            options = await SharedBridge.qualities(sourceId: rec.sourceId,
+                                                   trackId: rec.trackId,
+                                                   known: "")
+        }
+        if !options.isEmpty {
+            // 用户选的档位在不在？在就用它，不在就退到最高档（和播放器同一套挑选逻辑）
+            let wantedLabel = DownloadQuality(rawValue: rec.qualityTitle)?.label(in: options)
+            let label = wantedLabel ?? options.split(separator: "\n").compactMap { line -> String? in
+                line.split(separator: "|", maxSplits: 1).first.map(String.init)
+            }.first ?? ""
+            // [CI 修复] Player 是 @MainActor，纯函数也要在主 actor 上调；下载传输层在后台队列。
+            let pickedURL: String? = await MainActor.run { Player.pickQualityURL(options, pref: label) }
+            if let urlString = pickedURL, let u = URL(string: urlString) {
+                return (u, label, [:], "")
+            }
+        }
+        // 档位表为空 / 全是网页地址：走原来的取地址桥（和播放器一条路），headers 一并带上
+        let input = rec.trackId > 0 ? String(rec.trackId) : rec.bookUrl
+        if let audio = await SharedBridge.audio(sourceId: rec.sourceId, url: input),
+           !audio.url.isEmpty, let u = URL(string: audio.url) {
+            let headers = audio.headers as? [String: String] ?? [:]
+            return (u, "默认", headers, "")
+        }
+        return (nil, "", [:], SharedBridge.lastAudioError ?? "取不到音频地址（可能未登录或该集无直链）")
+    }
+
+    // MARK: 回调
+
+    private func handleProgress(id: String, written: Int64, total: Int64) {
+        // U1：URLSession 每收一块就回调一次，3000 集的下载页会被拖着重算分组。
+        // UI 每 500ms 最多刷一次；最后一包（written >= total）强制放行，进度条能满格。
+        let now = Date()
+        if now.timeIntervalSince(lastProgressUIAt) < 0.5,
+           !(total > 0 && written >= total) { return }
+        lastProgressUIAt = now
+        guard let idx = records.firstIndex(where: { $0.id == id }) else { return }
+        records[idx].bytesWritten = written
+        if total > 0 { records[idx].totalBytes = total }
+        // 进度回调很密：界面每次刷新，落盘降频
+        persist(force: false)
+    }
+
+    private func handleDone(id: String, tmp: URL) {
+        defer {
+            activeID = nil
+            task = nil
+            // [W4] 下载完成：内存与磁盘的续传数据都不再需要
+            resumeData.removeValue(forKey: id)
+            resumingIDs.remove(id)
+            DownloadResumeStore.remove(for: id)
+            persist(force: true)
+            pump()
+        }
+        guard let idx = records.firstIndex(where: { $0.id == id }) else {
+            try? FileManager.default.removeItem(at: tmp)
+            return
+        }
+        let rec = records[idx]
+        do {
+            let dst = try Self.destination(for: rec, ext: resolvedExt[id])
+            try? FileManager.default.removeItem(at: dst)
+            try FileManager.default.createDirectory(at: dst.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+            try FileManager.default.moveItem(at: tmp, to: dst)
+            // [审查6 R1] 再用魔数复核一次：不是音频就删掉并标失败，别让"下载成功"骗人。
+            if !AudioCache.looksLikeAudio(dst) {
+                try? FileManager.default.removeItem(at: dst)
+                throw NSError(domain: "Download", code: -2,
+                              userInfo: [NSLocalizedDescriptionKey: "下载到的不是音频文件（可能被风控页替换）"])
+            }
+            let size = (try? FileManager.default.attributesOfItem(atPath: dst.path))?[.size] as? NSNumber
+            records[idx].state = .done
+            records[idx].relativePath = Self.relativePath(for: dst, mode: rec.mode)
+            records[idx].bytesWritten = size?.int64Value ?? records[idx].bytesWritten
+            records[idx].totalBytes = records[idx].bytesWritten
+            records[idx].errorText = nil
+            CrashLog.write("DL", "done \(rec.id) bytes=\(records[idx].bytesWritten) mode=\(rec.mode.rawValue)")
+        } catch {
+            // [审查2 R1] 失败必须清临时文件：否则每失败一次就在沙盒 tmp 留一份几十 MB 的 dl-*.m4a。
+            try? FileManager.default.removeItem(at: tmp)
+            records[idx].state = .failed
+            records[idx].errorText = "保存失败：" + error.localizedDescription
+            CrashLog.write("DL", "save failed \(rec.id) \(error.localizedDescription.prefix(80))")
+        }
+    }
+
+    private func handleFail(id: String, error: Error?, resumeData data: Data?) {
+        guard let idx = records.firstIndex(where: { $0.id == id }) else { return }
+        if pausedIDs.contains(id) {
+            // 用户主动暂停：不动状态（pause() 已经写过 paused），只收下 resumeData
+            if let data {
+                self.resumeData[id] = data
+                DownloadResumeStore.save(data, for: id)
+            }
+            resumingIDs.remove(id)
+            return
+        }
+        // [W4 关键兜底] 用 resumeData 续传失败：喜马音频是带签名的临时 URL，
+        // 地址过期后续传必失败（NSURLErrorDomain -1008 / 416 等）。
+        // 处理：删掉 resumeData → 记录退回 waiting → pump() 重新取地址从头下；
+        // 每个 id 只这样重试一次，避免「续传→失败→续传」死循环。
+        if resumingIDs.remove(id) != nil, !resumeRetried.contains(id) {
+            resumeRetried.insert(id)
+            self.resumeData.removeValue(forKey: id)
+            DownloadResumeStore.remove(for: id)
+            records[idx].state = .waiting
+            records[idx].errorText = nil
+            records[idx].bytesWritten = 0
+            activeID = nil
+            task = nil
+            persist(force: true)
+            let why = error.map { String($0.localizedDescription.prefix(60)) } ?? "?"
+            CrashLog.write("DL", "resume expired, restart fresh id=" + id + " err=" + why)
+            pump()
+            return
+        }
+        // 普通失败也把续传进度留下：下次点重试/继续还能接着下
+        if let data {
+            self.resumeData[id] = data
+            DownloadResumeStore.save(data, for: id)
+        }
+        records[idx].state = .failed
+        records[idx].errorText = (error?.localizedDescription).map { String($0.prefix(120)) } ?? "下载失败"
+        activeID = nil
+        task = nil
+        persist(force: true)
+        CrashLog.write("DL", "fail \(id) \((error?.localizedDescription ?? "?").prefix(80))")
+        pump()
+    }
+
+    // MARK: 用户操作
+
+    func pause(_ id: String) {
+        guard activeID == id, let t = task else {
+            // 还没开始下的直接标记暂停
+            update(id) { $0.state = .paused }
+            persist(force: true)
+            pump()
+            return
+        }
+        pausedIDs.insert(id)
+        update(id) { $0.state = .paused }
+        t.cancel { [weak self] data in
+            Task { @MainActor in
+                guard let self else { return }
+                if let data {
+                    self.resumeData[id] = data
+                    // [W4] 落盘：切后台被杀 / 崩溃后还能接着下
+                    DownloadResumeStore.save(data, for: id)
+                    self.resumingIDs.remove(id)
+                }
+                self.pausedIDs.remove(id)
+                self.activeID = nil
+                self.task = nil
+                self.persist(force: true)
+                self.pump()
+            }
+        }
+    }
+
+    func resume(_ id: String) {
+        update(id) { $0.state = .waiting; $0.errorText = nil }
+        persist(force: true)
+        pump()
+    }
+
+    func retry(_ id: String) {
+        update(id) { $0.state = .waiting; $0.bytesWritten = 0; $0.errorText = nil }
+        resumeData.removeValue(forKey: id)
+        persist(force: true)
+        pump()
+    }
+
+    /// 把旧下载目录整体搬到「我的听书」下，保留书名子目录结构。
+    static func migrateOldDownloadsDir() {
+        let fm = FileManager.default
+        guard let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let old = docs.appendingPathComponent("TingshuDownloads", isDirectory: true)
+        let new = docs.appendingPathComponent("我的听书", isDirectory: true)
+        guard fm.fileExists(atPath: old.path) else { return }
+        try? fm.createDirectory(at: new, withIntermediateDirectories: true)
+        let kids = (try? fm.contentsOfDirectory(at: old, includingPropertiesForKeys: nil)) ?? []
+        for src in kids {
+            let dst = new.appendingPathComponent(src.lastPathComponent)
+            if fm.fileExists(atPath: dst.path) { continue }
+            try? fm.moveItem(at: src, to: dst)
+        }
+        if ((try? fm.contentsOfDirectory(at: old, includingPropertiesForKeys: nil)) ?? []).isEmpty {
+            try? fm.removeItem(at: old)
+        }
+    }
+
+    /// [验收 R2] 清空缓存目录后调用：把 cache 模式、文件已不在的记录标成失败，
+    /// 避免列表还显示「已缓存 N 集 / X MB」、导出拿到死链。
+    func markCacheFilesMissing() {
+        var changed = false
+        for i in records.indices where records[i].mode == .cache {
+            guard records[i].state == .done else { continue }
+            let path = Self.fileURL(for: records[i])
+            let exists = path.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+            if !exists {
+                records[i].state = .failed
+                records[i].errorText = "缓存已被清理，可重新下载"
+                records[i].bytesWritten = 0
+                changed = true
+            }
+        }
+        if changed { persist(force: true) }
+    }
+
+    /// 这一集有没有可用的续传数据（UI 用来显示「可续传」标记）
+    func hasResumeData(_ id: String) -> Bool {
+        resumeData[id] != nil || DownloadResumeStore.has(for: id)
+    }
+
+    func remove(_ id: String) {
+        if let url = records.first(where: { $0.id == id }).flatMap(Self.fileURL(for:)) {
+            try? FileManager.default.removeItem(at: url)
+        }
+        if activeID == id {
+            task?.cancel()
+            task = nil
+            activeID = nil
+        }
+        resumeData.removeValue(forKey: id)
+        resumingIDs.remove(id)
+        DownloadResumeStore.remove(for: id)
+        records.removeAll { $0.id == id }
+        LocalStore.saveDownloads(records)
+        pump()
+    }
+
+    func removeAllFinished() {
+        for rec in records where rec.state == .done {
+            if let url = Self.fileURL(for: rec) { try? FileManager.default.removeItem(at: url) }
+        }
+        records.removeAll { $0.state == .done }
+        LocalStore.saveDownloads(records)
+    }
+
+    // MARK: 落盘
+
+    private func update(_ id: String, _ body: (inout LocalStore.DownloadRecord) -> Void) {
+        guard let idx = records.firstIndex(where: { $0.id == id }) else { return }
+        body(&records[idx])
+    }
+
+    private func persist(force: Bool) {
+        let now = Date()
+        guard force || now.timeIntervalSince(lastPersist) > 1.0 else { return }
+        lastPersist = now
+        LocalStore.saveDownloads(records)
+    }
+
+    // MARK: 路径
+
+    static var documentsDir: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    }
+
+    static func safeName(_ raw: String) -> String {
+        let bad = CharacterSet(charactersIn: "/\\:*?\"<>|\n\r\t")
+        let cleaned = raw.components(separatedBy: bad).joined(separator: "_")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        var name = cleaned.isEmpty ? "未命名" : cleaned
+        // [审查2 R4] "." / ".." 会被 appendingPathComponent 当成路径语义，能把文件写到目录外。
+        if name == "." || name == ".." { name = "未命名" }
+        return String(name.prefix(60))
+    }
+
+    /// 落盘扩展名：按实际档位标签判断（无损 = flac），拿不准就用 m4a。
+    static func fileExtension(for rec: LocalStore.DownloadRecord) -> String {
+        let l = (rec.qualityLabel + " " + rec.qualityTitle).lowercased()
+        if l.contains("fhq") || l.contains("flac") || l.contains("lossless") || l.contains("无损") {
+            return "flac"
+        }
+        return "m4a"
+    }
+
+    /// 从真实地址里取扩展名；只认能播的那几种，认不出返回 nil（回落按档位标签猜）。
+    static func extOf(url: URL) -> String? {
+        let e = url.pathExtension.lowercased()
+        return ["mp3", "m4a", "aac", "flac", "wav", "mnac", "mp4"].contains(e) ? e : nil
+    }
+
+    static func destination(for rec: LocalStore.DownloadRecord, ext: String? = nil) throws -> URL {
+        switch rec.mode {
+        case .local:
+            let dir = documentsDir
+                .appendingPathComponent("我的听书", isDirectory: true)
+                .appendingPathComponent(safeName(rec.bookTitle), isDirectory: true)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let idx = rec.index > 0 ? String(format: "%04d", rec.index) : String(rec.trackId)
+            // [实测] 无损档下发的就是 .flac；写死 .m4a 导出去在「文件」App 里按扩展名播不了。
+            // 优先用真实地址的扩展名，其次才按档位标签猜
+            let useExt = ext ?? Self.fileExtension(for: rec)
+            return dir.appendingPathComponent(idx + "-" + safeName(rec.episodeTitle) + "." + useExt)
+        case .cache:
+            _ = AudioCache.ensureDir(bookUrl: rec.bookUrl)
+            return AudioCache.file(bookUrl: rec.bookUrl, trackId: rec.trackId, ext: ext ?? "m4a")
+        }
+    }
+
+    static func relativePath(for url: URL, mode: LocalStore.DownloadRecord.Mode) -> String? {
+        let base = mode == .local ? documentsDir : AudioCache.rootDir
+        let bp = base.standardizedFileURL.path
+        let fp = url.standardizedFileURL.path
+        guard fp.hasPrefix(bp) else { return nil }
+        return String(fp.dropFirst(bp.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+    }
+
+
+    static func fileURL(for rec: LocalStore.DownloadRecord) -> URL? {
+        guard let rel = rec.relativePath, !rel.isEmpty else { return nil }
+        let base = rec.mode == .local ? documentsDir : AudioCache.rootDir
+        let url = base.appendingPathComponent(rel)
+        // [验收 R2] 文件可能已被「清理缓存」或系统清掉：导出前必须确认存在，
+        // 否则 ShareSheet 会拿到一个不存在的 URL（表现为点了没反应）。
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        return url
+    }
+
+    /// 已完成条目的总占用（用真实落盘字节，不用估算）
+    var totalBytes: Int64 {
+        records.filter { $0.state == .done }.reduce(0) { $0 + $1.bytesWritten }
+    }
+}
+
+/// 书封面兜底：meta → 收藏 → 最近播放（列表卡片与详情页共用）。
+func downloadBookCover(bookUrl: String, meta: LocalStore.DownloadBookMeta?) -> String {
+    if let c = meta?.coverUrl, !c.isEmpty { return c }
+    if let f = LocalStore.loadFavorites().first(where: { $0.bookUrl == bookUrl }), !f.coverUrl.isEmpty {
+        return f.coverUrl
+    }
+    if let r = LocalStore.loadRecent().first(where: { $0.bookUrl == bookUrl }), !r.coverUrl.isEmpty {
+        return r.coverUrl
+    }
+    return ""
+}
+
+// MARK: - 下载管理页（按书聚合，2026-12-03）
+
+/// 导出用的包装：URL 不是 Identifiable，sheet(item:) 需要一个 id
+private struct ExportItem: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+/// 下载 / 缓存两个页签的根页面：**按书**分组，点进书里看集列表。
+struct DownloadView: View {
+    @ObservedObject private var manager = DownloadManager.shared
+    @State private var mode: LocalStore.DownloadRecord.Mode = .local
+    @State private var autoCache: [LocalStore.CacheEntry] = []
+    @State private var autoBytes: Int64 = 0
+
+    // U1：用内存里的 manager.records 聚合，不再每次渲染都从磁盘解码全部下载记录
+    private var groups: [LocalStore.DownloadBookGroup] {
+        LocalStore.downloadGroups(records: manager.records, mode: mode)
+    }
+    private var groupBytes: Int64 { groups.reduce(0) { $0 + $1.bytes } }
+    private var doneCount: Int { groups.reduce(0) { $0 + $1.doneCount } }
+
+    var body: some View {
+        List {
+            Section {
+                Picker("", selection: $mode) {
+                    Text("下载").tag(LocalStore.DownloadRecord.Mode.local)
+                    Text("缓存").tag(LocalStore.DownloadRecord.Mode.cache)
+                }
+                .pickerStyle(.segmented)
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+            }
+
+            Section {
+                LabeledContent(mode == .local ? "下载占用" : "手动缓存占用",
+                               value: AudioCache.humanSize(groupBytes))
+                LabeledContent("已完成", value: "\(doneCount) 集")
+                if mode == .local, !groups.isEmpty {
+                    Button(role: .destructive) {
+                        manager.removeAllFinished()
+                    } label: {
+                        Text("清除全部已下载文件")
+                    }
+                }
+            } footer: {
+                Text(mode == .local
+                     ? "本地下载存在 App 文档目录，点进书里可以导出到「文件」App。"
+                     : "缓存不导出；播放器读的也是同一份文件，下面「系统自动缓存」可以统一清理。")
+            }
+
+            if groups.isEmpty {
+                Section {
+                    ContentUnavailableView(mode == .local ? "还没有下载" : "还没有手动缓存",
+                                           systemImage: "arrow.down.circle",
+                                           description: Text("在专辑页右上角「下载」或长按章节可以开始"))
+                }
+            } else {
+                Section("按书查看") {
+                    ForEach(groups) { g in
+                        NavigationLink {
+                            DownloadBookView(bookUrl: g.bookUrl, mode: mode)
+                        } label: {
+                            BookDownloadCard(group: g)
+                        }
+                    }
+                }
+            }
+
+            if mode == .cache { autoCacheSection }
+        }
+        // 【FK】页面级底部占位
+        .modifier(MiniBarSpacerModifier())
+        .navigationTitle(mode == .local ? "下载管理" : "缓存管理")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { reloadAutoCache() }
+        .onReceive(NotificationCenter.default.publisher(for: .audioCacheCleared)) { _ in
+            reloadAutoCache()
+        }
+    }
+
+    // MARK: 自动缓存（缓存目录里那些没有下载记录的音频）
+
+    @ViewBuilder
+    private var autoCacheSection: some View {
+        Section {
+            LabeledContent("系统自动缓存", value: AudioCache.humanSize(autoBytes))
+            ForEach(autoCache) { e in
+                HStack {
+                    Text(e.title).lineLimit(1)
+                    Spacer()
+                    Text("\(e.files) 集 · " + AudioCache.humanSize(e.bytes))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if autoCache.isEmpty {
+                Text("播放时自动缓存的音频会出现在这里")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Button(role: .destructive) {
+                    AudioCache.clearAll()
+                    // [验收 R2] 清缓存后 cache 记录还显示「已完成」，占用虚高、导出拿到死链。
+                    // 这里把所有 cache 模式且文件已不存在的记录标成失败。
+                    DownloadManager.shared.markCacheFilesMissing()
+                    reloadAutoCache()
+                    // 设置页/我的页的占用也跟着刷新
+                    NotificationCenter.default.post(name: .audioCacheCleared, object: nil)
+                } label: {
+                    Text("清理全部缓存")
+                }
+            }
+        } header: {
+            Text("系统自动缓存")
+        } footer: {
+            Text("自动缓存与手动缓存共用同一个缓存目录，这里清理会一起删掉（手动缓存那几条记录需要重新下载）。")
+        }
+    }
+
+    /// 目录名是 hash，用收藏/最近/进度里记过的 bookUrl 反查书名（反查不到也要列出来）
+    private func reloadAutoCache() {
+        var byName: [String: (bookUrl: String, title: String)] = [:]
+        for k in LocalStore.knownBookUrls() { byName[AudioCache.stableName(k.bookUrl)] = k }
+        var out: [LocalStore.CacheEntry] = []
+        var sum: Int64 = 0
+        for d in AudioCache.listDirs() {
+            let hit = byName[d.dirName]
+            out.append(LocalStore.CacheEntry(id: d.dirName,
+                                             bookUrl: hit?.bookUrl ?? "",
+                                             title: hit?.title ?? "其他专辑",
+                                             bytes: d.bytes,
+                                             files: d.fileCount))
+            sum += d.bytes
+        }
+        autoCache = out.sorted { $0.bytes > $1.bytes }
+        autoBytes = sum
+    }
+}
+
+/// 下载管理首页的一张书卡片：封面 / 书名 / 已下载集数 / 占用 / 状态
+private struct BookDownloadCard: View {
+    let group: LocalStore.DownloadBookGroup
+
+    var body: some View {
+        HStack(spacing: 12) {
+            CoverImage(group.coverUrl, cornerRadius: Layout.radiusThumb)
+                .frame(width: 56, height: 56)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(group.bookTitle.isEmpty ? "未命名专辑" : group.bookTitle)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                Text(countText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(group.stateText)
+                    .font(.caption2)
+                    .foregroundStyle(group.isActive ? Theme.accent : Color.secondary)
+                if let progress {
+                    // U1：整本下载的集数进度（records 是 @Published，每完成一集自然刷新，
+                    // 不需要 500ms 定时轮询；字节级进度在集列表每行里）
+                    ProgressView(value: progress)
+                        .progressViewStyle(.linear)
+                        .tint(Theme.accent)
+                        .frame(height: 2)
+                        .frame(maxWidth: 180)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, DS.Space.xxs)
+    }
+
+    private var countText: String {
+        let total = group.totalEpisodes > 0 ? " / \(group.totalEpisodes)" : ""
+        return "已下载 \(group.doneCount)\(total) 集 · " + AudioCache.humanSize(group.bytes)
+    }
+
+    /// 已下载集数 / 书的总集数；旧记录没有 meta 时总数未知，不画假进度
+    private var progress: Double? {
+        guard group.totalEpisodes > 0 else { return nil }
+        return min(1, Double(group.doneCount) / Double(group.totalEpisodes))
+    }
+}
+
+/// 一本书的下载/缓存详情：头部信息 + 批量操作 + 集列表。
+struct DownloadBookView: View {
+    let bookUrl: String
+    let mode: LocalStore.DownloadRecord.Mode
+    /// 从专辑页进来时带上：可以直接在这页「继续下载」；从下载管理进来时为 nil
+    var book: SharedBridge.BookCard? = nil
+    var episodes: [SharedBridge.EpisodeRow] = []
+    var sourceId: String = ""
+
+    @ObservedObject private var manager = DownloadManager.shared
+    @State private var exportItem: ExportItem?
+
+    /// 显式 init：manager/exportItem 是 private 的，靠合成的 memberwise init 会变成 private，
+    /// 别的文件就构造不了这个 View 了。
+    init(bookUrl: String,
+         mode: LocalStore.DownloadRecord.Mode,
+         book: SharedBridge.BookCard? = nil,
+         episodes: [SharedBridge.EpisodeRow] = [],
+         sourceId: String = "") {
+        self.bookUrl = bookUrl
+        self.mode = mode
+        self.book = book
+        self.episodes = episodes
+        self.sourceId = sourceId
+    }
+
+    private var records: [LocalStore.DownloadRecord] {
+        manager.records
+            .filter { $0.bookUrl == bookUrl && $0.mode == mode }
+            .sorted { $0.index < $1.index }
+    }
+
+    private var meta: LocalStore.DownloadBookMeta? { LocalStore.downloadMeta(for: bookUrl) }
+
+    private var title: String {
+        let t = meta?.bookTitle ?? ""
+        if !t.isEmpty { return t }
+        return records.first?.bookTitle ?? "下载详情"
+    }
+
+    private var doneCount: Int { records.filter { $0.state == .done }.count }
+    private var bytes: Int64 { records.filter { $0.state == .done }.reduce(0) { $0 + $1.bytesWritten } }
+
+    private var countText: String {
+        let total = (meta?.totalEpisodes ?? 0) > 0 ? " / \(meta?.totalEpisodes ?? 0)" : ""
+        return "已下载 \(doneCount)\(total) 集 · " + AudioCache.humanSize(bytes)
+    }
+
+    /// 整本进度：总数来自入队时记的 meta（0 = 未知，不画）
+    private var progress: Double? {
+        guard let total = meta?.totalEpisodes, total > 0 else { return nil }
+        return min(1, Double(doneCount) / Double(total))
+    }
+
+    var body: some View {
+        List {
+            Section { header }
+
+            Section {
+                Button { pauseAll() } label: { Label("暂停全部", systemImage: "pause.circle") }
+                    .disabled(!records.contains { $0.state == .downloading || $0.state == .waiting })
+                Button { resumeAll() } label: { Label("继续全部", systemImage: "play.circle") }
+                    .disabled(!records.contains { $0.state == .paused || $0.state == .failed })
+                Button(role: .destructive) { deleteAll() } label: {
+                    Label(mode == .local ? "删除本书全部下载" : "删除本书全部缓存", systemImage: "trash")
+                }
+                .disabled(records.isEmpty)
+            } header: {
+                Text("批量操作")
+            } footer: {
+                Text(mode == .local
+                     ? "删除只清本机文件，不影响收藏和播放进度。"
+                     : "缓存删除后，播放到这里会重新走在线地址。")
+            }
+
+            Section("集列表") {
+                if records.isEmpty {
+                    Text("这本书现在没有\(mode == .local ? "下载" : "缓存")记录")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(records) { rec in
+                        row(rec)
+                    }
+                }
+            }
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if book != nil, !episodes.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) { addMenu }
+            }
+        }
+        .sheet(item: $exportItem) { item in
+            ShareSheet(items: [item.url])
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: 12) {
+            // [验收 R3] 详情页以前只认 meta：1.5.64 之前的旧记录没有 meta，点进去是空封面。
+            // 这里复用列表卡片那套兜底（meta → 收藏 → 最近）。
+            CoverImage(downloadBookCover(bookUrl: bookUrl, meta: meta), cornerRadius: Layout.radiusThumb)
+                .frame(width: 64, height: 64)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline).lineLimit(2)
+                Text(countText).font(.caption).foregroundStyle(.secondary)
+                if let progress {
+                    // U1：整本书的集数进度条（和下载管理首页卡片同一口径）
+                    ProgressView(value: progress)
+                        .progressViewStyle(.linear)
+                        .tint(Theme.accent)
+                        .frame(height: 2)
+                        .frame(maxWidth: 200)
+                }
+                Text(mode == .local ? "本地下载 · 可在集列表里导出" : "缓存 · 不导出")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, DS.Space.xs)
+    }
+
+    private var addMenu: some View {
+        Menu {
+            ForEach(DownloadMode.allCases) { m in
+                Menu(m.title) {
+                    ForEach(DownloadQuality.allCases) { q in
+                        Button(q.title + " · " + q.detail) {
+                            guard let book else { return }
+                            _ = manager.enqueue(book: book, sourceId: sourceId,
+                                                episodes: episodes, quality: q, mode: m)
+                        }
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "plus.circle")
+        }
+        .accessibilityLabel("继续下载")
+    }
+
+    @ViewBuilder
+    private func row(_ rec: LocalStore.DownloadRecord) -> some View {
+        DownloadRow(rec: rec,
+                    onPause: { manager.pause(rec.id) },
+                    onResume: { manager.resume(rec.id) },
+                    onRetry: { manager.retry(rec.id) },
+                    onDelete: { manager.remove(rec.id) },
+                    onExport: {
+                        if let url = DownloadManager.fileURL(for: rec) {
+                            exportItem = ExportItem(url: url)
+                        }
+                    })
+    }
+
+    private func pauseAll() {
+        for r in records where r.state == .downloading || r.state == .waiting {
+            manager.pause(r.id)
+        }
+    }
+
+    private func resumeAll() {
+        for r in records where r.state == .paused || r.state == .failed {
+            manager.resume(r.id)
+        }
+    }
+
+    private func deleteAll() {
+        for r in records { manager.remove(r.id) }
+    }
+}
+
+/// 单集一行：集号 / 标题 / 音质 / 大小 / 状态 / 操作
+private struct DownloadRow: View {
+    let rec: LocalStore.DownloadRecord
+    let onPause: () -> Void
+    let onResume: () -> Void
+    let onRetry: () -> Void
+    let onDelete: () -> Void
+    let onExport: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text(rec.index > 0 ? "第 \(rec.index) 集" : "第 ? 集")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(minWidth: 44, alignment: .leading)
+                Text(rec.episodeTitle.isEmpty ? "未命名章节" : rec.episodeTitle)
+                    .font(.subheadline)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                Text(stateText)
+                    .font(.caption2)
+                    .foregroundStyle(stateColor)
+            }
+
+            if rec.state == .downloading || rec.state == .paused || rec.state == .waiting {
+                ProgressView(value: rec.fraction)
+                    .tint(Theme.accent)
+            }
+
+            HStack(spacing: 10) {
+                Text(qualityText)
+                    .font(.caption2)
+                    .padding(.horizontal, DS.Space.gapBar)
+                    .padding(.vertical, DS.Space.xxs)
+                    .background(Capsule().fill(Theme.accent.opacity(0.12)))
+                    .foregroundStyle(Theme.accent)
+                Text(sizeText)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                Spacer(minLength: 0)
+                if rec.state == .downloading {
+                    Button("暂停", action: onPause).font(.caption)
+                } else if rec.state == .paused {
+                    Button("继续", action: onResume).font(.caption)
+                } else if rec.state == .failed {
+                    Button("重试", action: onRetry).font(.caption)
+                } else if rec.state == .done, rec.mode == .local {
+                    Button("导出", action: onExport).font(.caption)
+                }
+                Button("删除", role: .destructive, action: onDelete).font(.caption)
+            }
+
+            if let err = rec.errorText, rec.state == .failed {
+                Text(err).font(.caption2).foregroundStyle(.red).lineLimit(2)
+            }
+        }
+        .padding(.vertical, DS.Space.xxs)
+    }
+
+    private var qualityText: String {
+        let selected = DownloadQuality(rawValue: rec.qualityTitle)?.title ?? rec.qualityTitle
+        let actual = rec.qualityLabel.isEmpty ? "" : " · " + rec.qualityLabel
+        return selected + actual
+    }
+
+    private var stateText: String {
+        switch rec.state {
+        case .waiting: return "等待中"
+        case .downloading: return "下载中"
+        case .paused:
+            // [W4] 有落盘的续传数据时明确告诉用户「接着下」而不是「重下」
+            return DownloadManager.shared.hasResumeData(rec.id) ? "已暂停 · 可续传" : "已暂停"
+        case .done: return "已完成"
+        case .failed: return "失败"
+        }
+    }
+
+    private var stateColor: Color {
+        switch rec.state {
+        case .done: return .green
+        case .failed: return .red
+        case .downloading: return Theme.accent
+        default: return .secondary
+        }
+    }
+
+    private var sizeText: String {
+        let written = AudioCache.humanSize(rec.bytesWritten)
+        if rec.totalBytes > 0, rec.state != .done {
+            return written + " / " + AudioCache.humanSize(rec.totalBytes)
+        }
+        return written
+    }
+}
+
+// MARK: - 导出
+// [CI] ShareSheet 已定义在 MineView.swift:590（同 target、internal），这里复用，不要再声明一份。
+// 之前重写 UI 段时被覆盖回来了，导致 invalid redeclaration。

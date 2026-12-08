@@ -1,0 +1,250 @@
+# 唔语运行时内存 JSON 片段（过滤 + 脱敏）
+# 源：/tmp/wuyu-memstrings.txt；JSON 片段未能从单行完整解析时按连续行拼接。
+# 脱敏：以下片段不含 token/cookie/手机号明文；结构字段保留。
+
+## A. ValidPlayCountList（L112928-L112930，3 条，原文完整）
+[
+  {
+    "entityId": "118142691",
+    "sourceApi": "xm",
+    "count": 1
+  },
+  {
+    "entityId": "97588365",
+    "sourceApi": "xm",
+    "count": 1
+  },
+  {
+    "entityId": "72412455",
+    "sourceApi": "xm",
+    "count": 10
+  }
+]
+
+## B. ty 源书架 JSON 片段（L213377-L213392，3 本；已解码 entityId）
+[
+  {
+    "entityId": "JTJGdGlhbnlpMSUyRnNoYXJrJTJGJUU1JTg5JTkxJUU2JTlEJUE1KCVFNCVCOCU4Qik=",
+    "source_api": "ty",
+    "id": "JTJGdGlhbnlpMSUyRnNoYXJrJTJGJUU1JTg5JTkxJUU2JTlEJUE1KCVFNCVCOCU4Qik=",
+    "desc": "",
+    "cover": "/img_source/t_img?cover=LIHVpHCj1VspFIbuXwBcu_iPsbzJ6xLAc3dLo6XTIeWei37udAdmcq6-95_qmSo56__3F3hLHf2kFn9XGSvXCI6CxrYeIkwPuGSD76lybqYGWHz9-pgLGtpYb4FwuGcXNrV6vHbdGQ1diagV9w7HX-r9GIfkMDnRcavG8LZDIRYFHOLHr-sNQMkDTx3m5Q1D-N2qpYYcftor_96nqTWs6JmkJsK83HGj0GglZTx0PoFnq_os_bpm1BjUORiVzk1EV7fDPOKTMCnhh-fxSZazTKac5Dw1HYc9JY68QYYD8HZ07Imm1km3dwrfK6lM4CARmjkSl6nhQfTlzFTbs4KJkw",
+    "author": "",
+    "score": "",
+    "title": "",
+    "category": "",
+    "performer": "",
+    "total": 3138,
+    "lick": "",
+    "view": "",
+    "sourceList": [],
+    "decodedEntityPath": "/tianyi1/shark/剑来(下)"
+  },
+  {
+    "entityId": "JTJGdGlhbnlpMSUyRnNoYXJrJTJGJUU2JTg4JTkxJUU3JTlBJTg0JUU4JTgwJTgxJUU1JThEJTgzJUU2JUIxJTlGJUU2JUI5JTk2",
+    "source_api": "ty",
+    "id": "JTJGdGlhbnlpMSUyRnNoYXJrJTJGJUU2JTg4JTkxJUU3JTlBJTg0JUU4JTgwJTgxJUU1JThEJTgzJUU2JUIxJTlGJUU2JUI5JTk2",
+    "desc": "",
+    "cover": "/img_source/t_img?cover=FVdRN9bSbb3ueErGk3lttOBnEGDnyzSYcFvBp6pmGj-rAZS571PWHKqlJo3ri3fjzJqc6PWBO0i0dFqCuB4-M9LIk47feeX4_j06BqtmxDJBnDW9ICKb0JhanFLDWDERKDsJYgsrND3Nva-TW2XkVnRLwyN-gxkMS7Dhxpa-LBu46xx-wRiUdtqZaB1SnuxPlvr6fvigrLZeyVHO6vnrA7_w10lcSDrUNS8e61kQKdRHYyv_rYo7G03gKZzUVQP4qZaPaL9-AyL-unQ03ZCPNyZMIGZEJP4B6nuDIjVkRuccsI1XE6zk0MNNq6VatJ1DLvls_tJNwNlYvqZRzySo9g",
+    "author": "",
+    "score": "",
+    "title": "1a",
+    "category": "",
+    "performer": "",
+    "total": 325,
+    "lick": "",
+    "view": "",
+    "sourceList": [],
+    "decodedEntityPath": "/tianyi1/shark/我的老千江湖"
+  },
+  {
+    "entityId": "JTJGd3V5dSUyRnNoYXJrJTJGJUU1JTg5JTkxJUU2JTlEJUE1JUU0JUI4JThC",
+    "source_api": "ty",
+    "id": "JTJGd3V5dSUyRnNoYXJrJTJGJUU1JTg5JTkxJUU2JTlEJUE1JUU0JUI4JThC",
+    "desc": "",
+    "cover": "/img_source/t_img?cover=NgKvZclmpYlQfYvxf3b5gddv4jZ4rIW2Go1h-uiJG5eYs7SUXgtkAzCvn9RChI7ItLumbrk3WJE0agFyx9gBay6BZbxkWOGdylVaukbSXbEThJ__iXkKhApPpDeOR32eXzX0LP7QIoK4RAn3krhyehVO3g1uLDApf2rUEw3Szyp0sfu4B_bqNqDVbHiKtJfXie-kgQo81VkHUD9AW4bfzi7aqPP7k85qoUalBZioUeZ5zJ6GIPE7wLdMPcX2j-oN2vjcI_glmumhq_eh-ixzG4TSfxFrPDV9tkuvKIWMunjEiWQbQnXzKv_RK-zu56-r2S5E-khZcPPSA1orgDtMRQ",
+    "author": "",
+    "score": "",
+    "title": "",
+    "category": "",
+    "performer": "",
+    "total": 3138,
+    "lick": "",
+    "view": "",
+    "sourceList": [],
+    "decodedEntityPath": "/wuyu/shark/剑来下"
+  }
+]
+
+## C. 运行态章节伪 URL（L113263-L113323 等，去重）
+[
+  {
+    "url": "type=xm&trackId=586729286&title=%E6%9D%BF%E6%A0%97&entityId=72412455",
+    "trackId": "586729286",
+    "entityId": "72412455",
+    "title": "板栗"
+  },
+  {
+    "url": "type=xm&trackId=586729181&title=%E9%86%92%E7%8B%AE%E9%85%A5&entityId=72412455",
+    "trackId": "586729181",
+    "entityId": "72412455",
+    "title": "醒狮酥"
+  },
+  {
+    "url": "type=xm&trackId=586729019&title=%E8%8F%8A%E8%8A%B1%E8%B1%86%E8%85%90&entityId=72412455",
+    "trackId": "586729019",
+    "entityId": "72412455",
+    "title": "菊花豆腐"
+  },
+  {
+    "url": "type=xm&trackId=586728043&title=%E9%9D%9E%E9%81%97%E7%BB%92%E8%8A%B1&entityId=72412455",
+    "trackId": "586728043",
+    "entityId": "72412455",
+    "title": "非遗绒花"
+  },
+  {
+    "url": "type=xm&trackId=587048653&title=%E6%B0%B4%E6%9E%9C%E5%8D%83%E5%B1%82&entityId=72412455",
+    "trackId": "587048653",
+    "entityId": "72412455",
+    "title": "水果千层"
+  },
+  {
+    "url": "type=xm&trackId=586731788&title=%E8%BF%98%E5%8E%9F%E8%8D%94%E6%9E%9D%E9%85%92&entityId=72412455",
+    "trackId": "586731788",
+    "entityId": "72412455",
+    "title": "还原荔枝酒"
+  },
+  {
+    "url": "type=xm&trackId=586731663&title=%E8%8C%B6%E7%99%BE%E6%88%8F&entityId=72412455",
+    "trackId": "586731663",
+    "entityId": "72412455",
+    "title": "茶百戏"
+  },
+  {
+    "url": "type=xm&trackId=586731576&title=%E8%8D%94%E6%9E%9D%E9%A6%99&entityId=72412455",
+    "trackId": "586731576",
+    "entityId": "72412455",
+    "title": "荔枝香"
+  },
+  {
+    "url": "type=xm&trackId=586731436&title=%E8%9C%82%E8%9C%9C%E6%89%8B%E5%B7%A5%E7%9A%82&entityId=72412455",
+    "trackId": "586731436",
+    "entityId": "72412455",
+    "title": "蜂蜜手工皂"
+  },
+  {
+    "url": "type=xm&trackId=586731268&title=%E6%B0%B4%E6%89%87%E5%AD%90&entityId=72412455",
+    "trackId": "586731268",
+    "entityId": "72412455",
+    "title": "水扇子"
+  },
+  {
+    "url": "type=xm&trackId=586731142&title=%E9%9D%9E%E9%81%97%E7%81%8C%E8%9B%8B&entityId=72412455",
+    "trackId": "586731142",
+    "entityId": "72412455",
+    "title": "非遗灌蛋"
+  },
+  {
+    "url": "type=xm&trackId=586730960&title=%E4%B8%83%E5%A4%95%E9%99%90%E5%AE%9A%E5%B7%A7%E6%9E%9C&entityId=72412455",
+    "trackId": "586730960",
+    "entityId": "72412455",
+    "title": "七夕限定巧果"
+  },
+  {
+    "url": "type=xm&trackId=586730699&title=%E8%8E%B2%E6%88%BF%E9%B1%BC%E5%8C%85&entityId=72412455",
+    "trackId": "586730699",
+    "entityId": "72412455",
+    "title": "莲房鱼包"
+  },
+  {
+    "url": "type=xm&trackId=586730527&title=%E6%96%87%E6%80%9D%E8%B1%86%E8%85%90&entityId=72412455",
+    "trackId": "586730527",
+    "entityId": "72412455",
+    "title": "文思豆腐"
+  },
+  {
+    "url": "type=xm&trackId=586730434&title=%E5%8D%97%E7%BF%94%E8%AF%B7%E5%90%83%E9%A5%AD%7C%E7%90%A5%E7%8F%80%E7%B3%96&entityId=72412455",
+    "trackId": "586730434",
+    "entityId": "72412455",
+    "title": "南翔请吃饭|琥珀糖"
+  },
+  {
+    "url": "type=xm&trackId=586730249&title=%E9%AD%94%E8%8A%8B%E7%88%BD&entityId=72412455",
+    "trackId": "586730249",
+    "entityId": "72412455",
+    "title": "魔芋爽"
+  },
+  {
+    "url": "type=xm&trackId=586730120&title=%E9%B8%A1%E7%B1%B3%E5%A4%B4&entityId=72412455",
+    "trackId": "586730120",
+    "entityId": "72412455",
+    "title": "鸡米头"
+  },
+  {
+    "url": "type=xm&trackId=586729955&title=%E5%90%83%E8%9E%83%E8%9F%B9&entityId=72412455",
+    "trackId": "586729955",
+    "entityId": "72412455",
+    "title": "吃螃蟹"
+  },
+  {
+    "url": "type=xm&trackId=586729571&title=%E9%93%B6%E6%9D%8F%E6%9E%9C&entityId=72412455",
+    "trackId": "586729571",
+    "entityId": "72412455",
+    "title": "银杏果"
+  },
+  {
+    "url": "type=xm&trackId=586729379&title=%E8%8D%B7%E8%8A%B1%E9%85%A5&entityId=72412455",
+    "trackId": "586729379",
+    "entityId": "72412455",
+    "title": "荷花酥"
+  }
+]
+
+## C0. 静态格式模板（libapp.so，不属于实际值）
+[
+  "type=qt&trackId=",
+  "type=xm&trackId=",
+  "type=ty&entityId=",
+  "type=lr&trackId="
+]
+
+## D. 喜马拉雅章节/专辑响应片段（L1965871-L1965873，按连续行拼接）
+[边界截断] e,"videoCover":"storages/6bd8-audiofreehighqps/0C/D4/GKwRIJIHRkSVAAE26AHJ72PF.jpg","isVipFirst":false,"breakSecond":0,"length":172,"albumId":72412455,"albumTitle":"","albumCoverPath":"storages/4e87-audiofreehighqps/86/11/GKwRIDoHRNUQAAERZgHJEyUe.jpg","anchorId":222056442,"anchorName":"Bahati","ximiVipFreeType":0,"joinXimi":false}],"pageNum":1,"pageSize":20,"superior":[],"lastPlayTrackId":0}}
+
+## E. 喜马拉雅搜索/专辑字段碎片（L1942848-L1942873，仅摘录可读字段）
+
+L1942851: "],"price_type_id":1,"isSampleAlbumTimeLimited":false,"isVipFree":false,"price":0.20,"intro":"
+L1942852: ","id":133086153,"verify_type":1,"vipFreeType":1,"p
+L1942863: "free_track_count":0,"price_unit":"
+L1942872: "],"isNoCopyright":false,"comments_count":0,"ner_work
+
+## F. bindInfoSharedKey（L95218，ck/phone 已脱敏，结构保留）
+{
+  "type": "xm",
+  "ck": "<redacted 611-char cookie>",
+  "phone": "<redacted 11-digit>",
+  "isVip": false,
+  "vipExpireTime": null
+}
+
+## G. Cookie cache object（L110763，cookie 已脱敏）
+{
+  "cookie": "<redacted: token=…; token.sig=…; TDC_itoken=…>",
+  "acquiredAt": 1795943873167,
+  "expiresAt": 1795944473167,
+  "invalid": false
+}
+
+## H. 应用账号 JWT（L95179/L110582，签名段省略）
+header = {"alg":"HS256","typ":"JWT"}
+payload = {"username":"hu7482****","deviceId":"b160a2****","loginTime":1789344124365,"iat":1789344124}
+token = <redacted 212-char JWT>
+
+## I. HTTP 错误响应 envelope（原文）
+L114491/L114501/L114807/L236823/L236835: {"statusCode":404,"message":""}
+L1956017: ){"code":400,"msg":"Filename is illegal."}
+L1962659: {"code":500,"message":"failed link: storage not init: need img validate code: <img data:image/png;base64,…>"}
+
+## J. 广告 SDK JSON envelope（噪声说明，不属于业务）
+L209444: {"result":1,"errorMsg":"OK","data":"LFyP9ZttsVM7po7wF+mBUap/r/2Y8S50Z0vKo2o5xNBMAti02NfOvJdYiSVcTRvqt8kbUwdszoiQ6N69yolD+XsHoME0LRq7HBHYWUe2MexTWzocav4PnfDfHEJ6Td1H","llsid":0}
+L241446: {"llsid":0,"result":1,"errorMsg":"OK","egid":"<64-hex egid>","hasMore":false,"interval":120}

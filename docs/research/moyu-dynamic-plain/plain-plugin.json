@@ -1,0 +1,12 @@
+[
+  {
+    "bundle_id": "sources.core",
+    "bundle_version": 35,
+    "entry_class": "com.crawler.listener.plugins.SourceBundlePlugin",
+    "sha256": "2b171e4d847cf73e9b6a465f228bc2836ba08bf54d6855bf3851e8ab9d790c6c",
+    "url": "/api/app/plugin/40/download/",
+    "min_version_code": 28,
+    "max_version_code": 29,
+    "update_log": ""
+  }
+]

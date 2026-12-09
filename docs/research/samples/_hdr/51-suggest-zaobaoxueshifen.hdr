@@ -1,0 +1,14 @@
+HTTP/2 200 
+server: Tengine
+date: Sat, 28 Nov 2026 16:33:18 GMT
+content-type: text/html;charset=utf-8
+content-length: 613
+vary: Accept-Encoding
+access-control-allow-origin: *
+x-idc-gw: sh-bs@adse$1#xdcs-collector$1#mobile$10#mermaid$1
+x-a1-protocol-switch: 1
+x-a1-xdcs-collector-switch: on
+p2spios_switch: on
+pcdn_switch: on
+p2sp_switch: on
+

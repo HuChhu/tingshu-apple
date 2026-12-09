@@ -1,0 +1,83 @@
+{
+ "ret": 200,
+ "data": {
+  "currentUid": 0,
+  "total": 3000,
+  "pageNum": 1,
+  "pageSize": 20,
+  "albums": [
+   {
+    "albumId": 47517749,
+    "albumPlayCount": 11357292812,
+    "albumTrackCount": 1754,
+    "albumCoverPath": "storages/b482-audiofreehighqps/42/F6/GKwRIW4LR9utAAfalwNJaZve.jpeg",
+    "albumTitle": "大奉打更人丨头陀渊领衔多人有声剧|畅听全集|王鹤棣、田曦薇主演影视剧原著|卖报小郎君",
+    "albumUserNickName": "头陀渊讲故事",
+    "anchorId": 10778196,
+    "anchorGrade": 15,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/10778196",
+    "albumUrl": "/album/47517749",
+    "intro": "王鹤棣、田曦薇主演影视剧原著，畅听全集",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 4756811,
+    "albumPlayCount": 9464765538,
+    "albumTrackCount": 1133,
+    "albumCoverPath": "group23/M01/15/2B/wKgJL1gYYjzxW7fQAAWaMAvliP8961.jpg",
+    "albumTitle": "摸金天师【第一季】（紫襟演播）",
+    "albumUserNickName": "有声的紫襟",
+    "anchorId": 1266964,
+    "anchorGrade": 16,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/1266964",
+    "albumUrl": "/album/4756811",
+    "intro": "三年寻龙，十年点穴",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 32650457,
+    "albumPlayCount": 5825555864,
+    "albumTrackCount": 3047,
+    "albumCoverPath": "group78/M04/42/67/wKgO1l5KJFKw0tcAAASYY7quejc319.jpg",
+    "albumTitle": "一剑独尊（叶玄叶灵 | 有声的紫襟 | 男女双播）|北剑江湖",
+    "albumUserNickName": "有声的紫襟",
+    "anchorId": 1266964,
+    "anchorGrade": 16,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/1266964",
+    "albumUrl": "/album/32650457",
+    "intro": "诸天神佛仙，不过一剑间",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   }
+  ]
+ }
+}

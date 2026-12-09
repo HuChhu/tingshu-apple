@@ -1,0 +1,83 @@
+{
+ "ret": 200,
+ "data": {
+  "currentUid": 0,
+  "total": 3000,
+  "pageNum": 5,
+  "pageSize": 100,
+  "albums": [
+   {
+    "albumId": 79125173,
+    "albumPlayCount": 240451643,
+    "albumTrackCount": 943,
+    "albumCoverPath": "storages/f395-audiofreehighqps/6B/44/GMCoOSUJJ7qbAAaZrgJ8wP7R.jpeg",
+    "albumTitle": "似锦|张晚意、景甜主演影视原著|冬天的柳叶|尘萱&雪月之下领衔|多人有声剧",
+    "albumUserNickName": "尘萱_",
+    "anchorId": 27314635,
+    "anchorGrade": 15,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/27314635",
+    "albumUrl": "/album/79125173",
+    "intro": "重生机敏利落大家闺秀VS粘人撒娇扮猪吃老虎皇子",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 47960535,
+    "albumPlayCount": 304945950,
+    "albumTrackCount": 3281,
+    "albumCoverPath": "storages/7660-audiofreehighqps/70/BC/CMCoOSUEMiwaAAzwiwCWnOVZ.jpg",
+    "albumTitle": "修罗剑神丨逆袭热血丨伍壹先生领衔多人有声剧|戮神修罗",
+    "albumUserNickName": "伍壹先生",
+    "anchorId": 35310389,
+    "anchorGrade": 15,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/35310389",
+    "albumUrl": "/album/47960535",
+    "intro": "少年逆境中崛起，斗漫天神佛",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 83376007,
+    "albumPlayCount": 105856811,
+    "albumTrackCount": 1701,
+    "albumCoverPath": "storages/975f-audiofreehighqps/A5/56/GAqhNekKqvMTAAsX9gMJWUVS.jpeg",
+    "albumTitle": "大夏第一假太监丨头陀渊工作室丨穿越搞笑丨轻松诙谐丨历史丨VIP免费|多人有声剧",
+    "albumUserNickName": "头陀渊工作室",
+    "anchorId": 371637470,
+    "anchorGrade": 11,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/371637470",
+    "albumUrl": "/album/83376007",
+    "intro": "小六子，今晚必须来本宫这",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   }
+  ]
+ }
+}

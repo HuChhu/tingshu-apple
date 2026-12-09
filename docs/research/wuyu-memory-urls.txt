@@ -1,0 +1,231 @@
+# 唔语运行时内存 URL 过滤清单
+# 来源：/tmp/wuyu-memstrings.txt（3,376,816 行 / 78,143,701 B）；行号为该文件中的 1-based 行号。
+# 过滤：保留应用业务域名、API 路由、书源接口、track 伪 URL；广告 SDK/CDN/系统库噪声已剔除。
+
+## 1. 业务主机与直接 IP
+### ap1.wuyti.top（出现 2 行）
+  L88113,L823701: https://ap1.wuyti.top
+
+### ap1.mobai12.top（出现 9 行）
+  L105727,L841269: https://ap1.mobai12.top
+  L110602,L112893,L113027,L113028,L113029,L113030…: https://ap1.mobai12.top:8899
+
+### 47.76.165.64（出现 38 行）
+  L95206,L113287,L113325,L114680,L114767,L114814…: https://47.76.165.64:8899
+  L105341,L840883: https://47.76.165.64
+  L110724,L213127,L213395,L1943307,L1943316,L1943409: https://47.76.165.64:8899/bp/img_source/t_img?cover=JV0yMpI8tBNtPIa1vJbKjczPkx5NSqKxDjqfpDpAfZtQQbKppRbydo0WajAsYMDh_3Q36FWn41znCHUEmPHIAgQTR0-lYcFCfFNgXvajltNOE7d_ctZc-UjDW5wDr4Jv3KL8NB01Mpzh90DkRBgT9clBKjPUQq4T7hQaoZezMZCZz3kSUp1xFU-pzg0qCLGJ9JbusBYfQEe-ckRMnP4I0r0aY1g-DodX-gazlkUKj4gNMAYtZzdlL4H_VuUzfy3ACs7hFBxvkpVtKuP6_r2Hc8aZxKvT1fy2s4wGkIba3BBxPVuwt0gIepGC6xEFQVPVWdxAR1yQ72-r-bC1bRc5eg
+  L113065: https://47.76.165.64:8899/bp/img_source/t_img?cover=VQtkb45lBUnp07pkWcgV5fyLQpIHWva6QDotxD8IsoXzFJO6GneaVFWuc2L6eEJ0cwGb_GCc6uIkJk88h5MzlaYVjeYzVlhyvwfv3Z3xeS6r9lpcjhhLrfdbjV88lF0wIoHjF-Y13HcY5sBika1z667hXGpVJx0xqLtQmtMTDCk1JwQIzxUT_BcLhDpaqTtPGz-L2yZBov2Xl_QXnDmdUXSFF8Ydr_0c2NbVgrdCD9AZKGSNMxPyfbxqQt2usR4F6DbD7rnza2GzsjpSC0D5a02uZvsT1Cs6aWzajWi7l63hB6FZoI3xm7-_I_QXOPs4bSPn1GZXplO5zRlDEl4zKg
+  L113068: https://47.76.165.64:8899/bp/img_source/t_img?cover=LDPeN8wdRaXeX2jlzuvOSF_WLHY85JGI7AA1eSabaUaQbSyCVIyNLCu95tESOSzgvr98FcrFf222KJl7iVv9cUImZl7XgIj6kNGJDvWhvVgpC3HScphtj7gh-0HNX5eVSzb6aMP5BoB2QjlBbvRLZtOkw-DUB3tGRL0p38t7L6Bs3d1-e1_rh_MGR-T3CyDGjtw7mG_XhUvYXw8IBtmFXflrQQYb6RuNnRfPUUAWxJqyj_gjANlicfq4icuuWC0x8l9zelJCEv1qnX0YNSVUKE_cD10dv0S0RbCquIcQL80lF9DogLmDd-LidxuZM7JNUUs5mJg2nsvrFmum8tX_HQ
+  L113073: https://47.76.165.64:8899/bp/img_source/t_img?cover=NgKvZclmpYlQfYvxf3b5gddv4jZ4rIW2Go1h-uiJG5eYs7SUXgtkAzCvn9RChI7ItLumbrk3WJE0agFyx9gBay6BZbxkWOGdylVaukbSXbEThJ__iXkKhApPpDeOR32eXzX0LP7QIoK4RAn3krhyehVO3g1uLDApf2rUEw3Szyp0sfu4B_bqNqDVbHiKtJfXie-kgQo81VkHUD9AW4bfzi7aqPP7k85qoUalBZioUeZ5zJ6GIPE7wLdMPcX2j-oN2vjcI_glmumhq_eh-ixzG4TSfxFrPDV9tkuvKIWMunjEiWQbQnXzKv_RK-zu56-r2S5E-khZcPPSA1orgDtMRQ
+  L113079: https://47.76.165.64:8899/bp/img_source/t_img?cover=FVdRN9bSbb3ueErGk3lttOBnEGDnyzSYcFvBp6pmGj-rAZS571PWHKqlJo3ri3fjzJqc6PWBO0i0dFqCuB4-M9LIk47feeX4_j06BqtmxDJBnDW9ICKb0JhanFLDWDERKDsJYgsrND3Nva-TW2XkVnRLwyN-gxkMS7Dhxpa-LBu46xx-wRiUdtqZaB1SnuxPlvr6fvigrLZeyVHO6vnrA7_w10lcSDrUNS8e61kQKdRHYyv_rYo7G03gKZzUVQP4qZaPaL9-AyL-unQ03ZCPNyZMIGZEJP4B6nuDIjVkRuccsI1XE6zk0MNNq6VatJ1DLvls_tJNwNlYvqZRzySo9g
+  L113082: https://47.76.165.64:8899/bp/img_source/t_img?cover=LIHVpHCj1VspFIbuXwBcu_iPsbzJ6xLAc3dLo6XTIeWei37udAdmcq6-95_qmSo56__3F3hLHf2kFn9XGSvXCI6CxrYeIkwPuGSD76lybqYGWHz9-pgLGtpYb4FwuGcXNrV6vHbdGQ1diagV9w7HX-r9GIfkMDnRcavG8LZDIRYFHOLHr-sNQMkDTx3m5Q1D-N2qpYYcftor_96nqTWs6JmkJsK83HGj0GglZTx0PoFnq_os_bpm1BjUORiVzk1EV7fDPOKTMCnhh-fxSZazTKac5Dw1HYc9JY68QYYD8HZ07Imm1km3dwrfK6lM4CARmjkSl6nhQfTlzFTbs4KJkw
+  L114295,L114434,L114439: 47.76.165.64:8899
+  L114318: ssh:47.76.165.64:8899
+  L114359,L114433,L114436,L114441,L114447,L114461…: 47.76.165.64
+  L121280,L236839: host: 47.76.165.64:8899
+
+### 47.239.185.176（出现 3 行）
+  L90951,L826539: https://47.239.185.176
+  L212755: https://47.239.185.176:8899/bp/img_source/t_img?cover=oA_ErzRfMocjg9M0TH0GiMLxHW6d0A0Ej1S9Tz-a7y3d72hTVLoOydjuZqDuaaLowmOBASfrXqAzPkY39_xq6CYoJMyfXIJdEn1BJGRbPVe52_oT-LnlvgqR2ERPGNwxY5gsbRCZPCHQ8Aq-xsUxacA8kEki_lTR5Mma3AmC5E4HQAM1NXvmMm1R_8RkRyuml3SswK1fxNrf1ULVmIYL-aq8j6TrHzrrhxcszFIjZI04hSldAicXnneuNQRQlvisajvi1FJmUelZcpua2J_ECXi_PIcBzHJSTkRgdvvQsNnnGSQJseyt_A2kg9S0fiN5Mq_-mdmI1blin9JDDuxmBAhttps://47.239.185.176:8899/bp/img_source/t_img?cover=oA_ErzRfMocjg9M0TH0GiMLxHW6d0A0Ej1S9Tz-a7y3d72hTVLoOydjuZqDuaaLowmOBASfrXqAzPkY39_xq6CYoJMyfXIJdEn1BJGRbPVe52_oT-LnlvgqR2ERPGNwxY5gsbRCZPCHQ8Aq-xsUxac
+
+### app.sojan.top（出现 2 行）
+  L95626,L831161: http://app.sojan.top:7730/privileges
+
+### 119.23.235.134（出现 4 行）
+  L113232,L113256,L113257: http://119.23.235.134:5244/d/tianyi1/shark_static/logo.png
+  L212770: http://119.23.235.134:5244/d/tianyi1/shark_static/logo.pnghttp://119.23.235.134:5244/d/tianyi1/shark_static/logo.png6d6ba100-ebc9-11f1-8698-332394687bd9.json
+
+## 2. App API 路由（无 host，按发现顺序）
+/app_standby/broadcast_sessions_with_response_duration_ms	L51877
+/searchList	L87517 (+1)
+/user/loginCheck	L87854 (+1)
+/gift/doublePickCount	L88823 (+1)
+/bp/isD/	L89525 (+1)
+/app-book/config	L89770 (+1)
+/RegisterView	L90197 (+1)
+/bp/lr/search-cookie	L90674 (+1)
+/bp/get_source_list	L90842 (+1)
+/rank/day	L91052 (+1)
+/user/detail	L91219 (+1)
+/user/getQrcode	L91525 (+1)
+/flower/exchange	L91598 (+1)
+/adSetup	L91789 (+1)
+/user/updateAdConfig	L92493 (+1)
+/user/login	L93349 (+1)
+/app-config/info?version=	L93785 (+1)
+/bp/get_book_info	L94127 (+1)
+/app-config	L94402 (+1)
+/bp/search2	L94841 (+1)
+/ajax/searchBook	L94919 (+1)
+/flower/get	L94937 (+1)
+/gift/checkPick	L95136 (+1)
+/setup	L96191 (+1)
+/audioDetail	L96415 (+1)
+/app-config/checkVersion	L96469 (+1)
+/app-client/clearBookShelves	L96547 (+1)
+/app-book/syncBookshelf	L97225 (+1)
+/flower/remain_time	L97420 (+1)
+/LoginView	L98961 (+1)
+/flower/start_time	L99298 (+1)
+/app-user/bindInfo	L100015 (+1)
+/app-book/getBookshelf	L101221 (+1)
+/bp/url2/	L101247 (+1)
+/ajax/getBookMenu	L101285 (+1)
+/AudioPlayerScreen	L102226 (+1)
+/bp/get_group_source_list	L103343 (+1)
+/bp/tyRecentUpdate	L103355 (+1)
+/app-config/ad	L103415 (+1)
+/flower/remain	L104181 (+1)
+/app-user/unbindInfo	L104705 (+1)
+/ajax/getBookInfo	L106003 (+1)
+/user/ints	L106523 (+1)
+/app-book/sync	L107188 (+1)
+/user/register	L109045 (+1)
+/playHistory	L110074 (+1)
+/app_id,audience_id,filter_id,property_name,data	L1116599
+/app_id,name,timestamp,metadata_fingerprint,data	L1116607
+/app_hws_webview	L1143858
+/app_webview	L1143859
+/app_streaming_blocked_title_for_settings_dialog	L2351307
+
+## 3. 书源/图床接口 URL（去重；仅保留接口与代表性资源）
+https://www.ximalaya.com	L88008 (+1)
+https://passport.ximalaya.com/page/m/login	L89331 (+1)
+https://app.qtfm.cn/m-bff/v1/channel/	L89942 (+1)
+http://m.ximalaya.com/business-content-sort-mobile-web/sortrule/507/contents/pagination/ts-	L90425 (+1)
+https://m.ximalaya.com/m-revision/page/album/v2/queryAlbumPage/	L91378 (+1)
+https://imagev2.xmcdn.com/	L92252 (+1)
+https://app.qtfm.cn/m-bff/v2/channel/	L92671 (+1)
+https://www.ximalaya.com/	L95357 (+1)
+https://m.lrts.me/search	L98277 (+1)
+https://m.lrts.me/book/	L102476 (+1)
+https://search.qtfm.cn/v3/search?include=channel_ondemand&k=	L103861 (+1)
+https://pc.ximalaya.com/simple-revision-for-pc/album/v1/getTracksList	L105395 (+1)
+https://www.ximalaya.com/revision/main/getCurrentUser	L105966 (+1)
+http://imagev2.xmcdn.com/storages/4e87-audiofreehighqps/86/11/GKwRIDoHRNUQAAERZgHJEyUe.jpg!op_type=3&columns=290&rows=290&magick=webp	L110634 (+2)
+https://imagev2.xmcdn.com/storages/4e87-audiofreehighqps/86/11/GKwRIDoHRNUQAAERZgHJEyUe.jpg	L110636 (+4)
+http://imagev2.xmcdn.com/storages/e7c9-audiofreehighqps/F7/48/GKwRIUELrDlkAAR7rQN_RR9k.jpg!op_type=3&columns=290&rows=290&magick=webp	L110637 (+2)
+http://imagev2.xmcdn.com/storages/6abb-audiofreehighqps/46/B9/GMCoOSIJiUXQAA7vVAKglMpq.jpeg!op_type=3&columns=290&rows=290&magick=webp	L110638 (+2)
+http://imagev2.xmcdn.com/storages/b397-audiofreehighqps/6E/AD/GKwRIMANlqpeAAPG2QR-Ssvw.jpeg!op_type=3&columns=290&rows=290&magick=webp	L110639 (+2)
+http://imagev2.xmcdn.com/storages/57c5-audiofreehighqps/DB/59/GKwRIUENgkh1ABAAAAR2FY6V.png!op_type=3&columns=290&rows=290&magick=webp	L110640 (+2)
+http://imagev2.xmcdn.com/storages/8622-audiofreehighqps/ED/7C/GAqhQKIOArKpABAAAASn8Qpv.png!op_type=3&columns=290&rows=290&magick=webp	L110641 (+2)
+http://imagev2.xmcdn.com/storages/211d-audiofreehighqps/35/4E/GAqhUz8LmuyVAAjK2ANx7SLQ.jpg!op_type=3&columns=290&rows=290&magick=webp	L110642 (+2)
+https://pic.qtfm.cn/device/a259c7193944dfd78cc964a140f1111e/20211126/a9jQlqI1ggKRgxztoYfm!200	L110643 (+2)
+https://bookpic.lrts.me/hyc24qtrqi77g48X253a7ujlf7c7ynhi.png	L110644 (+2)
+https://bookpic.lrts.me/rJhPXdjF4QHXeYYCzihabAbElnR1Z6Nv-1-57643958.png	L110645 (+2)
+http://pic.qtfm.cn/channel/2023/04/12/c0823174600be4a44a4e241c51358feb.jpg!400	L110646 (+2)
+http://imagev2.xmcdn.com/storages/f67d-audiofreehighqps/4F/D1/GKwRIDoGWQDVAAc4dQFVEUMd.jpeg!op_type=3&columns=290&rows=290&magick=webp	L110647 (+2)
+http://imagev2.xmcdn.com/group56/M01/57/EF/wKgLdlyGOeryruB2AAKWUJESmdM551.jpg!op_type=3&columns=290&rows=290&magick=webp	L110726 (+2)
+https://bookpic.lrts.me/qaTo1y3XRqxnqSwpwhq4jhS82EswfURd-1-50771606.png	L113035
+https://bookpic.lrts.me/jlFdDql8SoE3VP0yVIKD9y0JyolznLJF-1-83929315.png	L113054 (+2)
+https://imagev2.xmcdn.com/storages/1a23-audiofreehighqps/73/10/GAqhJLsOYthwABAAAATMJBqR.jpg	L113151
+https://imagev2.xmcdn.com/storages/be70-audiofreehighqps/B1/ED/CMCoOSQE4C30AAUgXQDSf_73.jpg	L113153
+https://imagev2.xmcdn.com/storages/6abb-audiofreehighqps/46/B9/GMCoOSIJiUXQAA7vVAKglMpq.jpeg	L113155
+https://bookpic.lrts.me/t7wFCumAY7fi0XK0eNrDsondvVrsZPyp-1-58204298.png	L113344
+http://imagev2.xmcdn.com/group6/M07/40/18/wKgDhFUzCmGz1anqAAEFwsD3J2U840.jpg!op_type=3&columns=290&rows=290&magick=webp	L114682 (+3)
+http://imagev2.xmcdn.com/group6/M0A/8B/0F/wKgDhFUBhqjiQEIIAAHe0A9YmYI938.jpg!op_type=3&columns=290&rows=290&magick=webp	L114683 (+3)
+http://imagev2.xmcdn.com/group23/M0A/50/AD/wKgJL1iUAk7SXE4AAAEJRWiQWfU305.jpg!op_type=3&columns=290&rows=290&magick=webp	L114684 (+1)
+http://imagev2.xmcdn.com/group47/M08/3A/2B/wKgKm1uFi8eTqEFwAAAzkUuRJp8304.jpg!op_type=3&columns=290&rows=290&magick=webp	L114698
+http://imagev2.xmcdn.com/storages/94bc-audiofreehighqps/79/B6/GKwRIUEGymEyAAJ5oQGQ81lh.jpeg!op_type=3&columns=290&rows=290&magick=webp	L114703
+http://imagev2.xmcdn.com/storages/9d32-audiofreehighqps/32/AC/CMCoOR4EH3cOAAI6mQCRDgdM.png!op_type=3&columns=290&rows=290&magick=webp	L114708
+http://imagev2.xmcdn.com/group23/M04/CB/C5/wKgJL1hTzJ3SsDKLAAE3GIrkG00439.jpg!op_type=3&columns=290&rows=290&magick=webp	L114714
+http://imagev2.xmcdn.com/storages/110f-audiofreehighqps/E5/2C/GKwRIJEJ6DaOAAJvAgLC_vk3.jpg!op_type=3&columns=290&rows=290&magick=webp	L114718
+http://imagev2.xmcdn.com/storages/7435-audiofreehighqps/BE/E3/GAqhqKwLK_8tAAHoeAM9R1kX.png!op_type=3&columns=290&rows=290&magick=webp	L114721
+http://imagev2.xmcdn.com/group34/M02/ED/6D/wKgJYVnlU5zhNmrzAAD8aVLIotg154.jpg!op_type=3&columns=290&rows=290&magick=webp	L114724
+http://imagev2.xmcdn.com/group25/M06/67/68/wKgJNlg4FN_ziulJAAIPAoiIk_k243.jpg!op_type=3&columns=290&rows=290&magick=webp	L114729
+http://imagev2.xmcdn.com/storages/a32a-audiofreehighqps/3C/DA/GKwRIDoHZ0YiAAL4jwHdyRh3.jpeg!op_type=3&columns=290&rows=290&magick=webp	L114734
+http://imagev2.xmcdn.com/storages/d264-audiofreehighqps/36/ED/GKwRIJII0wKeAAHsAQJYVAby.jpg!op_type=3&columns=290&rows=290&magick=webp	L114737
+http://imagev2.xmcdn.com/storages/5d71-audiofreehighqps/2C/3D/GKwRIJEGWXb1AANCWwFVlVU7.jpeg!op_type=3&columns=290&rows=290&magick=webp	L114744
+http://imagev2.xmcdn.com/storages/0cee-audiofreehighqps/35/D5/CKwRIJEEoRcgAAHj3QC7I8JG.jpeg!op_type=3&columns=290&rows=290&magick=webp	L114785
+http://imagev2.xmcdn.com/storages/41ab-audiofreehighqps/06/5E/GMCoOSIIRg2vAAX9UQIhc2Re.jpeg!op_type=3&columns=290&rows=290&magick=webp	L114789
+http://imagev2.xmcdn.com/storages/191b-audiofreehighqps/17/A9/GKwRIMAO3Zb6AAiSGQUBlOme.jpeg!op_type=3&columns=290&rows=290&magick=webp	L114793
+http://imagev2.xmcdn.com/group6/M04/3E/BA/wKgDhFUye3GSTi6lAAObmtfzvZ4566.jpg!op_type=3&columns=290&rows=290&magick=webp	L114795
+http://imagev2.xmcdn.com/storages/e308-audiofreehighqps/88/1C/CMCoOSIE89OtAANq1QDZnVAv.jpeg!op_type=3&columns=290&rows=290&magick=webp	L114808
+https://bookpic.lrts.me/R8iPXAIvsRO5ylBZERv4gSoQpd4CKG02-1-17335817.png	L114817
+https://bookpic.lrts.me/SjfrfmD6K3ZOX4S2GBpfaz6mU8KudCkW-1-22168122.png	L114872
+https://bookpic.lrts.me/F0DiGuFEDUU45LxUYOOX729WVaTxqrNx-1-49602018.png	L114878
+https://bookpic.lrts.me/shxdaOjigR9oOAeq0v8NWpRzL0AcAQjf-1-34143.png	L114881
+https://bookpic.lrts.me/QdCZ1NhDANyOPbjzFBWuEDo0bVarcc6Z-1-76255098.png	L114887
+https://bookpic.lrts.me/zY7x9z0u826aKcyKSlhpoh2uovRCKeIV-1-58582520.png	L114891
+https://bookpic.lrts.me/qdw74nsGTyIFt0y6lMwAThbcLGEhnipN-1-52563067.png	L114897
+https://bookpic.lrts.me/HoPu9ZgOQtSRJ1ttgUeEfzOo1C2ZKCds-1-87676372.png	L114904
+https://bookpic.lrts.me/2ip7ju1OhgVYHtirTmtFFvnW5Cno7Thn-1-11198068.png	L114909
+https://bookpic.lrts.me/RPr14Z4d7aQzva8qRl2FCal9tPWTuAvx-1-41279654.png	L114912
+https://bookpic.lrts.me/t3FYcPOML3XpEjQazCvlcVlCVddNj5Kw-1-14721156.png	L114916
+https://bookpic.lrts.me/i6ZVAlPCAQlfuILGLv9L9jyrRnnZbkFz-1-18383711.png	L114921
+https://bookpic.lrts.me/jNNc4dxZHuZAPpcik8Dnuf9So0EZVSRV-1-44709639.png	L114925
+https://bookpic.lrts.me/NLk2S3q1OoA09TCumBruoDgVoKEVskul-1-45165704.png	L114928
+https://bookpic.lrts.me/vg5tEneut4obQqzt6osu8M0CMWR1hgdY-1-59317545.png	L114933
+https://bookpic.lrts.me/46FO7xcuM6n0aZlGEahAr65wSsNY8j07-1-16210950.png	L114937
+https://bookpic.lrts.me/1C87DtHcLIavTGKm1xDDKDQ3OO3u6jAG-1-39252611.png	L114940
+https://bookpic.lrts.me/s7yXsokohz9u0cjhbpns8wsvo0tffc8p.png	L114945
+https://bookpic.lrts.me/H3g15hMfiX1IcjWs5ioTg1wucft6gbNn-1-79150434.png	L114951
+https://bookpic.lrts.me/mo8qyw86Xjo41tean4w7i1lX99tuv1tc.png	L114956
+https://bookpic.lrts.me/ch6z4wfiXhrh2gspkj0iivhhwqqt2uiX.png	L114960
+https://bookpic.lrts.me/Jm0unnOCexJvbPeD2JVXjzjQcUyHaoYs-1-46070475.png	L114967
+https://bookpic.lrts.me/ut0WQ1PHZiTDPwPqCduEzpS6Auy7Ouc4-1-17188724.png	L114970
+https://bookpic.lrts.me/TrEgnFc94ZkbqIGeCMuDmlbX31nTwfbD-1-45924769.png	L114974
+https://bookpic.lrts.me/LeMEfzHxJc7rki8N3mB1cQruQ2nuEmQs-1-71107378.png	L114981
+https://bookpic.lrts.me/uKKVEva1nwaF6TaV4fGPtCSI8gpMpe5L-1-95272711.png	L114985
+https://bookpic.lrts.me/81IMJkOxdwig6xBYRo3I30eUYR76i3PV-1-40653264.png	L114989
+https://bookpic.lrts.me/TrMDAjuAmqJJE1PT7ij6goXeWaNhseYl-1-45697510.pnghttps://bookpic.lrts.me/TrMDAjuAmqJJE1PT7ij6goXeWaNhseYl-1-45697510.png36b6d550-afd6-11f1-a84d-b102e73cc20d.png	L212752
+http://imagev2.xmcdn.com/storages/d94e-audiofreehighqps/DB/A7/GKwRIasFcnelAAuuwAD6bjxn.jpg!op_type=3&columns=290&rows=290&magick=webphttp://imagev2.xmcdn.com/storages/d94e-audiofreehighqps/DB/A7/GKwRIasFcnelAAuuwAD6bjxn.jpg!op_type=3&columns=290&rows=290&magick=webp36ac4e00-afd6-11f1-a84d-b102e73cc20d.webp	L212753
+http://pic.qtfm.cn/device/5cf2e404e9fb4e939a424d42cd51929e/1664275224698_SIUaC_Pt4.jpg!200http://pic.qtfm.cn/device/5cf2e404e9fb4e939a424d42cd51929e/1664275224698_SIUaC_Pt4.jpg!20036a08e30-afd6-11f1-a84d-b102e73cc20d.jpg	L212754
+http://pic.qingting.fm/goods/2021/09/27/ba968cc1552e37eb1d7217c2096a6065.jpghttp://pic.qingting.fm/goods/2021/09/27/ba968cc1552e37eb1d7217c2096a6065.jpg352a41e0-afd6-11f1-a84d-b102e73cc20d.jpg	L212756
+https://bookpic.lrts.me/GAlTN7rUpBc7Mit5KoNdj7pCND8dhaCR-1-2880.pnghttps://bookpic.lrts.me/GAlTN7rUpBc7Mit5KoNdj7pCND8dhaCR-1-2880.png35382490-afd6-11f1-a84d-b102e73cc20d.png	L212757
+https://bookpic.lrts.me/7XHckV7ukN4IThd9513GN0WjWscoiZir-1-65748962.pnghttps://bookpic.lrts.me/7XHckV7ukN4IThd9513GN0WjWscoiZir-1-65748962.png3538c0d0-afd6-11f1-a84d-b102e73cc20d.png	L212758
+https://bookpic.lrts.me/6IYmaCpY2E2N2A6hbh7X6EeeRrlfqZdc-1-37366.pnghttps://bookpic.lrts.me/6IYmaCpY2E2N2A6hbh7X6EeeRrlfqZdc-1-37366.png3537af60-afd6-11f1-a84d-b102e73cc20d.png	L212759
+http://pic.qtfm.cn/channel/2023/02/15/a3f7bba8b3f7bca7ebf8590237688396.jpg!200http://pic.qtfm.cn/channel/2023/02/15/a3f7bba8b3f7bca7ebf8590237688396.jpg!2003529f3c0-afd6-11f1-a84d-b102e73cc20d.jpg	L212760
+http://imagev2.xmcdn.com/storages/1bd0-audiofreehighqps/98/7C/GAqhGs4Kg3FBAAQhMAL6eWfR.jpeg!op_type=3&columns=290&rows=290&magick=webphttp://imagev2.xmcdn.com/storages/1bd0-audiofreehighqps/98/7C/GAqhGs4Kg3FBAAQhMAL6eWfR.jpeg!op_type=3&columns=290&rows=290&magick=webp350ad300-afd6-11f1-a84d-b102e73cc20d.webp	L212761
+http://imagev2.xmcdn.com/group53/M02/5D/76/wKgLcVwZ92Px6kOlAAZyg3pm3Cw265.jpg!op_type=3&columns=290&rows=290&magick=webphttp://imagev2.xmcdn.com/group53/M02/5D/76/wKgLcVwZ92Px6kOlAAZyg3pm3Cw265.jpg!op_type=3&columns=290&rows=290&magick=webp3507ecd0-afd6-11f1-a84d-b102e73cc20d.webp	L212762
+http://imagev2.xmcdn.com/group59/M02/32/37/wKgLeF2msrXCTOQoAAV6PDfWDx4030.jpg!op_type=3&columns=290&rows=290&magick=webphttp://imagev2.xmcdn.com/group59/M02/32/37/wKgLeF2msrXCTOQoAAV6PDfWDx4030.jpg!op_type=3&columns=290&rows=290&magick=webp35066630-af	L212763
+http://imagev2.xmcdn.com/storages/57c5-audiofreehighqps/DB/59/GKwRIUENgkh1ABAAAAR2FY6V.png!op_type=3&columns=290&rows=290&magick=webphttp://imagev2.xmcdn.com/storages/57c5-audiofreehighqps/DB/59/GKwRIUENgkh1ABAAAAR2FY6V.png!op_type=3&columns=290&rows=290&magick=webp6d790e80-ebc9-11f1-8698-332394687bd9.webp	L212764
+https://bookpic.lrts.me/hyc24qtrqi77g48X253a7ujlf7c7ynhi.pnghttps://bookpic.lrts.me/hyc24qtrqi77g48X253a7ujlf7c7ynhi.png6d98f290-ebc9-11f1-8698-332394687bd9.png	L212780
+https://bookpic.lrts.me/576e9d6f4d2948cfa958615ee7ba6ce8.pnghttps://bookpic.lrts.me/576e9d6f4d2948cfa958615ee7ba6ce8.png5e30a210-ebcb-11f1-839f-21580aae7775.png	L212795
+https://bookpic.lrts.me/c29ce1e93a614e9c8950ab634ca1c56d.jpghttps://bookpic.lrts.me/c29ce1e93a614e9c8950ab634ca1c56d.jpg5e30a211-ebcb-11f1-839f-21580aae7775.jpg	L212796
+https://bookpic.lrts.me/rJhPXdjF4QHXeYYCzihabAbElnR1Z6Nv-1-57643958.p	L215005
+https://imagev2.xmcdn.com/storages/4e87-audiofreehighqps/86/11/GKwRIDoHRN	L240092
+https://i.snssdk.com/	L1066414
+https://sf6-ttcdn-tos.pstatp.com/obj/ad-tetris-site/personal-privacy-page.html	L1066420
+http://imagev2.xmcdn.com/s	L1942891
+http://imagev2.xmcdn.com/group74/M06/0D/36/wKgO3F56FFHDTuqsAABl	L1942906
+
+## 4. track / 章节伪 URL（createPlayUrl 输出格式）
+type=qt&trackId=	L89141 (+1)
+type=xm&trackId=	L99973 (+1)
+type=ty&entityId=	L105252 (+1)
+type=lr&trackId=	L109521 (+1)
+type=xm&trackId=586729286&title=%E6%9D%BF%E6%A0%97&entityId=72412455	L113263
+type=xm&trackId=586729181&title=%E9%86%92%E7%8B%AE%E9%85%A5&entityId=72412455	L113264
+type=xm&trackId=586729019&title=%E8%8F%8A%E8%8A%B1%E8%B1%86%E8%85%90&entityId=72412455	L113265
+type=xm&trackId=586728043&title=%E9%9D%9E%E9%81%97%E7%BB%92%E8%8A%B1&entityId=72412455	L113266
+type=xm&trackId=587048653&title=%E6%B0%B4%E6%9E%9C%E5%8D%83%E5%B1%82&entityId=72412455	L113308
+type=xm&trackId=586731788&title=%E8%BF%98%E5%8E%9F%E8%8D%94%E6%9E%9D%E9%85%92&entityId=72412455	L113309
+type=xm&trackId=586731663&title=%E8%8C%B6%E7%99%BE%E6%88%8F&entityId=72412455	L113310
+type=xm&trackId=586731576&title=%E8%8D%94%E6%9E%9D%E9%A6%99&entityId=72412455	L113311
+type=xm&trackId=586731436&title=%E8%9C%82%E8%9C%9C%E6%89%8B%E5%B7%A5%E7%9A%82&entityId=72412455	L113312
+type=xm&trackId=586731268&title=%E6%B0%B4%E6%89%87%E5%AD%90&entityId=72412455	L113313
+type=xm&trackId=586731142&title=%E9%9D%9E%E9%81%97%E7%81%8C%E8%9B%8B&entityId=72412455	L113314
+type=xm&trackId=586730960&title=%E4%B8%83%E5%A4%95%E9%99%90%E5%AE%9A%E5%B7%A7%E6%9E%9C&entityId=72412455	L113315
+type=xm&trackId=586730699&title=%E8%8E%B2%E6%88%BF%E9%B1%BC%E5%8C%85&entityId=72412455	L113316
+type=xm&trackId=586730527&title=%E6%96%87%E6%80%9D%E8%B1%86%E8%85%90&entityId=72412455	L113317
+type=xm&trackId=586730434&title=%E5%8D%97%E7%BF%94%E8%AF%B7%E5%90%83%E9%A5%AD%7C%E7%90%A5%E7%8F%80%E7%B3%96&entityId=72412455	L113318 (+1)
+type=xm&trackId=586730249&title=%E9%AD%94%E8%8A%8B%E7%88%BD&entityId=72412455	L113319
+type=xm&trackId=586730120&title=%E9%B8%A1%E7%B1%B3%E5%A4%B4&entityId=72412455	L113320
+type=xm&trackId=586729955&title=%E5%90%83%E8%9E%83%E8%9F%B9&entityId=72412455	L113321
+type=xm&trackId=586729571&title=%E9%93%B6%E6%9D%8F%E6%9E%9C&entityId=72412455	L113322
+type=xm&trackId=586729379&title=%E8%8D%B7%E8%8A%B1%E9%85%A5&entityId=72412455	L113323
+
+## 5. 关键图片/静态资源样例
+### 47.76.165.64:8899/bp/img_source
+  L110724: https://47.76.165.64:8899/bp/img_source/t_img?cover=JV0yMpI8tBNtPIa1vJbKjczPkx5NSqKxDjqfpDpAfZtQQbKppRbydo0WajAsYMDh_3Q36FWn41znCHUEmPHIAgQTR0-lYcFCfFNgXvajltNOE7d_ctZc-UjDW5wDr4Jv3KL8NB01Mpzh90DkRBgT9clBKjPUQq4T7hQaoZezMZCZz3kSUp1xFU-pzg0qCLGJ9JbusBYfQEe-ckRMnP4I0r0aY1g-DodX-gazlkUKj4gNMAYtZzdlL4H_VuUzfy3ACs7hFBxvkpVtKuP6_r2Hc8aZxKvT1fy2s4wGkIba3BBxPVuwt0gIepGC6xEFQVPVWdxAR1yQ72-r-bC1bRc5eg
+  L113065: https://47.76.165.64:8899/bp/img_source/t_img?cover=VQtkb45lBUnp07pkWcgV5fyLQpIHWva6QDotxD8IsoXzFJO6GneaVFWuc2L6eEJ0cwGb_GCc6uIkJk88h5MzlaYVjeYzVlhyvwfv3Z3xeS6r9lpcjhhLrfdbjV88lF0wIoHjF-Y13HcY5sBika1z667hXGpVJx0xqLtQmtMTDCk1JwQIzxUT_BcLhDpaqTtPGz-L2yZBov2Xl_QXnDmdUXSFF8Ydr_0c2NbVgrdCD9AZKGSNMxPyfbxqQt2usR4F6DbD7rnza2GzsjpSC0D5a02uZvsT1Cs6aWzajWi7l63hB6FZoI3xm7-_I_QXOPs4bSPn1GZXplO5zRlDEl4zKg
+  L113068: https://47.76.165.64:8899/bp/img_source/t_img?cover=LDPeN8wdRaXeX2jlzuvOSF_WLHY85JGI7AA1eSabaUaQbSyCVIyNLCu95tESOSzgvr98FcrFf222KJl7iVv9cUImZl7XgIj6kNGJDvWhvVgpC3HScphtj7gh-0HNX5eVSzb6aMP5BoB2QjlBbvRLZtOkw-DUB3tGRL0p38t7L6Bs3d1-e1_rh_MGR-T3CyDGjtw7mG_XhUvYXw8IBtmFXflrQQYb6RuNnRfPUUAWxJqyj_gjANlicfq4icuuWC0x8l9zelJCEv1qnX0YNSVUKE_cD10dv0S0RbCquIcQL80lF9DogLmDd-LidxuZM7JNUUs5mJg2nsvrFmum8tX_HQ
+  L113073: https://47.76.165.64:8899/bp/img_source/t_img?cover=NgKvZclmpYlQfYvxf3b5gddv4jZ4rIW2Go1h-uiJG5eYs7SUXgtkAzCvn9RChI7ItLumbrk3WJE0agFyx9gBay6BZbxkWOGdylVaukbSXbEThJ__iXkKhApPpDeOR32eXzX0LP7QIoK4RAn3krhyehVO3g1uLDApf2rUEw3Szyp0sfu4B_bqNqDVbHiKtJfXie-kgQo81VkHUD9AW4bfzi7aqPP7k85qoUalBZioUeZ5zJ6GIPE7wLdMPcX2j-oN2vjcI_glmumhq_eh-ixzG4TSfxFrPDV9tkuvKIWMunjEiWQbQnXzKv_RK-zu56-r2S5E-khZcPPSA1orgDtMRQ
+
+### 47.239.185.176:8899/bp/img_source
+  L212755: https://47.239.185.176:8899/bp/img_source/t_img?cover=oA_ErzRfMocjg9M0TH0GiMLxHW6d0A0Ej1S9Tz-a7y3d72hTVLoOydjuZqDuaaLowmOBASfrXqAzPkY39_xq6CYoJMyfXIJdEn1BJGRbPVe52_oT-LnlvgqR2ERPGNwxY5gsbRCZPCHQ8Aq-xsUxacA8kEki_lTR5Mma3AmC5E4HQAM1NXvmMm1R_8RkRyuml3SswK1fxNrf1ULVmIYL-aq8j6TrHzrrhxcszFIjZI04hSldAicXnneuNQRQlvisajvi1FJmUelZcpua2J_ECXi_PIcBzHJSTkRgdvvQsNnnGSQJseyt_A2kg9S0fiN5Mq_-mdmI1blin9JDDuxmBAhttps://47.239.185.176:8899/bp/img_source/t_img?cover=oA_ErzRfMocjg9M0TH0GiMLxHW6d0A0Ej1S9Tz-a7y3d72hTVL
+
+### 119.23.235.134:5244/d/tianyi1/shark_static
+  L113232: http://119.23.235.134:5244/d/tianyi1/shark_static/logo.png
+  L212770: http://119.23.235.134:5244/d/tianyi1/shark_static/logo.pnghttp://119.23.235.134:5244/d/tianyi1/shark_static/logo.png6d6ba100-ebc9-11f1-8698-332394687bd9.json

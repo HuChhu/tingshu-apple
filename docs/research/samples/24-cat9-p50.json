@@ -1,0 +1,10 @@
+{
+ "ret": 200,
+ "data": {
+  "currentUid": 0,
+  "total": 0,
+  "pageNum": 50,
+  "pageSize": 100,
+  "albums": []
+ }
+}

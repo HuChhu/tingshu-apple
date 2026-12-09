@@ -1,0 +1,14 @@
+HTTP/2 200 
+last-modified: Sun, 31 May 2026 05:19:53 GMT
+etag: "27489a37f9bb13cab0d5ce02b6d9ad95"
+content-type: image/webp
+age: 352404
+content-length: 146268
+accept-ranges: bytes
+x-nws-log-uuid: 17535693534498753770
+server: Lego Server
+date: Sat, 28 Nov 2026 16:35:43 GMT
+x-cache-lookup: Cache Hit
+access-control-allow-origin: *
+cache-control: max-age=31536000
+

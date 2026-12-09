@@ -1,0 +1,29 @@
+{
+ "ret": 200,
+ "data": {
+  "groups": [
+   {
+    "id": 7,
+    "name": "小说",
+    "channelCount": 11,
+    "position": 1,
+    "channels": []
+   },
+   {
+    "id": 11,
+    "name": "儿童",
+    "channelCount": 18,
+    "position": 2,
+    "channels": []
+   },
+   {
+    "id": 9,
+    "name": "相声小品",
+    "channelCount": 12,
+    "position": 3,
+    "channels": []
+   }
+  ],
+  "totalCount": 26
+ }
+}

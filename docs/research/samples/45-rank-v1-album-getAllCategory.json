@@ -1,0 +1,36 @@
+{
+ "ret": 200,
+ "data": {
+  "rankCategoryList": [
+   {
+    "categoryId": 1,
+    "title": "头条",
+    "code": "toutiao",
+    "rankIds": [
+     "67",
+     "301"
+    ]
+   },
+   {
+    "categoryId": 2,
+    "title": "音乐",
+    "code": "yinyue",
+    "rankIds": [
+     "68",
+     "136",
+     "302"
+    ]
+   },
+   {
+    "categoryId": 3,
+    "title": "有声书",
+    "code": "youshengshu",
+    "rankIds": [
+     "69",
+     "225",
+     "134"
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,83 @@
+{
+ "ret": 200,
+ "data": {
+  "currentUid": 0,
+  "total": 3000,
+  "pageNum": 1,
+  "pageSize": 20,
+  "albums": [
+   {
+    "albumId": 128447364,
+    "albumPlayCount": 102606,
+    "albumTrackCount": 1759,
+    "albumCoverPath": "storages/95ea-audiofreehighqps/B8/34/GKwRIRwOU31QAAP0jwTGQCvv.jpg",
+    "albumTitle": "医妃逆袭：她让盛世抖三抖|女强|逆袭|大女主|多人精品有声剧",
+    "albumUserNickName": "TME女频剧场",
+    "anchorId": 599060431,
+    "anchorGrade": 1,
+    "mvpGrade": 8,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 0,
+    "anchorUrl": "/zhubo/599060431",
+    "albumUrl": "/album/128447364",
+    "intro": "她本是实力强悍，医术超群的世家家主。一朝穿越成将军府的废柴嫡小姐，成为第一位...",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 128447359,
+    "albumPlayCount": 242541,
+    "albumTrackCount": 1750,
+    "albumCoverPath": "storages/2804-audiofreehighqps/1B/E1/GAqhy90OU31MAAdsYQTGQCob.jpg",
+    "albumTitle": "傅爷独宠神秘娇妻|甜宠双向",
+    "albumUserNickName": "TME女频剧场",
+    "anchorId": 599060431,
+    "anchorGrade": 1,
+    "mvpGrade": 8,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 0,
+    "anchorUrl": "/zhubo/599060431",
+    "albumUrl": "/album/128447359",
+    "intro": "她是沈家的大小姐，容颜绝世，气质清冷，是家中人手心里的宝，却不受亲生母亲待见;...",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 128447331,
+    "albumPlayCount": 161490,
+    "albumTrackCount": 1760,
+    "albumCoverPath": "storages/6fcf-audiofreehighqps/E6/37/GKwRIW4OU30zAAQecATGQBvd.jpg",
+    "albumTitle": "锦绣未央：庶女毒后|暴爽|双强|复仇|宅斗|多人精品有声剧",
+    "albumUserNickName": "TME女频剧场",
+    "anchorId": 599060431,
+    "anchorGrade": 1,
+    "mvpGrade": 8,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 0,
+    "anchorUrl": "/zhubo/599060431",
+    "albumUrl": "/album/128447331",
+    "intro": "腹黑聪慧大女主VS腹黑深情大男主地狱开局，携手破局",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   }
+  ]
+ }
+}

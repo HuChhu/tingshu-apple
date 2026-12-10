@@ -1,0 +1,83 @@
+{
+ "ret": 200,
+ "data": {
+  "currentUid": 0,
+  "total": 3000,
+  "pageNum": 50,
+  "pageSize": 20,
+  "albums": [
+   {
+    "albumId": 83720971,
+    "albumPlayCount": 1470102,
+    "albumTrackCount": 254,
+    "albumCoverPath": "storages/826e-audiofreehighqps/2E/7C/GAqhI8INkCc2AAQjDwR7u5LX.jpeg",
+    "albumTitle": "羊的门|从小村到首都的官场仕途&呼风唤雨|李佩甫",
+    "albumUserNickName": "一路听天下精品",
+    "anchorId": 59757696,
+    "anchorGrade": 11,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/59757696",
+    "albumUrl": "/album/83720971",
+    "intro": "【通天人物】村里的人际关系更是人性黑暗面的展现",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 335427,
+    "albumPlayCount": 10136622,
+    "albumTrackCount": 35,
+    "albumCoverPath": "group5/M02/7B/CF/wKgDtlTKAcaAeT9PAAFqDMruL0A317.jpg",
+    "albumTitle": "我所理解的生活|韩寒",
+    "albumUserNickName": "叶之痕",
+    "anchorId": 9550153,
+    "anchorGrade": 12,
+    "mvpGrade": 8,
+    "isDeleted": false,
+    "isPaid": false,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/9550153",
+    "albumUrl": "/album/335427",
+    "intro": "做自己喜欢的事，和自己喜欢的一切在一起。",
+    "vipType": 0,
+    "logoType": 3,
+    "subscriptInfo": {
+     "albumSubscriptValue": -1,
+     "url": ""
+    },
+    "albumSubscript": -1
+   },
+   {
+    "albumId": 24055964,
+    "albumPlayCount": 1065072,
+    "albumTrackCount": 27,
+    "albumCoverPath": "group61/M0B/E3/9D/wKgMZl0DXx7hwW_mAAMYLBEydBk648.jpg",
+    "albumTitle": "瞬间（渡边淳一作品）",
+    "albumUserNickName": "朗读者铭君",
+    "anchorId": 53645238,
+    "anchorGrade": 12,
+    "mvpGrade": 9,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/53645238",
+    "albumUrl": "/album/24055964",
+    "intro": "渡边淳一婚恋题材小说的“呐喊”之作",
+    "vipType": 0,
+    "logoType": 3,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   }
+  ]
+ }
+}

@@ -1,0 +1,83 @@
+{
+ "ret": 200,
+ "data": {
+  "currentUid": 0,
+  "total": 3000,
+  "pageNum": 1,
+  "pageSize": 20,
+  "albums": [
+   {
+    "albumId": 77855794,
+    "albumPlayCount": 4727036125,
+    "albumTrackCount": 2813,
+    "albumCoverPath": "storages/3896-audiofreehighqps/12/3D/GKwRIRwIxztKAAWRMwJTyIC8.jpeg",
+    "albumTitle": "第九特区丨头陀渊演播丨搞笑热血都市丨伪戒丨VIP免费多人有声剧",
+    "albumUserNickName": "头陀渊讲故事",
+    "anchorId": 10778196,
+    "anchorGrade": 15,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/10778196",
+    "albumUrl": "/album/77855794",
+    "intro": "今年最值得听的有声书",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 81519744,
+    "albumPlayCount": 2276573380,
+    "albumTrackCount": 3434,
+    "albumCoverPath": "storages/fbf9-audiofreehighqps/48/F5/GKwRIUEKBineAAbfawLNGKZa.jpeg",
+    "albumTitle": "蛊真人| 大爱仙尊|暗黑反派鼻祖|网文三大神作|杀伐果断|精品多播|老宝玉演播|热血|玄幻",
+    "albumUserNickName": "老宝玉_白玉京",
+    "anchorId": 61885848,
+    "anchorGrade": 13,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/61885848",
+    "albumUrl": "/album/81519744",
+    "intro": "不过是些许风霜罢了",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 47517749,
+    "albumPlayCount": 11357292748,
+    "albumTrackCount": 1754,
+    "albumCoverPath": "storages/b482-audiofreehighqps/42/F6/GKwRIW4LR9utAAfalwNJaZve.jpeg",
+    "albumTitle": "大奉打更人丨头陀渊领衔多人有声剧|畅听全集|王鹤棣、田曦薇主演影视剧原著|卖报小郎君",
+    "albumUserNickName": "头陀渊讲故事",
+    "anchorId": 10778196,
+    "anchorGrade": 15,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/10778196",
+    "albumUrl": "/album/47517749",
+    "intro": "王鹤棣、田曦薇主演影视剧原著，畅听全集",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   }
+  ]
+ }
+}

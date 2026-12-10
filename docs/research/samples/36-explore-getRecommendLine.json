@@ -1,0 +1,107 @@
+{
+ "ret": 200,
+ "msg": "成功",
+ "data": {
+  "fpRecommendLines": [
+   {
+    "id": 6,
+    "title": "有声书",
+    "code": "youshengshu",
+    "url": "https://www.ximalaya.com/youshengshu/",
+    "index": 2,
+    "child": [
+     {
+      "id": 11,
+      "title": "文学",
+      "code": "wenxue",
+      "url": "https://www.ximalaya.com/youshengshu/wenxue/",
+      "index": 1,
+      "child": []
+     },
+     {
+      "id": 12,
+      "title": "言情",
+      "code": "yanqing",
+      "url": "https://www.ximalaya.com/youshengshu/yanqing/",
+      "index": 2,
+      "child": []
+     },
+     {
+      "id": 13,
+      "title": "商业",
+      "code": "shangye",
+      "url": "https://www.ximalaya.com/youshengshu/shangye/",
+      "index": 3,
+      "child": []
+     }
+    ]
+   },
+   {
+    "id": 7,
+    "title": "音乐",
+    "code": "yinyue",
+    "url": "https://www.ximalaya.com/yinyue/",
+    "index": 3,
+    "child": [
+     {
+      "id": 17,
+      "title": "相声",
+      "code": "xiangsheng",
+      "url": "https://www.ximalaya.com/xiangsheng/xiangsheng/",
+      "index": 4,
+      "child": []
+     },
+     {
+      "id": 18,
+      "title": "评书",
+      "code": "pingshu",
+      "url": "https://www.ximalaya.com/xiangsheng/pingshu/",
+      "index": 5,
+      "child": []
+     },
+     {
+      "id": 19,
+      "title": "小品",
+      "code": "xiaopin",
+      "url": "https://www.ximalaya.com/xiangsheng/xiaopin/",
+      "index": 6,
+      "child": []
+     }
+    ]
+   },
+   {
+    "id": 8,
+    "title": "教育",
+    "code": "jiaoyupeixun",
+    "url": "https://www.ximalaya.com/jiaoyupeixun/",
+    "index": 4,
+    "child": [
+     {
+      "id": 23,
+      "title": "英语",
+      "code": "yingyu",
+      "url": "https://www.ximalaya.com/waiyu/yingyu/",
+      "index": 1,
+      "child": []
+     },
+     {
+      "id": 24,
+      "title": "历史",
+      "code": "lishi",
+      "url": "https://www.ximalaya.com/lishi/",
+      "index": 2,
+      "child": []
+     },
+     {
+      "id": 25,
+      "title": "人文",
+      "code": "renwen",
+      "url": "https://www.ximalaya.com/renwen/",
+      "index": 3,
+      "child": []
+     }
+    ]
+   }
+  ]
+ }
+}

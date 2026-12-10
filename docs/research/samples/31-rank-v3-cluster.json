@@ -1,0 +1,100 @@
+{
+ "ret": 200,
+ "msg": "rank",
+ "data": {
+  "clusterType": [
+   {
+    "rankClusterTypeId": 0,
+    "rankClusterTypeTitle": "推荐",
+    "position": 1,
+    "rankType": 0,
+    "rankClusterCategories": []
+   },
+   {
+    "rankClusterTypeId": 14,
+    "rankClusterTypeTitle": "新品榜",
+    "rankClusterTypeCode": "new",
+    "position": 2,
+    "rankType": 2,
+    "rankClusterCategories": [
+     {
+      "rankClusterTypeId": 14,
+      "rankClusterId": 70,
+      "rankClusterTitle": "有声书",
+      "categoryId": 3,
+      "categoryCode": "",
+      "position": 0,
+      "rankId": 71,
+      "rankType": 2,
+      "period": "每天更新"
+     },
+     {
+      "rankClusterTypeId": 14,
+      "rankClusterId": 99,
+      "rankClusterTitle": "相声评书",
+      "categoryId": 12,
+      "categoryCode": "xiangsheng",
+      "position": 1,
+      "rankId": 72,
+      "rankType": 2,
+      "period": "每天更新"
+     },
+     {
+      "rankClusterTypeId": 14,
+      "rankClusterId": 100,
+      "rankClusterTitle": "儿童",
+      "categoryId": 6,
+      "categoryCode": "ertong",
+      "position": 2,
+      "rankId": 73,
+      "rankType": 2,
+      "period": "每天更新"
+     }
+    ]
+   },
+   {
+    "rankClusterTypeId": 12,
+    "rankClusterTypeTitle": "热播榜",
+    "rankClusterTypeCode": "hot",
+    "position": 3,
+    "rankType": 2,
+    "rankClusterCategories": [
+     {
+      "rankClusterTypeId": 12,
+      "rankClusterId": 593,
+      "rankClusterTitle": "热门",
+      "categoryId": 0,
+      "categoryCode": "",
+      "position": 0,
+      "rankId": 47,
+      "rankType": 2,
+      "period": "每天更新"
+     },
+     {
+      "rankClusterTypeId": 12,
+      "rankClusterId": 52,
+      "rankClusterTitle": "有声书",
+      "categoryId": 3,
+      "categoryCode": "youshengshu",
+      "position": 1,
+      "rankId": 48,
+      "rankType": 2,
+      "period": "每天更新"
+     },
+     {
+      "rankClusterTypeId": 12,
+      "rankClusterId": 53,
+      "rankClusterTitle": "相声评书",
+      "categoryId": 12,
+      "categoryCode": "xiangsheng",
+      "position": 2,
+      "rankId": 49,
+      "rankType": 2,
+      "period": "每天更新"
+     }
+    ]
+   }
+  ],
+  "deviceType": 0
+ }
+}

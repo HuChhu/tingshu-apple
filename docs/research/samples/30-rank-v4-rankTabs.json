@@ -1,0 +1,96 @@
+{
+ "ret": 200,
+ "msg": "rank",
+ "data": {
+  "tabLists": [
+   {
+    "id": 1,
+    "name": "全站",
+    "position": 1,
+    "sceneId": 1,
+    "tabWraps": [
+     {
+      "tabId": 1,
+      "id": 1,
+      "name": "热播",
+      "position": 1,
+      "rankingId": 100006
+     },
+     {
+      "tabId": 1,
+      "id": 287,
+      "name": "完结",
+      "position": 2,
+      "rankingId": 100271
+     },
+     {
+      "tabId": 1,
+      "id": 153,
+      "name": "新品",
+      "position": 3,
+      "rankingId": 100149
+     }
+    ]
+   },
+   {
+    "id": 2,
+    "name": "小说",
+    "position": 5,
+    "sceneId": 1,
+    "tabWraps": [
+     {
+      "tabId": 2,
+      "id": 876,
+      "name": "热播",
+      "position": 1,
+      "rankingId": 100168
+     },
+     {
+      "tabId": 2,
+      "id": 334,
+      "name": "完结",
+      "position": 2,
+      "rankingId": 100180
+     },
+     {
+      "tabId": 2,
+      "id": 879,
+      "name": "快更",
+      "position": 3,
+      "rankingId": 100749
+     }
+    ]
+   },
+   {
+    "id": 8,
+    "name": "相声评书",
+    "position": 6,
+    "sceneId": 1,
+    "tabWraps": [
+     {
+      "tabId": 8,
+      "id": 18,
+      "name": "热门",
+      "position": 1,
+      "rankingId": 100088
+     },
+     {
+      "tabId": 8,
+      "id": 290,
+      "name": "新品",
+      "position": 2,
+      "rankingId": 100273
+     },
+     {
+      "tabId": 8,
+      "id": 19,
+      "name": "相声",
+      "position": 8,
+      "rankingId": 100089
+     }
+    ]
+   }
+  ],
+  "sceneId": 1
+ }
+}

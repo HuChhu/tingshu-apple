@@ -1,0 +1,17 @@
+HTTP/2 200 
+content-type: image/jpeg
+date: Sat, 28 Nov 2026 16:34:18 GMT
+etag: "3831556cfd4f05c119923c599ceaf5e4"
+server: tencent-cos
+x-cos-hash-crc64ecma: 191256582265876396
+x-cos-request-id: NmIwYjAyOGFfNTQ2ZDc0MGJfYzY2XzE0ODk5ZWYx
+x-cache-lookup: Cache Miss
+last-modified: Wed, 11 Nov 2026 14:33:22 GMT
+age: 0
+content-length: 242011
+accept-ranges: bytes
+x-nws-log-uuid: 9416154496182132454
+x-cache-lookup: Cache Miss
+access-control-allow-origin: *
+cache-control: max-age=31536000
+

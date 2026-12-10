@@ -1,0 +1,83 @@
+{
+ "ret": 200,
+ "data": {
+  "currentUid": 0,
+  "total": 3000,
+  "pageNum": 1,
+  "pageSize": 100,
+  "albums": [
+   {
+    "albumId": 13507836,
+    "albumPlayCount": 1574291605,
+    "albumTrackCount": 268,
+    "albumCoverPath": "group50/M02/06/8D/wKgKmVvgEhvBoBbYAAHJKQV3TSk608.jpg",
+    "albumTitle": "明朝那些事儿(当年明月著 王更新播讲)",
+    "albumUserNickName": "王更新",
+    "anchorId": 96983437,
+    "anchorGrade": 15,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/96983437",
+    "albumUrl": "/album/13507836",
+    "intro": "诙谐轻松再现明朝三百年的兴衰历史",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 62740698,
+    "albumPlayCount": 85561806,
+    "albumTrackCount": 1111,
+    "albumCoverPath": "storages/95f5-audiofreehighqps/55/28/GKwRIasGItPOAAU2AQE2Kdhu.jpg",
+    "albumTitle": "中世纪三部曲+前传|圣殿春秋 无尽世界 永恒火焰 暗夜与黎明|惠天言亮解读版",
+    "albumUserNickName": "读客熊猫君",
+    "anchorId": 34709633,
+    "anchorGrade": 15,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/34709633",
+    "albumUrl": "/album/62740698",
+    "intro": "包含《圣殿春秋》《无尽世界》《永恒火焰》《暗夜与黎明》",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 56289403,
+    "albumPlayCount": 40781521,
+    "albumTrackCount": 380,
+    "albumCoverPath": "storages/422d-audiofreehighqps/30/70/GKwRIaIFuuHtAAwLbwEN_DV2.jpg",
+    "albumTitle": "惠天言亮解读版《世纪三部曲》丨一战、二战、冷战",
+    "albumUserNickName": "读客熊猫君",
+    "anchorId": 34709633,
+    "anchorGrade": 15,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/34709633",
+    "albumUrl": "/album/56289403",
+    "intro": "巨人的陨落 世界的凛冬 永恒的边缘",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   }
+  ]
+ }
+}

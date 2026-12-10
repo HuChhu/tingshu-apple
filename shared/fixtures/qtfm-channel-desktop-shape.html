@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>蜻蜓测试频道</title>
+<script>var note = "window.__initStores 这个词出现在别的脚本里，不是赋值"; var decoy = {a:1};</script>
+</head><body>
+<div id="app"></div>
+<script>
+  window.__initStores = {"UIStore":{"keywords":"{} \\\" 带花括号和转义引号的搜索词","history":[]},"AlbumStore":{"cid":123,"album":{"id":123,"program_count":2,"name":"括号 {测试} \"引号\""},"plist":[
+    {"id":1001,"title":"第1集 {花括号} \"引号\" 反斜杠\\ 结尾","duration":60,"update_time":"2024-01-01 00:00:00","playcount":"10"},
+    {"id":1002,"title":"第2集","duration":90,"update_time":"2024-01-02 00:00:00","playcount":"20"},
+    {"title":"没有 id 的脏数据，要跳过且 index 重排","duration":5}
+  ],"isUseMores":false,"programMores":[],"order":"asc"}};
+  var after = {"not":"initStores"};
+</script>
+</body></html>

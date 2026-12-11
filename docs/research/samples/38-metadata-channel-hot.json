@@ -1,0 +1,43 @@
+{
+ "ret": 200,
+ "data": {
+  "hotChannels": [
+   {
+    "groupId": 7,
+    "channelId": 10,
+    "relationMetadataValueId": 10880,
+    "channelName": "男频小说",
+    "coverPath": "http://fdfs.xmcdn.com/storages/64d1-audiofreehighqps/50/F9/CMCoOSYEBtyRAABHCQCJzdbc.jpg",
+    "newCount": 967,
+    "trackCount": 9714605,
+    "type": 3,
+    "position": 0,
+    "subChannels": []
+   },
+   {
+    "groupId": 7,
+    "channelId": 9,
+    "relationMetadataValueId": 10881,
+    "channelName": "女频小说",
+    "coverPath": "http://fdfs.xmcdn.com/storages/4235-audiofreehighqps/91/23/CMCoOSAEBtz-AABIFgCJzgnO.jpg",
+    "newCount": 368,
+    "trackCount": 5608013,
+    "type": 3,
+    "position": 1,
+    "subChannels": []
+   },
+   {
+    "groupId": 7,
+    "channelId": 14,
+    "relationMetadataValueId": 5177,
+    "channelName": "古风言情",
+    "coverPath": "http://fdfs.xmcdn.com/storages/3120-audiofreehighqps/19/C3/CMCoOR8EBt0QAABGtACJzhIo.jpg",
+    "newCount": 102113,
+    "trackCount": 15955195,
+    "type": 3,
+    "position": 5,
+    "subChannels": []
+   }
+  ]
+ }
+}

@@ -1,0 +1,536 @@
+{
+  "alToken": "",
+  "appPlatform": "",
+  "bdToken": "",
+  "beiYong1": "beiYong1beiYong1",
+  "beiYong2": "1",
+  "beiYong3": "51deb57b29c4b1ceff5ecf5f79f595e7",
+  "beiYong5": "ef42e1de494f304a12f179d67581cc91",
+  "beiYong6": "beiYonglbeiYong1",
+  "biaoShi": "feiyun",
+  "biaoShiQiTa": "",
+  "boBannerFlag": "",
+  "boMoGeZiFlag": "",
+  "daoQiTime": "2026-09-14 03:01:39",
+  "diZhi": "中国-浙江-null-电信,ip=36.21.140.157",
+  "dingBannerFlag": "",
+  "dingMoGeZiFlag": "",
+  "dingShang": "",
+  "dingXia": "",
+  "dingYueIdList": [],
+  "dyGgTime": "",
+  "gzhState": "",
+  "id": "zfl8ydi1gxgb",
+  "insertTime": "2026-09-14 03:01:39",
+  "isTiaoShiLog": "",
+  "jiHuoTime": "2026-09-14 03:01:39",
+  "lingPai": "",
+  "operateTime": null,
+  "packageName": "cn.longniu.pages",
+  "phoneNum": "",
+  "pzConfiglist": [
+    {
+      "flag": 1,
+      "id": "5167",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "https://docs.qq.com/doc/DTklQbnZmUWNsck1T",
+      "xuHao": "167"
+    },
+    {
+      "flag": 3,
+      "id": "51066",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "",
+      "xuHao": "1066"
+    },
+    {
+      "flag": null,
+      "id": "518566",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\"kaiGuan\":\"2\",\"zhiFuKaiGuan\":\"1\",\"saoMaUrl\":\"http://lp.erjinzhi.top/ErWeiMaApi/zhifu1.html\",\"saoMaKaiGuan\":\"1\"}",
+      "xuHao": "18566"
+    },
+    {
+      "flag": null,
+      "id": "51615",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "[\r\n    {\r\n        \"kaiGuan\": \"1\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl\"\r\n    },\r\n    {\r\n        \"kaiGuan\": \"1\",\r\n        \"url\": \"http://81.70.182.29/FileApi/dowloadChaJianQwe\"\r\n    }\r\n]",
+      "xuHao": "1615"
+    },
+    {
+      "flag": 1,
+      "id": "51669",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"MU_TTSUrl\": \"7eVAR6p2\",\r\n    \"yuYinBao\": [\r\n        {\r\n            \"kaiGuan\": \"1\",\r\n            \"name\": \"小微语音包\",\r\n            \"url\": \"OBN1xXLA\"\r\n        },\r\n        {\r\n            \"kaiGuan\": \"1\",\r\n            \"name\": \"ZJ语音包\",\r\n            \"url\": \"ybNrMFhq\"\r\n        }\r\n    ]\r\n}",
+      "xuHao": "1669"
+    },
+    {
+      "flag": null,
+      "id": "51613",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"kaiGuan\": \"1\",\r\n    \"packageName1\": \"cn.ms.pages\",\r\n    \"packageName2\": \"cn.longtu.pages\",\r\n    \"value\": \"手机里面有2个飞鸟app，这个旧的请自己删除。以后用新版app就行了！！！\"\r\n}",
+      "xuHao": "1613"
+    },
+    {
+      "flag": 1,
+      "id": "51673",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"shuoMing\": \"说明：搜索图书名称即可\",\r\n    \"souSuoUrl\": \"https://www.panlegepan.com/s/\",\r\n    \"url1\": \"https://www.panlegepan.com/\",\r\n    \"url2\": \"\"\r\n}",
+      "xuHao": "1673"
+    },
+    {
+      "flag": null,
+      "id": "51119",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "http://38.47.255.237/bofangqi/1.html?abc=",
+      "xuHao": "1119"
+    },
+    {
+      "flag": null,
+      "id": "51512",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "[\r\n    {\r\n        \"core\": \"fnts81\",\r\n        \"isDns\": \"2\",\r\n        \"kaiGuan\": \"2\",\r\n        \"url\": \"\"\r\n    },\r\n   \r\n    {\r\n        \"core\": \"fntserjinzhiYun2\",\r\n        \"isDns\": \"2\",\r\n        \"kaiGuan\": \"2\",\r\n        \"url\": \"http://yun2.erjinzhi.sc.cn\"\r\n    }\r\n]",
+      "xuHao": "1512"
+    },
+    {
+      "flag": 1,
+      "id": "51168",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "",
+      "xuHao": "1168"
+    },
+    {
+      "flag": null,
+      "id": "518557",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\"kaiGuan\":\"2\",\"url\":\"https://docs.qq.com/doc/DTlBHZ21yRUVLRFhJ\"}",
+      "xuHao": "18557"
+    },
+    {
+      "flag": null,
+      "id": "5289",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "[\r\n    {\r\n        \"jiuApp\": \"cn.longniu.pages\",\r\n        \"kaiGuan\": \"2\",\r\n        \"xinApp\": \"cn.longmao.pages\"\r\n    },\r\n    {\r\n        \"jiuApp\": \"cn.longtu.pages\",\r\n        \"kaiGuan\": \"2\",\r\n        \"xinApp\": \"cn.longniu.pages\"\r\n    }\r\n]",
+      "xuHao": "289"
+    },
+    {
+      "flag": null,
+      "id": "51108",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "",
+      "xuHao": "1108"
+    },
+    {
+      "flag": 1,
+      "id": "51900",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"feiYunAppId\": \"wx3f71fb25e4715ca4\",\r\n    \"xcxPath\": {\r\n        \"keFu\": \"pages/wai/keFu/keFu\",\r\n        \"gao\": \"pages/shouYe/shouYe\"\r\n    },\r\n    \"xcxYuanShiId\": \"\"\r\n}",
+      "xuHao": "900"
+    },
+    {
+      "flag": 0,
+      "id": "5155",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "",
+      "xuHao": "155"
+    },
+    {
+      "flag": 1,
+      "id": "5106",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "",
+      "xuHao": "9"
+    },
+    {
+      "flag": 0,
+      "id": "5156",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "",
+      "xuHao": "156"
+    },
+    {
+      "flag": null,
+      "id": "5150",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "",
+      "xuHao": "150"
+    },
+    {
+      "flag": 1,
+      "id": "5160",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "公告：\r\n一.遇到不能听的，请看搜索教程，换下资源。\r\n二.在看书里面，是可以用AI朗读的，现在AI音质都不错。\r\n三.屏幕关闭后，听书总是暂停或闪退的，请看后台教程。如果还是不行，就卸载重装，再给一次权限。",
+      "xuHao": "160"
+    },
+    {
+      "flag": null,
+      "id": "51268",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "[]",
+      "xuHao": "1268"
+    },
+    {
+      "flag": null,
+      "id": "51560",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "wx985c0c4b6cca658f",
+      "xuHao": "1560"
+    },
+    {
+      "flag": null,
+      "id": "51660",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "安装说明\r\n如果安装时被拦截的，请【断开网络】就可以安装了。\r\n由于本软件没有在手机商店上架，所以有些手机厂商会进行拦截。",
+      "xuHao": "660"
+    },
+    {
+      "flag": 0,
+      "id": "5162",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "失败，已暂停使用",
+      "xuHao": "162"
+    },
+    {
+      "flag": 1,
+      "id": "51859",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "",
+      "xuHao": "1859"
+    },
+    {
+      "flag": null,
+      "id": "5161",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"souSuo\": 1,\r\n    \"tuiJian\": 1\r\n}",
+      "xuHao": "161"
+    },
+    {
+      "flag": null,
+      "id": "51107",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "",
+      "xuHao": "1107"
+    },
+    {
+      "flag": null,
+      "id": "51856",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "提示：\r\n1.视频没有看完，就点跳过的，不增加次数。\r\n2.老手机32位的暂时不支持看视频，请用新手机看视频。\r\n",
+      "xuHao": "1856"
+    },
+    {
+      "flag": null,
+      "id": "51852",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"jiLi2KaiGuan\": \"2\",\r\n    \"shiBai1KaiGuan\": \"2\",\r\n    \"shiBai2KaiGuan\": \"2\"\r\n}",
+      "xuHao": "1852"
+    },
+    {
+      "flag": null,
+      "id": "51857",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"kanJiCi\": \"3\",\r\n    \"meiTianCiShu\": \"9\",\r\n    \"meiTianSize\": \"3\"\r\n}",
+      "xuHao": "1857"
+    },
+    {
+      "flag": null,
+      "id": "51299",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"guiZeList\": [\r\n        {\r\n            \"fangFa\": \"1\",\r\n            \"kaiGuan\": 1,\r\n            \"moRen\": \"1\",\r\n            \"name\": \"章节开头是：第*章、第*篇\",\r\n            \"zhengZe\": \"^.{0,5}第[一二三四五六七八九十百千万两0-9]+.{0,5}[章篇]+.{0,30}$\"\r\n        },\r\n        {\r\n            \"fangFa\": \"2\",\r\n            \"kaiGuan\": 1,\r\n            \"moRen\": \"2\",\r\n            \"name\": \"按字数分章：每章3500字\",\r\n            \"zhengZe\": \"3500\"\r\n        },\r\n        {\r\n            \"fangFa\": \"3\",\r\n            \"kaiGuan\": 1,\r\n            \"moRen\": \"2\",\r\n            \"name\": \"章节开头是：0-9*****\",\r\n            \"zhengZe\": \"^[0-9]+.{0,30}$\"\r\n        },\r\n        {\r\n            \"fangFa\": \"3\",\r\n            \"kaiGuan\": 1,\r\n            \"moRen\": \"2\",\r\n            \"name\": \"章节开头是：一 - 十、*****\",\r\n            \"zhengZe\": \"[一二三四五六七八九十百千两]+、.{0,30}$\"\r\n        }\r\n    ]\r\n}",
+      "xuHao": "1299"
+    },
+    {
+      "flag": null,
+      "id": "5170",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"appId\": \"wxee4be124fd194747\",\r\n    \"isBenDi\": 2,\r\n    \"name\": \"购买令牌\",\r\n    \"url\": \"/pages/zhiFu/zhiFu\"\r\n}",
+      "xuHao": "170"
+    },
+    {
+      "flag": null,
+      "id": "51109",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "https://docs.qq.com/doc/DTnVDaXBSQ0VPaHFz",
+      "xuHao": "1109"
+    },
+    {
+      "flag": null,
+      "id": "51612",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "[\r\n    {\r\n        \"kaiGuan\": \"2\",\r\n        \"name\": \"面具1\",\r\n        \"packageName\": \"io.github.huskydg.magisk\"\r\n    },\r\n    {\r\n        \"kaiGuan\": \"2\",\r\n        \"name\": \"面具2\",\r\n        \"packageName\": \"com.topjohnwu.magisk\"\r\n    },\r\n    {\r\n        \"kaiGuan\": \"2\",\r\n        \"name\": \"58同城\",\r\n        \"packageName\": \"com.wuba\"\r\n    }, \r\n\t\t{\r\n        \"kaiGuan\": \"1\",\r\n        \"name\": \"lsposed\",\r\n        \"packageName\": \"org.lsposed.manager\"\r\n    },\r\n    {\r\n        \"kaiGuan\": \"2\",\r\n        \"name\": \"算法助手\",\r\n        \"packageName\": \"com.junge.algorithmAide\"\r\n    },\r\n    {\r\n        \"kaiGuan\": \"1\",\r\n        \"name\": \"xposed\",\r\n        \"packageName\": \"de.robv.android.xposed.installer\"\r\n    },\r\n    {\r\n        \"kaiGuan\": \"1\",\r\n        \"name\": \"xposedTool\",\r\n        \"packageName\": \"com.wind.cotter\"\r\n    },\r\n    {\r\n        \"kaiGuan\": \"1\",\r\n        \"name\": \"核心破解\",\r\n        \"packageName\": \"me.weishu.corepatch\"\r\n    },\r\n    {\r\n        \"kaiGuan\": \"1\",\r\n        \"name\": \"开发者助手\",\r\n        \"packageName\": \"com.toshiba_dealin.developerhelper\"\r\n    }\r\n]",
+      "xuHao": "1612"
+    },
+    {
+      "flag": null,
+      "id": "518556",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"kaiGuan\": \"1\",\r\n    \"saoMaKaiGuan\": \"1\",\r\n    \"saoMaUrl\": \"版本太低，请先升级飞鸟\",\r\n    \"xcxPath\": \"pages/zhiFu/zhiFu\",\r\n    \"xcxYuanShiId\": \"gh_fceadb04bc2e\",\r\n    \"zhiFuKaiGuan\": \"2\"\r\n}",
+      "xuHao": "18556"
+    },
+    {
+      "flag": null,
+      "id": "51267",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "说明：\r\n1.听书时，有的资源需要网盘账号，才可以收听。如果没有提示绑定的，说明这个资源没有用到，就不用管了。\r\n2.每个网盘账号，每个月送10G流量（大概可以听1万集）。\r\n3.如果流量不够用，请多注册几个账号。\r\n4.注册网盘账号后，点击【添加账号】即可。\r\n5.目前所有的网盘都是限速、限流，这个谁也没有办法。如果您不愿意绑定网盘，可以联系百度、阿里、123等等网盘提供商，让他们不要再限速限流了。",
+      "xuHao": "1267"
+    },
+    {
+      "flag": null,
+      "id": "5189",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"beiYongUrl\": \"http://fnts.top\",\r\n    \"fuZhiUrl\": \"http://fnts.top\",\r\n    \"kaiGuan\": 1,\r\n    \"tiaoZhuanUrl\": \"http://fnts.top\",\r\n    \"xiaZaiUrl1\": \"http://fnts.top\",\r\n    \"xiaZaiUrl2\": \"http://fnts.cc.cd\",\r\n    \"xiaZaiUrl3\": \"\",\r\n    \"xiaZaiUrl4\": \"\",\r\n    \"zaiXianUrl\": \"\",\r\n    \"zaiXianUrlTx\": \"\"\r\n}",
+      "xuHao": "189"
+    },
+    {
+      "flag": 1,
+      "id": "51117",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "[\r\n    {\r\n        \"name\": \"Xiaomi,jiXing:RedmiK30Pro\",\r\n        \"riQi\": \"2023-09-10\"\r\n    },\r\n    {\r\n        \"name\": \"Xiaomi,jiXing:M2006J10C\",\r\n        \"riQi\": \"2023-09-10\"\r\n    },\r\n    {\r\n        \"name\": \"Xiaomi,jiXing:M2104K10AC\",\r\n        \"riQi\": \"2023-09-10\"\r\n    },\r\n    {\r\n        \"name\": \"Xiaomi,jiXing:M2102J2SC\",\r\n        \"riQi\": \"2023-09-10\"\r\n    },\r\n    {\r\n        \"name\": \"Xiaomi,jiXing:Mi10\",\r\n        \"riQi\": \"2023-09-10\"\r\n    },\r\n    {\r\n        \"name\": \"HUAWEI,jiXing:LIO-AN00\",\r\n        \"riQi\": \"2023-09-10\"\r\n    },\r\n    {\r\n        \"name\": \"HUAWEI,jiXing:NCO-AL00\",\r\n        \"riQi\": \"2023-09-10\"\r\n    },\r\n    {\r\n        \"name\": \"HUAWEI,jiXing:BMH-AN10\",\r\n        \"riQi\": \"2023-09-10\"\r\n    },\r\n    {\r\n        \"name\": \"OPPO,jiXing:PEGT00\",\r\n        \"riQi\": \"2023-04-01\"\r\n    },\r\n    {\r\n        \"name\": \"OPPO,jiXing:PDPM00\",\r\n        \"riQi\": \"2023-09-10\"\r\n    }\r\n]",
+      "xuHao": "1117"
+    },
+    {
+      "flag": null,
+      "id": "51110",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "https://sm.bdimg.com/static/wiseindex/js/lib/invoke/setIvkCK_bb46616.js",
+      "xuHao": "1110"
+    },
+    {
+      "flag": 1,
+      "id": "5171",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "",
+      "xuHao": "171"
+    },
+    {
+      "flag": 1,
+      "id": "5195",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "",
+      "xuHao": "195"
+    },
+    {
+      "flag": null,
+      "id": "5175",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\"bo2TongZhiKaiGuan\":\"1\",\"z2_chuShiHua\":\"5917732\",\"z1_pack\":\"cn.longniu.pages\",\"z7_banPingId\":\"\",\"chaPingKaiGuan\":\"1\",\"z4_jiJiaId2\":\"104735900\",\"kanLiuKaiGuan\":\"1\",\"chaPingKaiGuan2\":\"1\",\"z6_xinJiaId2\":\"104736322\",\"kanLiuClickCiShu\":\"6\",\"z3_jiJiaId1\":\"104736321\",\"boLiuKaiGuan2\":\"1\",\"boLiuKaiGuan\":\"1\",\"z5_xinJiaId1\":\"104736707\",\"bo2TongZhiJianGe\":\"1800\",\"boLiuClickCiShu\":\"2\",\"chaPingJianGe\":\"1200\",\"boLiuHideCiShu\":\"1\",\"kaiPingOrJiQieHuan\":\"3\",\"kanLiuKaiGuan2\":\"1\"}",
+      "xuHao": "175"
+    },
+    {
+      "flag": 2,
+      "id": "5185",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "",
+      "xuHao": "185"
+    },
+    {
+      "flag": null,
+      "id": "5163",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"kanShuList\": [\r\n        {\r\n            \"core\": \"XiaoJing\",\r\n            \"isDaoJiShi\": \"true\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"小晶看书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"wuSanKs\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"五三看书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"MiDu\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"米读看书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"baYiKs\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"八一看书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"XiaoDeng\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"小灯看书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"MaYi\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"蚂蚁看书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"QieZi\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"茄子看书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"SanMao\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"三毛看书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"souGouKsWb\",\r\n            \"isDaoJiShi\": \"true\",\r\n            \"isFenYePaiXu\": \"false\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"搜狗看书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"souGouMobileKsWb\",\r\n            \"isDaoJiShi\": \"true\",\r\n            \"isFenYePaiXu\": \"false\",\r\n            \"kaiGuan\": 2,\r\n            \"name\": \"搜狗搜索\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"biYingKsWb\",\r\n            \"isDaoJiShi\": \"true\",\r\n            \"isFenYePaiXu\": \"false\",\r\n            \"kaiGuan\": 2,\r\n            \"name\": \"必应搜索\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"kuaKeKsWb\",\r\n            \"isDaoJiShi\": \"true\",\r\n            \"isFenYePaiXu\": \"false\",\r\n            \"kaiGuan\": 2,\r\n            \"name\": \"夸克搜索\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"baiDuMobileKsWb\",\r\n            \"isDaoJiShi\": \"true\",\r\n            \"isFenYePaiXu\": \"false\",\r\n            \"kaiGuan\": 2,\r\n            \"name\": \"百度搜索\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"yandexKsWb\",\r\n            \"isDaoJiShi\": \"true\",\r\n            \"isFenYePaiXu\": \"false\",\r\n            \"kaiGuan\": 2,\r\n            \"name\": \"yandex搜索\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"ziDingYiKsWb\",\r\n            \"isDaoJiShi\": \"true\",\r\n            \"isFenYePaiXu\": \"false\",\r\n            \"kaiGuan\": 2,\r\n            \"name\": \"自定义源\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"kanShuBenDi\",\r\n            \"kaiGuan\": 2,\r\n            \"name\": \"本地看书\",\r\n            \"zjKaiGuan\": 1\r\n        }\r\n    ],\r\n    \"tsList\": [\r\n        {\r\n            \"core\": \"xiaoTi\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"小体听书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"xiaoFan\",\r\n            \"isDaoJiShi\": \"true\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"小凡听书\",\r\n            \"ziMuKg\": 3,\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"SanMaoTing\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"三毛听书\",\r\n            \"ziMuKg\": 3,\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"XiaoYue2\",\r\n            \"isFenYePaiXu\": \"false\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"小月听书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"XiaoGou\",\r\n            \"kaiGuan\": 2,\r\n            \"name\": \"小狗听书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"xiaoBai\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"小白听书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"xiaoYin\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"小音听书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"xiaoShi2\",\r\n            \"isFenYePaiXu\": \"false\",\r\n            \"kaiGuan\": 2,\r\n            \"name\": \"小十2听书\",\r\n            \"zjKaiGuan\": 2\r\n        },\r\n        {\r\n            \"core\": \"xiaoLan\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"小兰听书\",\r\n            \"ziMuKg\": 3,\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"xiaoLanEr\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"小蓝听书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"xiaoKu\",\r\n            \"isFenYePaiXu\": \"false\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"小中听书\",\r\n            \"ziMuKg\": 3,\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"zhuBo\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"主播\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"XA\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"XA听书\",\r\n            \"ziMuKg\": 3,\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"xiaoQing\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"小蜻听书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"XiaoBo\",\r\n            \"kaiGuan\": 1,\r\n            \"name\": \"小博听书\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"ShouYinJi\",\r\n            \"kaiGuan\": 2,\r\n            \"name\": \"收音机\",\r\n            \"zjKaiGuan\": 1\r\n        },\r\n        {\r\n            \"core\": \"BdWangPan\",\r\n            \"kaiGuan\": 2,\r\n            \"name\": \"百度网盘\",\r\n            \"zjKaiGuan\": 1\r\n        }\r\n    ],\r\n    \"yinYueList\": [\r\n        {\r\n            \"core\": \"benDiYinYue\",\r\n            \"kaiGuan\": 2,\r\n            \"name\": \"本地音乐\",\r\n            \"zjKaiGuan\": 1\r\n        }\r\n    ],\r\n    \"yingShiList\": []\r\n}",
+      "xuHao": "163"
+    },
+    {
+      "flag": null,
+      "id": "51513",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "[\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"渡水行舟\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=渡水行舟\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"灯辉竹韵\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=灯辉竹韵\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"旭日东升\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=旭日东升\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"梅花盛开\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=梅花盛开\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"红梅\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=红梅\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"混彩\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=混彩\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"绿竹\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=绿竹\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"绿1\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=绿1\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"绿2\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=绿2\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"绿3\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=绿3\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"绿5\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=绿5\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"绿6\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=绿6\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"剑客\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=剑客\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"墨水画\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=墨水画\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"天山飞鹤\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=天山飞鹤\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"蓝天垂柳\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=蓝天垂柳\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"独钓寒江雪\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=独钓寒江雪\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"羊皮纸1\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=羊皮纸1\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"羊皮纸2\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=羊皮纸2\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"1\",\r\n        \"title\": \"羊皮纸5\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=羊皮纸5\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"2\",\r\n        \"title\": \"璀璨星空\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=璀璨星空\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"2\",\r\n        \"title\": \"寂静的夜\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=寂静的夜\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"2\",\r\n        \"title\": \"磨砂黑\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=磨砂黑\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"2\",\r\n        \"title\": \"赏月\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=赏月\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"2\",\r\n        \"title\": \"赏月2\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=赏月2\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"2\",\r\n        \"title\": \"灯下黑\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=灯下黑\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"2\",\r\n        \"title\": \"黑牛皮\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=黑牛皮\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"2\",\r\n        \"title\": \"吕布\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=吕布\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"2\",\r\n        \"title\": \"夜行\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=夜行\"\r\n    },\r\n    {\r\n        \"isBaiTian\": \"2\",\r\n        \"title\": \"夜行鸟\",\r\n        \"url\": \"http://81.70.179.142/AlWangPanApi/getFileUrl?name=夜行鸟\"\r\n    }\r\n]",
+      "xuHao": "1513"
+    },
+    {
+      "flag": null,
+      "id": "51163",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"tsList\": [\r\n        {\r\n            \"core\": \"xiaoTing\",\r\n            \"url\": \"https://m.shuyinfm.com/\"\r\n        },\r\n        {\r\n            \"core\": \"xiaoLao2\",\r\n            \"url\": \"https://m.huanting.cc/\"\r\n        },\r\n        {\r\n            \"core\": \"xiaoLao5\",\r\n            \"url\": \"https://www.ting78.com/\"\r\n        },\r\n        {\r\n            \"core\": \"xiaoq1\",\r\n            \"url\": \"https://m.ting15.com/\"\r\n        },\r\n        {\r\n            \"core\": \"xiaoq2\",\r\n            \"url\": \"https://m.70ts.com/\"\r\n        },\r\n        {\r\n            \"core\": \"xiaoq3\",\r\n            \"url\": \"https://www.qmtsw.com/\"\r\n        },\r\n        {\r\n            \"core\": \"xiaoq5\",\r\n            \"url\": \"https://22ting.com/\"\r\n        },\r\n        {\r\n            \"core\": \"xiaoLao1\",\r\n            \"url\": \"https://www.tingsm.com/\"\r\n        },\r\n        {\r\n            \"core\": \"xiaoLa3o\",\r\n            \"url\": \"http://www.ting74.org\"\r\n        },\r\n        {\r\n            \"core\": \"xiaoLao61\",\r\n            \"url\": \"http://Ting27.com/\"\r\n        },\r\n        {\r\n            \"core\": \"liuYue\",\r\n            \"url\": \"http://www.tingshu168.com/\"\r\n        },\r\n        {\r\n            \"core\": \"leting8\",\r\n            \"url\": \"https://www.leting8.com/\"\r\n        },\r\n        {\r\n            \"core\": \"XiaoEr\",\r\n            \"url\": \"https://www.missevan.com/\"\r\n        },\r\n        {\r\n            \"core\": \"wuErKs\",\r\n            \"url\": \"http://www.xs5300.com\"\r\n        },\r\n        {\r\n            \"core\": \"souGouKsWb\",\r\n            \"url\": \"https://www.sogou.com\"\r\n        },\r\n        {\r\n            \"core\": \"biYingKsWb\",\r\n            \"url\": \"http://cn.bing.com\"\r\n        },\r\n        {\r\n            \"core\": \"kuaKeKsWb\",\r\n            \"url\": \"https://quark.sm.cn\"\r\n        },\r\n        {\r\n            \"core\": \"baiDuKsWb\",\r\n            \"url\": \"https://www.baidu.com\"\r\n        }\r\n    ]\r\n}",
+      "xuHao": "1163"
+    },
+    {
+      "flag": null,
+      "id": "51128",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\"waiMaiList\":[{\"core\":\"amtwm\",\"leiXing\":\"8\",\"photoUrl\":\"https://img14.360buyimg.com/pop/jfs/t1/248986/30/8690/83047/6639bc41F2370767b/fec0e69f2e47b27d.jpg\",\"xcxYuanShiId\":\"\",\"kaiGuan\":2,\"waiZhiFlag\":\"2\",\"appId\":\"\",\"name\":\"美团外卖\",\"tiaoAppFlag\":\"1\",\"xcxPath\":\"https://kurl07.cn/\"}],\"xiaoGongJuList\":[{\"core\":\"gh_c174f45da2ae\",\"kaiGuan\":2,\"name\":\"证件照制作\"},{\"core\":\"gh_9428b50ccd0c\",\"kaiGuan\":2,\"name\":\"天气预报\"},{\"core\":\"gh_fad249435cff\",\"kaiGuan\":2,\"name\":\"短视频去水印\"},{\"core\":\"gh_7d247371998c\",\"kaiGuan\":2,\"name\":\"视频剪辑\"},{\"core\":\"gh_7d247371998c\",\"kaiGuan\":2,\"name\":\"手机壁纸\"},{\"core\":\"gh_b144cbb1a5a5\",\"kaiGuan\":2,\"name\":\"面对面翻译\"}]}",
+      "xuHao": "1128"
+    },
+    {
+      "flag": null,
+      "id": "51638",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"appList\": [\r\n        {\r\n            \"kaiGuan\": \"2\",\r\n            \"url\": \"alipays://\"\r\n        },\r\n        {\r\n            \"kaiGuan\": \"1\",\r\n            \"url\": \"pan://\"\r\n        },\r\n        {\r\n            \"kaiGuan\": \"1\",\r\n            \"url\": \"weixin://\"\r\n        },\r\n        {\r\n            \"kaiGuan\": \"1\",\r\n            \"url\": \"openapp.jdmobile://\"\r\n        },\r\n        {\r\n            \"kaiGuan\": \"1\",\r\n            \"url\": \"eleme://\"\r\n        },\r\n        {\r\n            \"kaiGuan\": \"1\",\r\n            \"url\": \"imeituan://\"\r\n        },\r\n        {\r\n            \"kaiGuan\": \"1\",\r\n            \"url\": \"tbopen://\"\r\n        }\r\n    ],\r\n    \"ggList\": [\r\n        {\r\n            \"name\": \"google广告\",\r\n            \"url\": \"googlesyndication.com\"\r\n        },\r\n        {\r\n            \"name\": \"my音乐广告\",\r\n            \"url\": \"adtianshi.cn\"\r\n        },\r\n        {\r\n            \"name\": \"放屁音乐广告\",\r\n            \"url\": \"kanqiu01.com\"\r\n        },\r\n        {\r\n            \"name\": \"爱听音乐广告\",\r\n            \"url\": \"cpro.baidu.com\"\r\n        },\r\n        {\r\n            \"name\": \"爱听音乐广告\",\r\n            \"url\": \"ada.baidu.com\"\r\n        },\r\n        {\r\n            \"name\": \"爱听音乐广告\",\r\n            \"url\": \"aden.baidu.com\"\r\n        }\r\n    ]\r\n}",
+      "xuHao": "1638"
+    },
+    {
+      "flag": null,
+      "id": "5188",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\"valuetingShu\":\"听书\",\"verZuiDi\":\"2.2601\",\"kaiGuan\":\"1\",\"valuekanShu\":\"看书\",\"versionMao\":\"2.2612\",\"isQiangZhi\":\"1\",\"version\":\"2.2601\",\"url\":\"http://fn678.top/\",\"jarKanShu\":\"33.19\",\"versionkanShu\":\"2.188\",\"versiontingShu\":\"2.121\",\"jarVersion\":\"33.19\",\"versionZhuDong\":\"2.2612\",\"jarAnNiu\":\"2\",\"valueyingShi\":\"影视\",\"value\":\"新版本已发布！\\n\",\"versionTx\":\"2.233\",\"versionyingShi\":\"2.125\"}",
+      "xuHao": "188"
+    },
+    {
+      "flag": null,
+      "id": "51751",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\"xcxYuanShiId\":\"gh\",\"tiShiYu\":\"领取\",\"wenZhangList\":[{\"core\":\"167\",\"kaiGuan\":2,\"isQiangZhi\":1,\"ciShu\":4350,\"url\":\"\"}]}",
+      "xuHao": "1751"
+    },
+    {
+      "flag": null,
+      "id": "51601",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"jiLi1\": {\r\n        \"adId\": \"102113597\",\r\n        \"kaiGuan\": 1\r\n    },\r\n    \"jiLi3\": {\r\n        \"adId\": \"102113597\",\r\n        \"kaiGuan\": 1\r\n    }\r\n}",
+      "xuHao": "1601"
+    },
+    {
+      "flag": null,
+      "id": "51639",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\"tuiJianList\":[{\"core\":\"heiMa\",\"leiXing\":\"8\",\"kaiGuan\":2,\"waiZhiFlag\":\"1\",\"name\":\"黑马小说\",\"isAnZhuangGuanBi\":\"1\",\"packageName\":\"cn.heimakk.pages\",\"url\":\"https://m.malink.cn/s/YFRvAj\"},{\"core\":\"yingShi-xiaoGou\",\"leiXing\":\"8\",\"kaiGuan\":2,\"name\":\"水滴影视\",\"isAnZhuangGuanBi\":\"1\",\"packageName\":\"com.sd.yemian\",\"url\":\"https://jixiangry.lanzouu.com/iYZKn2u5xh6j\"},{\"core\":\"yinYueTuiJian\",\"leiXing\":\"2\",\"kaiGuan\":1,\"appVer\":2.157,\"name\":\"音乐推荐\"},{\"core\":\"kanShu-QieZi\",\"leiXing\":\"1\",\"kaiGuan\":1,\"name\":\"茄子看书推荐\"},{\"core\":\"kanShu-SanMao\",\"leiXing\":\"1\",\"kaiGuan\":1,\"name\":\"三毛看书推荐\"},{\"core\":\"kanShu-MiDu\",\"leiXing\":\"1\",\"kaiGuan\":1,\"name\":\"米读看书推荐\"},{\"core\":\"tingShu-SanMaoTing\",\"leiXing\":\"1\",\"kaiGuan\":3,\"name\":\"三毛听书推荐\"},{\"core\":\"tingShu-xiaoKu\",\"leiXing\":\"1\",\"kaiGuan\":1,\"name\":\"小中听书推荐\"},{\"core\":\"tingShu-XA\",\"leiXing\":\"1\",\"kaiGuan\":1,\"name\":\"小兔听书推荐\"},{\"core\":\"tingShu-xiaoLan\",\"leiXing\":\"1\",\"kaiGuan\":1,\"name\":\"小兰听书推荐\"},{\"core\":\"tingShu-xiaoQing\",\"leiXing\":\"1\",\"kaiGuan\":1,\"name\":\"小蜻听书推荐\"},{\"core\":\"tingShu-XiaoGou\",\"leiXing\":\"1\",\"kaiGuan\":1,\"name\":\"小狗听书推荐\"},{\"core\":\"tingShu-XiaoBo\",\"leiXing\":\"1\",\"kaiGuan\":1,\"name\":\"小博听书推荐\"},{\"core\":\"tingShu-xiaoFan\",\"leiXing\":\"1\",\"kaiGuan\":1,\"name\":\"小凡听书推荐\"},{\"core\":\"tingShu-ShouYinJi\",\"leiXing\":\"1\",\"kaiGuan\":1,\"name\":\"收音机\"},{\"core\":\"BdWangPan\",\"leiXing\":\"2\",\"kaiGuan\":1,\"name\":\"百度网盘\"},{\"core\":\"benDiYinYue\",\"leiXing\":\"2\",\"kaiGuan\":1,\"appVer\":2.190,\"name\":\"本地音乐\"},{\"core\":\"kanShuBenDi\",\"leiXing\":\"2\",\"kaiGuan\":1,\"name\":\"本地看书\"},{\"core\":\"quXianApp\",\"leiXing\":\"8\",\"kaiGuan\":2,\"name\":\"领3个月令牌\",\"url\":\"http://yun1/feiniao/appquxian.html\"},{\"core\":\"xiaoGongJu\",\"leiXing\":\"2\",\"kaiGuan\":1,\"name\":\"小工具\"},{\"core\":\"souYouApp\",\"leiXing\":\"7a\",\"flag\":\"1\",\"kaiGuan\":2,\"appVer\":2.134,\"name\":\"游\",\"packageName\":\"com.\",\"url\":\"http://v\"}],\"yinYueList\":[{\"core\":\"yinYue-at\",\"kaiGuan\":2,\"name\":\"爱听音乐\",\"userAgent\":\"\",\"url\":\"https://www.yinyue.pro/\"},{\"core\":\"yinYue-at\",\"kaiGuan\":2,\"name\":\"爱听音乐2\",\"userAgent\":\"\",\"url\":\"https://www.yinyue.tw/pro/\"},{\"core\":\"yinYue-wy\",\"kaiGuan\":1,\"name\":\"无忧音乐\",\"userAgent\":\"\",\"url\":\"http://www.qeecc.com/\"},{\"core\":\"yinYue-at\",\"kaiGuan\":1,\"name\":\"歌曲宝\",\"userAgent\":\"\",\"url\":\"https://www.gequbao.com/\"},{\"core\":\"yinYue-atqwe\",\"kaiGuan\":1,\"name\":\"爱听音乐\",\"userAgent\":\"\",\"url\":\"https://flac.music.hi.cn/\"},{\"core\":\"yinYue-fp\",\"kaiGuan\":2,\"name\":\"小放音乐\",\"url\":\"https://www.fangpi.net/\"},{\"core\":\"yinYue-bd\",\"kaiGuan\":1,\"name\":\"本地音乐\",\"url\":\"\"}]}",
+      "xuHao": "1639"
+    },
+    {
+      "flag": null,
+      "id": "51602",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "[\r\n    {\r\n        \"core\": \"shoujika\",\r\n        \"kaiGuan\": 2,\r\n        \"leiXing\": \"8\",\r\n        \"name\": \"手1\",\r\n        \"photoUrl\": \"http://yun2.xima.run/feiniao/liantong.png\",\r\n        \"url\": \"https://ll1213.ejnjyc.cn/qiyecailing/\",\r\n        \"waiZhiFlag\": \"2\"\r\n    },\r\n    {\r\n        \"core\": \"souyoujiApp2\",\r\n        \"kaiGuan\": 2,\r\n        \"leiXing\": \"7\",\r\n        \"name\": \"游2\",\r\n        \"packageName\": \"com.huimee.soyoujs\",\r\n        \"photoUrl\": \"https://xcx.xima.run/feiniao/fanRen.gif\",\r\n        \"url\": \"http://v.bwpwu.com/CPAxz/gameapk/20230814/6488.apk\"\r\n    }\r\n]",
+      "xuHao": "1602"
+    },
+    {
+      "flag": null,
+      "id": "5168",
+      "keyCode": "",
+      "name": "",
+      "status": 1,
+      "value": "{\r\n    \"kaiGuan\": \"1\",\r\n    \"kaiGuankanShu\": \"2\",\r\n    \"kaiGuantingShu\": \"1\",\r\n    \"kaiGuanyinYue\": \"2\",\r\n    \"value\": \"屏幕关闭或者后台听书总是暂停的，请看后台教程，自己给下后台运行权限。\",\r\n    \"valuekanShu\": \"\",\r\n    \"valuetingShu\": \"小凡资源已修复，请知晓\",\r\n    \"valueyinYue\": \"\"\r\n}",
+      "xuHao": "168"
+    }
+  ],
+  "roleCode": 2,
+  "roleName": "已激活",
+  "sheBeiId": "OnePlus,jiXing:PJZ110,android:16,sdk:36,appVersion:2.2612,Y1003G,N24G,360ai",
+  "signTemp": "",
+  "status": "1",
+  "stscTimeZong": "60078",
+  "teDiQU": "false",
+  "tsd": "",
+  "unionid": "",
+  "userName": "",
+  "userNo": "edm6aip4",
+  "wp123List": [],
+  "wxFlag": "",
+  "xiaoXi": "",
+  "xmCiShu": "",
+  "yaoQingMa": "",
+  "youXiang": "",
+  "yuE": 0,
+  "zhuanBannerFlag": "",
+  "zhuanGeZiFlag": "",
+  "zhuanLiuFlag": "",
+  "zhuanSanFlag": "",
+  "zhuanShang": "",
+  "zhuanWuFlag": "",
+  "zhuanXia": "",
+  "zjGgTime": ""
+}

@@ -1,0 +1,83 @@
+{
+ "ret": 200,
+ "data": {
+  "currentUid": 0,
+  "total": 3000,
+  "pageNum": 50,
+  "pageSize": 20,
+  "albums": [
+   {
+    "albumId": 104915033,
+    "albumPlayCount": 1875506,
+    "albumTrackCount": 122,
+    "albumCoverPath": "storages/a955-audiofreehighqps/41/3F/GKwRIJIMxQt2AAO0-AQiwKIH.jpeg",
+    "albumTitle": "樊登讲《资治通鉴》秦汉篇｜讲人性 通历史 学权谋｜樊登亲授",
+    "albumUserNickName": "帆书_原樊登读书",
+    "anchorId": 15874143,
+    "anchorGrade": 14,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/15874143",
+    "albumUrl": "/album/104915033",
+    "intro": "世事洞明 人情练达",
+    "vipType": 0,
+    "logoType": 2,
+    "subscriptInfo": {
+     "albumSubscriptValue": 4,
+     "url": "http://imagev2.xmcdn.com/group84/M05/AD/B1/wKg5Hl82B8PgFytSAAAE2nmJH1487.webp"
+    },
+    "albumSubscript": 4
+   },
+   {
+    "albumId": 18454447,
+    "albumPlayCount": 9305618,
+    "albumTrackCount": 234,
+    "albumCoverPath": "storages/13fe-audiofreehighqps/65/D2/GKwRIasIJxnzAAHCBgIWj6lp.png",
+    "albumTitle": "【日本战国风云】持续更新中",
+    "albumUserNickName": "大施有话说",
+    "anchorId": 35507520,
+    "anchorGrade": 13,
+    "mvpGrade": 9,
+    "isDeleted": false,
+    "isPaid": false,
+    "isFinished": 1,
+    "anchorUrl": "/zhubo/35507520",
+    "albumUrl": "/album/18454447",
+    "intro": "带你从正面和侧面领略不一样的日本战国",
+    "vipType": 0,
+    "logoType": 3,
+    "subscriptInfo": {
+     "albumSubscriptValue": -1,
+     "url": ""
+    },
+    "albumSubscript": -1
+   },
+   {
+    "albumId": 41377897,
+    "albumPlayCount": 3911291,
+    "albumTrackCount": 249,
+    "albumCoverPath": "group86/M09/B4/70/wKg5Jl9OLhLSP5OjAARhIOMy9bE380.jpg",
+    "albumTitle": "决战朝鲜：解密抗美援朝台前幕后|志愿军征战纪实",
+    "albumUserNickName": "龙庙山精品故事",
+    "anchorId": 34706482,
+    "anchorGrade": 14,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/34706482",
+    "albumUrl": "/album/41377897",
+    "intro": "震古烁今的远东朝鲜战争",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   }
+  ]
+ }
+}

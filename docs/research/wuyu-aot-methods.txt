@@ -1,0 +1,1014 @@
+file	class	method	addr	size
+shengjian/home_screen.dart	HomeScreen	_ createState(/* No info */)	0x758f70	0xb0
+shengjian/home_screen.dart	_HomeScreenState	[closure] dynamic onPopInvokedHandle(dynamic, bool)	0x3d7b10	0x3c
+shengjian/home_screen.dart	_HomeScreenState	_ onPopInvokedHandle(/* No info */)	0x3d7b6c	0xf8
+shengjian/home_screen.dart	_HomeScreenState	[closure] void <anonymous closure>(dynamic)	0x3d7d90	0x24
+shengjian/home_screen.dart	_HomeScreenState	_ build(/* No info */)	0x6ce5b8	0x10c
+shengjian/home_screen.dart	_HomeScreenState	[closure] CupertinoTabScaffold <anonymous closure>(dynamic, SetupController)	0x6ce840	0x2b4
+shengjian/home_screen.dart	_HomeScreenState	[closure] Widget <anonymous closure>(dynamic, BuildContext, int)	0x6cec14	0x64
+shengjian/home_screen.dart	_HomeScreenState	[closure] BottomNavigationBarItem <anonymous closure>(dynamic, ScreenTab)	0x6cec78	0xec
+shengjian/home_screen.dart	_HomeScreenState	dynamic dispose(dynamic)	0x6e5c34	0x24
+shengjian/main.dart	::	static void main() async	0x675964	0x118
+shengjian/main.dart	::	static _ _setSystemUiStyle(/* No info */)	0x67592c	0x38
+shengjian/main.dart	::	[closure] static void main(dynamic)	0x676c58	0x2c
+shengjian/main.dart	::	static _ _systemUiStyle(/* No info */)	0x676c84	0xa0
+shengjian/main.dart	MyApp	_ createState(/* No info */)	0x75902c	0x84
+shengjian/main.dart	_MyAppState	_ build(/* No info */)	0x6750b8	0x140
+shengjian/main.dart	_MyAppState	[closure] AnnotatedRegion<SystemUiOverlayStyle> <anonymous closure>(dynamic, BuildContext, Widget?)	0x676d24	0x94
+shengjian/main.dart	_MyAppState	dynamic dispose(dynamic)	0x6e4c24	0x24
+shengjian/main.dart	_MyAppState	[closure] void dispose(dynamic)	0x6e4c48	0x38
+shengjian/main.dart	_MyAppState	_ initState(/* No info */)	0x6e9b94	0xd0
+shengjian/main.dart	_MyAppState	_ didChangePlatformBrightness(/* No info */)	0x724b98	0xcc
+shengjian/main.dart	_MyAppState	[closure] void <anonymous closure>(dynamic)	0x724c64	0x48
+shengjian/main.dart	MyHttpOverrides	_ createHttpClient(/* No info */)	0x3ca14c	0x68
+shengjian/main.dart	MyHttpOverrides	[closure] bool <anonymous closure>(dynamic, X509Certificate, String, int)	0x3ca1f4	0xac
+shengjian/splash_page.dart	SplashPage	_ createState(/* No info */)	0x7590bc	0x48
+shengjian/splash_page.dart	_SplashPage	_ build(/* No info */)	0x6ced70	0x31c
+shengjian/splash_page.dart	_SplashPage	dynamic dispose(dynamic)	0x6e5c58	0x24
+shengjian/splash_page.dart	_SplashPage	_ initState(/* No info */)	0x6f609c	0x44
+shengjian/splash_page.dart	_SplashPage	_ init(/* No info */) async	0x6f60e0	0x2b0
+shengjian/splash_page.dart	_SplashPage	_ checkPermission(/* No info */) async	0x6f6390	0x90
+shengjian/splash_page.dart	_SplashPage	_ initPlaySource(/* No info */) async	0x6f6420	0x1fc
+shengjian/splash_page.dart	_SplashPage	_ checkVersion(/* No info */) async	0x6f8b98	0x78
+shengjian/splash_page.dart	_SplashPage	[closure] Null <anonymous closure>(dynamic)	0x6f9488	0x48
+shengjian/splash_page.dart	_SplashPage	_ showSplashAd(/* No info */) async	0x6f94d0	0x9c
+shengjian/splash_page.dart	_SplashPage	_ _SplashPage(/* No info */)	0x759104	0x1a0
+shengjian/ads/Config.dart	AdConfig	static dynamic getInstance() async	0x6f7bf4	0xa0
+shengjian/ads/Config.dart	AdConfig	_ AdConfig(/* No info */)	0x6f7c94	0x83c
+shengjian/ads/Config.dart	AdConfig	_ createGTAdsCodeList(/* No info */)	0x6f84d0	0xe8
+shengjian/ads/Config.dart	AdConfig	[closure] GTAdsCode <anonymous closure>(dynamic, String)	0x6f85b8	0x20c
+shengjian/api/audio.dart	AudioApi	_ getOtherBookInfo(/* No info */) async	0x5c5448	0x60
+shengjian/api/audio.dart	AudioApi	get _ appConfig(/* No info */)	0x5c7008	0x5c
+shengjian/api/audio.dart	AudioApi	_ isDown(/* No info */) async	0x5c7064	0x190
+shengjian/api/audio.dart	AudioApi	_ getSearchList(/* No info */) async	0x6195e8	0x80
+shengjian/api/audio.dart	AudioApi	_ getTyAudioSourceGroupList(/* No info */) async	0x6f76c4	0x1dc
+shengjian/api/audio.dart	AudioApi	_ getAudioSourceList(/* No info */) async	0x894a54	0xf8
+shengjian/api/auth_network.dart	AuthNetwork	static AuthNetwork _instance()	0x3f29bc	0x40
+shengjian/api/auth_network.dart	AuthNetwork	_ AuthNetwork._(/* No info */)	0x3f29fc	0x180
+shengjian/api/auth_network.dart	AuthNetwork	[closure] HttpClient <anonymous closure>(dynamic)	0x3f2b7c	0x7c
+shengjian/api/auth_network.dart	AuthNetwork	[closure] bool <anonymous closure>(dynamic, X509Certificate, String, int)	0x3f2bf8	0x88
+shengjian/api/auth_network.dart	AuthNetwork	_ check(/* No info */) async	0x428cf4	0xfc
+shengjian/api/auth_network.dart	AuthNetwork	get _ currentAuthServerUrl(/* No info */)	0x428df0	0xa4
+shengjian/api/crypto.dart	SharkCrypto	static dynamic rsaEncrypt(String)	0x5d6448	0xd8
+shengjian/api/flower_api.dart	FlowerApi	_ setFlowerStartTime(/* No info */) async	0x599490	0x110
+shengjian/api/flower_api.dart	FlowerApi	_ queryFlowerRemainTime(/* No info */) async	0x599780	0x158
+shengjian/api/flower_api.dart	FlowerApi	_ queryFlowerRemainCount(/* No info */) async	0x599938	0x188
+shengjian/api/flower_api.dart	FlowerApi	_ exchange(/* No info */) async	0x6ad9ac	0x1dc
+shengjian/api/flower_api.dart	FlowerApi	_ receiveFlower(/* No info */) async	0x77f190	0x1d0
+shengjian/api/hot_top.dart	HotTopApi	_ getOverviewRankList(/* No info */) async	0x618ba0	0x194
+shengjian/api/hot_top.dart	HotTopApi	_ getRecentUpdate(/* No info */) async	0x618d34	0x298
+shengjian/api/hot_top.dart	HotTopApi	_ getDayRankList(/* No info */) async	0x618fcc	0x298
+shengjian/api/hot_top.dart	HotTopApi	_ _enumToString(/* No info */)	0x74fdcc	0x64
+shengjian/api/other_platform_api.dart	OtherPlatformApi	_ checkUserType(/* No info */) async	0x5a8084	0x300
+shengjian/api/other_platform_api.dart	OtherPlatformApi	_ checkCurrentUser(/* No info */) async	0x5a83f0	0x5e8
+shengjian/api/other_platform_api.dart	OtherPlatformApi	_ _parseResponseData(/* No info */)	0x5a89d8	0x148
+shengjian/api/update.dart	UpdateApi	_ downloadApk(/* No info */) async	0x6d67dc	0x48
+shengjian/api/update.dart	UpdateApi	_ _launchURL(/* No info */) async	0x6d6824	0xbc
+shengjian/api/update.dart	UpdateApi	_ checkVersion(/* No info */) async	0x6d6bc4	0x13c
+shengjian/api/user_api.dart	UserApi	_ bindCk(/* No info */) async	0x5a5fe4	0x2f4
+shengjian/api/user_api.dart	UserApi	_ unBindCk(/* No info */) async	0x5a6870	0x1d4
+shengjian/api/user_api.dart	UserApi	_ syncBookshelf(/* No info */) async	0x5aa2f4	0x160
+shengjian/api/user_api.dart	UserApi	_ downloadBookshelf(/* No info */) async	0x5aa454	0x21c
+shengjian/api/user_api.dart	UserApi	[closure] AudioBookModel <anonymous closure>(dynamic, dynamic)	0x5aa670	0x50
+shengjian/api/user_api.dart	UserApi	_ downloadBookConfig(/* No info */) async	0x5d248c	0x21c
+shengjian/api/user_api.dart	UserApi	[closure] BookConfigInfo <anonymous closure>(dynamic, dynamic)	0x5d26a8	0x4c
+shengjian/api/user_api.dart	UserApi	_ syncBookConfig(/* No info */) async	0x5d3354	0x160
+shengjian/api/user_api_v2.dart	UserApiV2	_ getUserDetail(/* No info */) async	0x599d98	0xbd8
+shengjian/api/user_api_v2.dart	UserApiV2	_ getDoublePickCount(/* No info */) async	0x59aacc	0x220
+shengjian/api/user_api_v2.dart	UserApiV2	_ pickGift(/* No info */) async	0x59acec	0x228
+shengjian/api/user_api_v2.dart	UserApiV2	_ checkPick(/* No info */) async	0x59d5d0	0x224
+shengjian/api/user_api_v2.dart	UserApiV2	_ login(/* No info */) async	0x5aa85c	0x250
+shengjian/api/user_api_v2.dart	UserApiV2	_ loginCheck(/* No info */) async	0x5aab20	0x220
+shengjian/api/user_api_v2.dart	UserApiV2	_ getQrcode(/* No info */) async	0x5ab3ec	0x108
+shengjian/api/user_api_v2.dart	UserApiV2	_ increaseListenTime(/* No info */) async	0x5c199c	0x21c
+shengjian/api/user_api_v2.dart	UserApiV2	_ updateAdConfigState(/* No info */) async	0x77fa54	0x1c0
+shengjian/api/xm_search.dart	XmSearch	_ search(/* No info */) async	0x427cf4	0x844
+shengjian/api/xm_search.dart	XmSearch	[closure] bool <anonymous closure>(dynamic, AudioBookModel)	0x428538	0x20
+shengjian/api/xm_search.dart	XmSearch	[closure] AudioBookModel <anonymous closure>(dynamic, dynamic)	0x428558	0x51c
+shengjian/api/xm_search.dart	XmSearch	_ XmSearch(/* No info */)	0x428a74	0x274
+shengjian/api/bp/aggregation_api.dart	AggregationApi	_ search(/* No info */) async	0x390208	0x3d4
+shengjian/api/bp/aggregation_api.dart	AggregationApi	_ AggregationApi(/* No info */)	0x3f2794	0x1e0
+shengjian/api/bp/aggregation_api.dart	AggregationApi	[closure] int <anonymous closure>(dynamic, int, int)	0x429098	0x5c
+shengjian/api/bp/aggregation_api.dart	AggregationApi	_ getBookInfo(/* No info */) async	0x5c54a8	0x188
+shengjian/api/bp/aggregation_api.dart	AggregationApi	_ sourceListDetail(/* No info */) async	0x894b4c	0x19c
+shengjian/api/bp/bp.dart	BpApi	static String generateRandomMobileUA()	0x425078	0x6c
+shengjian/api/bp/lr.dart	LrApiService	_ search(/* No info */) async	0x423e60	0x4a4
+shengjian/api/bp/lr.dart	LrApiService	_ _getWithCookie(/* No info */) async	0x424304	0x4ac
+shengjian/api/bp/lr.dart	LrApiService	_ _cookieInvalid(/* No info */)	0x424d98	0x294
+shengjian/api/bp/lr.dart	LrApiService	get _ _cookies(/* No info */)	0x426a90	0x9c
+shengjian/api/bp/lr.dart	LrApiService	[closure] String? <anonymous closure>(dynamic)	0x426b2c	0x84
+shengjian/api/bp/lr.dart	LrApiService	[closure] AudioBookModel <anonymous closure>(dynamic, dynamic)	0x427488	0x5dc
+shengjian/api/bp/lr.dart	LrApiService	_ getBookInfo(/* No info */) async	0x5c5e5c	0x8b8
+shengjian/api/bp/lr.dart	LrApiService	_ sourceListDetail(/* No info */) async	0x8955e8	0x5b0
+shengjian/api/bp/lr.dart	LrApiService	[closure] AudioSourceModel <anonymous closure>(dynamic, dynamic)	0x895b98	0x220
+shengjian/api/bp/lr_cookie_api.dart	LrCookieApi	Future<LrCookieGrant?> fetch(LrCookieApi, {required String token, required String clientId, required String requestId, required String currentCookie, required String reason}) async	0x425e48	0x4cc
+shengjian/api/bp/lr_cookie_api.dart	LrCookieApi	[closure] Future<LrCookieGrant?> fetch(dynamic, {required String token, required String clientId, required String requestId, required String currentCookie, required String reason})	0x426cb4	0xc4
+shengjian/api/bp/lr_search_cookie.dart	_CachedCookie	Map<String, dynamic> toJson(_CachedCookie)	0x424a1c	0xd4
+shengjian/api/bp/lr_search_cookie.dart	_CachedCookie	Map<String, dynamic> toJson(_CachedCookie)	0x424b08	0x48
+shengjian/api/bp/lr_search_cookie.dart	LrSearchCookieCache	_ invalidate(/* No info */) async	0x4247b0	0x230
+shengjian/api/bp/lr_search_cookie.dart	LrSearchCookieCache	_ LrSearchCookieCache(/* No info */)	0x424b64	0x124
+shengjian/api/bp/lr_search_cookie.dart	LrSearchCookieCache	[closure] int <anonymous closure>(dynamic)	0x424c88	0x68
+shengjian/api/bp/lr_search_cookie.dart	LrSearchCookieCache	_ get(/* No info */) async	0x4250e4	0x9bc
+shengjian/api/bp/lr_search_cookie.dart	LrSearchCookieCache	_ _refresh(/* No info */) async	0x425aa0	0x3a8
+shengjian/api/bp/qt.dart	QtApiService	_ search(/* No info */) async	0x423230	0x358
+shengjian/api/bp/qt.dart	QtApiService	_ generateRandomMobileUA(/* No info */)	0x423720	0x1f4
+shengjian/api/bp/qt.dart	QtApiService	[closure] AudioBookModel <anonymous closure>(dynamic, dynamic)	0x423950	0x468
+shengjian/api/bp/qt.dart	QtApiService	[closure] bool <anonymous closure>(dynamic, dynamic)	0x423db8	0xa8
+shengjian/api/bp/qt.dart	QtApiService	_ getBookInfo(/* No info */) async	0x5c5770	0x6ec
+shengjian/api/bp/qt.dart	QtApiService	_ sourceListDetail(/* No info */) async	0x8950b4	0x338
+shengjian/api/bp/qt.dart	QtApiService	[closure] AudioSourceModel <anonymous closure>(dynamic, dynamic)	0x8953ec	0x1fc
+shengjian/api/bp/ty.dart	TyApiService	_ search(/* No info */) async	0x390f7c	0x20c
+shengjian/api/bp/ty.dart	TyApiService	[closure] AudioBookModel? <anonymous closure>(dynamic, dynamic)	0x4226fc	0x78
+shengjian/api/bp/ty.dart	TyApiService	_ getBookInfo(/* No info */) async	0x5c5630	0x140
+shengjian/api/bp/ty.dart	TyApiService	_ sourceListDetail(/* No info */) async	0x894ce8	0x238
+shengjian/api/bp/ty.dart	TyApiService	[closure] AudioSourceModel <anonymous closure>(dynamic, dynamic)	0x894f20	0x194
+shengjian/api/bp/xm.dart	XmApiService	_ search(/* No info */) async	0x427c90	0x64
+shengjian/api/bp/xm.dart	XmApiService	_ getBookInfo(/* No info */) async	0x5c6714	0x8f4
+shengjian/api/bp/xm.dart	XmApiService	_ sourceListDetail(/* No info */) async	0x895db8	0x3e0
+shengjian/api/bp/xm.dart	XmApiService	_ getUnLoginCk(/* No info */)	0x896198	0x80
+shengjian/api/bp/xm.dart	XmApiService	[closure] AudioSourceModel <anonymous closure>(dynamic, dynamic)	0x896218	0x300
+shengjian/api/bp/xm.dart	XmApiService	[closure] bool <anonymous closure>(dynamic, dynamic)	0x896518	0x84
+shengjian/api/sj_nest/feedback_manage_api.dart	FeedbackManageApi	_ submitBookRequest(/* No info */) async	0x5d6334	0x114
+shengjian/api/sj_nest/setup_api.dart	AppConfigApi	_ getAppInfo(/* No info */) async	0x5a8cac	0x3f4
+shengjian/api/sj_nest/setup_api.dart	AppConfigApi	_ clearBookShelf(/* No info */) async	0x6ac6a8	0x15c
+shengjian/api/sj_nest/setup_api.dart	AppConfigApi	_ getAdRemoteConfigConfig(/* No info */) async	0x6f8948	0x1c4
+shengjian/api/sj_nest/setup_api.dart	AppConfigApi	_ register(/* No info */) async	0x77ac50	0x1f0
+shengjian/controller/ad_controller.dart	AdsController	_ showRewardVideoAd(/* No info */) async	0x59c410	0x1e0
+shengjian/controller/ad_controller.dart	AdsController	get _ freeAdCount(/* No info */)	0x59d038	0x94
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String, int, String)	0x59d2b0	0x44
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String)	0x59d2f4	0x6c
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String)	0x59d360	0x38
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String)	0x59d398	0x38
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String)	0x59d3d0	0x58
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String, int)	0x59d428	0x38
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String, int)	0x59d460	0x38
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String, String)	0x59d498	0x38
+shengjian/controller/ad_controller.dart	AdsController	_ AdsController(/* No info */)	0x59d4d0	0xf4
+shengjian/controller/ad_controller.dart	AdsController	_ showInterstitialAd(/* No info */) async	0x5bfe9c	0x168
+shengjian/controller/ad_controller.dart	AdsController	get _ nowTimeStamp(/* No info */)	0x5c157c	0x54
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String, int, String)	0x5c15d0	0x38
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String)	0x5c1608	0x38
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String)	0x5c1640	0x38
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String, int)	0x5c1678	0x5c
+shengjian/controller/ad_controller.dart	AdsController	_ setLocalInterstitialAdTimeKey(/* No info */)	0x5c16d4	0xd4
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String, int)	0x5c17a8	0x38
+shengjian/controller/ad_controller.dart	AdsController	_ feedAdWidget(/* No info */)	0x69d364	0x170
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String, int, String)	0x69d598	0x38
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String)	0x69d5d0	0x6c
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String)	0x69d63c	0x38
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String)	0x69d674	0x38
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String)	0x69d6ac	0x38
+shengjian/controller/ad_controller.dart	AdsController	_ initAdConfig(/* No info */) async	0x6f7960	0x138
+shengjian/controller/ad_controller.dart	AdsController	_ getLocalInterstitialAdTimeKey(/* No info */)	0x6f8b0c	0x8c
+shengjian/controller/ad_controller.dart	AdsController	_ showSplashPageAd(/* No info */) async	0x6f9618	0x180
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String, int, String)	0x6f9ee8	0x68
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String)	0x6f9f50	0x68
+shengjian/controller/ad_controller.dart	AdsController	[closure] void <anonymous closure>(dynamic, String, int)	0x6f9fb8	0x68
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	_ toggleEdit(/* No info */)	0x5acab0	0xc4
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	_ showDelete(/* No info */)	0x5acb74	0x110
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	[closure] Positioned <anonymous closure>(dynamic, BuildContext)	0x5acc84	0x32c
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	_ PlayerHistoryController(/* No info */)	0x5acfbc	0x17c
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	[closure] Null <anonymous closure>(dynamic)	0x5ad434	0x48
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	_ removeSelectCheck(/* No info */)	0x5ad47c	0x178
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	[closure] void <anonymous closure>(dynamic, dynamic, dynamic)	0x5ad71c	0x13c
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	[closure] Row <anonymous closure>(dynamic, PlayerHistoryController)	0x5ad858	0x128
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	get _ isSelectAll(/* No info */)	0x5ad9ac	0xcc
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	[closure] bool <anonymous closure>(dynamic, BookConfigInfo)	0x5ada78	0x94
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	[closure] void <anonymous closure>(dynamic, bool?)	0x5adb0c	0x48
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	_ toggleAll(/* No info */)	0x5adb54	0x1c8
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	_ removeDelete(/* No info */)	0x5add80	0x54
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	_ goPlay(/* No info */) async	0x5addd4	0x330
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	_ changeItemCheck(/* No info */)	0x5c88ec	0x64
+shengjian/controller/player_history_controller.dart	PlayerHistoryController	_ onClose(/* No info */)	0x600eac	0x30
+shengjian/controller/shark_controller.dart	SharkController	_ onReady(/* No info */) async	0x6189d8	0x4c
+shengjian/controller/shark_controller.dart	SharkController	_ initPackInfo(/* No info */) async	0x618a24	0x68
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	_ resetList(/* No info */)	0x3e0b00	0x6c
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	_ refreshLocal(/* No info */)	0x3e0b6c	0x15c
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	get _ preference(/* No info */)	0x3e10dc	0x34
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	List<ValidCountInfo> countList(ValidPlayCountController)	0x3e15d0	0x38
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	_ ValidPlayCountController(/* No info */)	0x3e1608	0xdc
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	_ increaseOnce(/* No info */)	0x5b7e2c	0x70
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	_ findValidCount(/* No info */)	0x5b7eb0	0xbc
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	[closure] ValidCountInfo <anonymous closure>(dynamic)	0x5b7f6c	0x158
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	[closure] bool <anonymous closure>(dynamic, ValidCountInfo)	0x5b80d0	0xa8
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	_ checkNewDay(/* No info */)	0x5b8178	0xc8
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	int currentDayTimeStamp(ValidPlayCountController)	0x5b8240	0xc4
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	_ getDayTimeStamp(/* No info */)	0x5b8adc	0x14c
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	_ resetOne(/* No info */)	0x5c3b9c	0x58
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	_ onInit(/* No info */) async	0x6014e4	0xb8
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	_ initLocalData(/* No info */)	0x60159c	0xe0
+shengjian/controller/valid_play_count_controller.dart	ValidPlayCountController	[closure] ValidCountInfo <anonymous closure>(dynamic, String)	0x6017a8	0x5c
+shengjian/logger/Logger.dart	Logger	static dynamic logInsert()	0x5c0004	0xc8
+shengjian/logger/Logger.dart	Logger	static FirebaseAnalytics? analytics()	0x5c07fc	0x2c
+shengjian/logger/Logger.dart	Logger	static dynamic init() async	0x6765d4	0x50
+shengjian/logger/Logger.dart	Logger	static dynamic logDrawAd()	0x69d4e0	0xb8
+shengjian/logger/Logger.dart	Logger	static dynamic checkVersion()	0x6d6d0c	0x9c
+shengjian/logger/Logger.dart	Logger	static dynamic logAppOpen()	0x6e9c64	0x5c
+shengjian/models/valid_count_info_model.dart	::	static _ _$ValidCountInfoToJson(/* No info */)	0x3e1508	0xa8
+shengjian/models/valid_count_info_model.dart	::	static _ _$ValidCountInfoFromJson(/* No info */)	0x601804	0x1b0
+shengjian/models/valid_count_info_model.dart	ValidCountInfo	Map<String, dynamic> toJson(ValidCountInfo)	0x3e14d8	0x48
+shengjian/models/valid_count_info_model.dart	ValidCountInfo	_ increaseOnce(/* No info */)	0x5b7e9c	0x14
+shengjian/models/valid_count_info_model.dart	ValidCountInfo	_ reset(/* No info */)	0x5c3bf4	0xc
+shengjian/request/base_api.dart	BaseApi	_ BaseApi(/* No info */)	0x3ca2a0	0x19c
+shengjian/request/base_api.dart	BaseApi	_ _init(/* No info */)	0x3ca50c	0xa8
+shengjian/request/base_api.dart	BaseApi	_ addLineInterceptor(/* No info */)	0x3ca5b4	0x138
+shengjian/request/base_api.dart	BaseApi	[closure] Future<void> <anonymous closure>(dynamic, DioException, ErrorInterceptorHandler) async	0x3ca704	0x3d0
+shengjian/request/base_api.dart	BaseApi	_ _retryWithNextLine(/* No info */) async	0x3f4984	0x19c
+shengjian/request/base_api.dart	BaseApi	_ _shouldRetryWithNextLine(/* No info */)	0x3f4c80	0x1f8
+shengjian/request/base_api.dart	BaseApi	[closure] void <anonymous closure>(dynamic, Response<dynamic>, ResponseInterceptorHandler)	0x3f4e78	0x38
+shengjian/request/base_api.dart	BaseApi	[closure] void <anonymous closure>(dynamic, RequestOptions, RequestInterceptorHandler)	0x3f4f38	0x10c
+shengjian/request/base_api.dart	BaseApi	[closure] HttpClient <anonymous closure>(dynamic)	0x3f51fc	0x7c
+shengjian/request/base_api.dart	BaseApi	[closure] bool <anonymous closure>(dynamic, X509Certificate, String, int)	0x3f5278	0xb8
+shengjian/request/base_api.dart	BaseApi	get _ currentServerUrl(/* No info */)	0x3f5e00	0xa0
+shengjian/request/net_check.dart	NetCheck	_ check_net(/* No info */) async	0x6f91a8	0xf4
+shengjian/request/net_check.dart	NetCheck	_ _test_net(/* No info */) async	0x6f929c	0x174
+shengjian/request/net_check.dart	NetCheck	[closure] HttpClient <anonymous closure>(dynamic)	0x6f9410	0x6c
+shengjian/request/request.dart	NetworkLine	_ changeLine(/* No info */)	0x3f4c00	0x80
+shengjian/request/request.dart	NetworkLine	_ init(/* No info */) async	0x3f5f20	0xac
+shengjian/request/request.dart	NetworkLine	_ _enumToString(/* No info */)	0x74fe30	0x64
+shengjian/router/router_main.dart	::	static dynamic goHome()	0x5a5098	0x68
+shengjian/router/router_main.dart	::	[closure] static HomeScreen <anonymous closure>(dynamic)	0x5a5550	0x18
+shengjian/router/router_main.dart	RouterTable	static RouterModel audioPlayer()	0x5c86a0	0x30
+shengjian/router/router_main.dart	RouterTable	static RouterModel audioDetail()	0x5d4f8c	0x30
+shengjian/router/router_main.dart	RouterTable	static RouterModel login()	0x5f2eac	0x48
+shengjian/router/router_main.dart	RouterTable	static _ getPages(/* No info */)	0x675230	0x400
+shengjian/router/router_main.dart	RouterTable	static RouterModel adSetup()	0x67574c	0x30
+shengjian/router/router_main.dart	RouterTable	static RouterModel notFoundPath()	0x67577c	0x30
+shengjian/router/router_main.dart	RouterTable	static RouterModel register()	0x6757ac	0x30
+shengjian/router/router_main.dart	RouterTable	static RouterModel setup()	0x6757dc	0x30
+shengjian/router/router_main.dart	RouterTable	static RouterModel playHistory()	0x67580c	0x30
+shengjian/router/router_main.dart	RouterTable	static RouterModel audioSearch()	0x67583c	0x30
+shengjian/router/router_main.dart	RouterTable	[closure] static void <anonymous closure>(dynamic)	0x67588c	0x74
+shengjian/router/router_main.dart	RouterTable	static RouterModel splash()	0x675900	0x2c
+shengjian/router/router_main.dart	RouterModel	_ generateGetPage(/* No info */)	0x675660	0xcc
+shengjian/router/router_main.dart	RouterModel	[closure] Widget <anonymous closure>(dynamic)	0x67572c	0x20
+shengjian/router/router_middle.dart	RouterMiddle	[closure] static ((dynamic, Routing?) => dynamic)? routingCallback(dynamic, dynamic)	0x5f2c7c	0x30
+shengjian/router/router_middle.dart	RouterMiddle	static _ routingCallback(/* No info */)	0x5f2cac	0x78
+shengjian/router/router_middle.dart	RouterMiddle	static _ overlayPlayerMiddle(/* No info */)	0x5f2d24	0x188
+shengjian/services/audio_handler.dart	MyAudioHandler	_ clear(/* No info */) async	0x3e2da4	0x124
+shengjian/services/audio_handler.dart	MyAudioHandler	_ updatePlackBackState(/* No info */)	0x3f0bbc	0xbc
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _cancelPendingLoad(/* No info */) async	0x3f2194	0x6c
+shengjian/services/audio_handler.dart	MyAudioHandler	_ setSpeed(/* No info */) async	0x596bdc	0xe4
+shengjian/services/audio_handler.dart	MyAudioHandler	_ isCurrentMediaLoaded(/* No info */)	0x5b931c	0xb4
+shengjian/services/audio_handler.dart	MyAudioHandler	_ isCurrentMedia(/* No info */)	0x5b93d0	0x2b8
+shengjian/services/audio_handler.dart	MyAudioHandler	_ play(/* No info */) async	0x5b9688	0x328
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _startPlayer(/* No info */)	0x5b99b0	0x1d4
+shengjian/services/audio_handler.dart	MyAudioHandler	[closure] Null <anonymous closure>(dynamic, Object, StackTrace)	0x5b9ec0	0xe0
+shengjian/services/audio_handler.dart	MyAudioHandler	_ pause(/* No info */) async	0x5b9fa0	0x2a0
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _handlePlayerError(/* No info */) async	0x5ba240	0x4a4
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _loadUrl(/* No info */) async	0x5ba800	0x1f4
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _performLoadUrl(/* No info */) async	0x5ba9f4	0xd3c
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _loadFailedLogMessage(/* No info */)	0x5bb730	0x228
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _loadFailedToastMessage(/* No info */)	0x5bb958	0x8c
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _canRetryFinalUrlError(/* No info */)	0x5bb9e4	0x120
+shengjian/services/audio_handler.dart	MyAudioHandler	_ getFinalUrl(/* No info */) async	0x5bc578	0x188
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _normalizePlayableUrl(/* No info */)	0x5bc700	0xb4
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _requestFinalUrl(/* No info */) async	0x5bc868	0x260
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _takePreloadedUrl(/* No info */)	0x5bcac8	0xa0
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _isPreloadedUrlUsable(/* No info */)	0x5bcb68	0xdc
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _preloadKey(/* No info */)	0x5bcc44	0x16c
+shengjian/services/audio_handler.dart	MyAudioHandler	_ createPlayUrl(/* No info */)	0x5bcdec	0x2bc
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _enc(/* No info */)	0x5bd0a8	0x2ac
+shengjian/services/audio_handler.dart	MyAudioHandler	[closure] void <anonymous closure>(dynamic, Duration)	0x5bd354	0x88
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _effectiveResumePosition(/* No info */)	0x5bd3dc	0xec
+shengjian/services/audio_handler.dart	MyAudioHandler	_ checkQueueNeedLoad(/* No info */)	0x5be208	0xfc
+shengjian/services/audio_handler.dart	MyAudioHandler	_ initQuote(/* No info */) async	0x5be3ac	0x348
+shengjian/services/audio_handler.dart	MyAudioHandler	get _ playbackActionEventStream(/* No info */)	0x5bea00	0x38
+shengjian/services/audio_handler.dart	MyAudioHandler	_ skipToNextIfCurrent(/* No info */) async	0x5c2d88	0x6c
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _skipToNext(/* No info */) async	0x5c2df4	0x278
+shengjian/services/audio_handler.dart	MyAudioHandler	_ preloadNextUrl(/* No info */) async	0x5c3410	0x2f4
+shengjian/services/audio_handler.dart	MyAudioHandler	_ stop(/* No info */) async	0x60d5c0	0x24c
+shengjian/services/audio_handler.dart	MyAudioHandler	_ seek(/* No info */) async	0x60dd18	0x2d4
+shengjian/services/audio_handler.dart	MyAudioHandler	_ skipToQueueItem(/* No info */) async	0x60e8fc	0x1fc
+shengjian/services/audio_handler.dart	MyAudioHandler	_ skipToPrevious(/* No info */) async	0x60ee38	0x50
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _skipToPrevious(/* No info */) async	0x60ee88	0x1e4
+shengjian/services/audio_handler.dart	MyAudioHandler	_ skipToNext(/* No info */) async	0x60f0c8	0x50
+shengjian/services/audio_handler.dart	MyAudioHandler	_ MyAudioHandler(/* No info */)	0x6173fc	0x17c
+shengjian/services/audio_handler.dart	MyAudioHandler	_ notifyAudioHandlerAboutPlaybackEvents(/* No info */)	0x617578	0x168
+shengjian/services/audio_handler.dart	MyAudioHandler	[closure] void <anonymous closure>(dynamic, PlayerException)	0x6176e0	0x4c
+shengjian/services/audio_handler.dart	MyAudioHandler	[closure] void <anonymous closure>(dynamic, Duration)	0x61772c	0xd8
+shengjian/services/audio_handler.dart	MyAudioHandler	[closure] void <anonymous closure>(dynamic, PlaybackEvent)	0x617804	0x1e8
+shengjian/services/audio_handler.dart	MyAudioHandler	[closure] Future<Null> <anonymous closure>(dynamic) async	0x6179ec	0xc4
+shengjian/services/audio_handler.dart	MyAudioHandler	[closure] bool <anonymous closure>(dynamic, int?)	0x617c18	0x38
+shengjian/services/audio_handler.dart	MyAudioHandler	_ initQuoteMetadata(/* No info */) async	0x6f6d10	0x22c
+shengjian/services/audio_handler.dart	MyAudioHandler	_ seekNext(/* No info */) async	0x777c64	0xc0
+shengjian/services/audio_handler.dart	MyAudioHandler	_ skipToPreviousIfCurrent(/* No info */) async	0x778128	0x6c
+shengjian/services/audio_handler.dart	MyAudioHandler	_ seekPre(/* No info */) async	0x778274	0xc0
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _enumToString(/* No info */)	0x74fef8	0x64
+shengjian/services/audio_handler.dart	MyAudioHandler	_ _enumToString(/* No info */)	0x74fe94	0x64
+shengjian/services/net_access.dart	NetAccess	_ NetAccess(/* No info */)	0x3f2c98	0x10c
+shengjian/services/net_access.dart	NetAccess	[closure] void <anonymous closure>(dynamic, InternetConnectionStatus)	0x3f2da4	0x1dc
+shengjian/services/playback_resume_policy.dart	PlaybackResumePolicy	static _ canAutoRecoverFromError(/* No info */)	0x5ba6e4	0x11c
+shengjian/services/playback_resume_policy.dart	PlaybackResumePolicy	static _ resolveInitialPosition(/* No info */)	0x5bcdb0	0x3c
+shengjian/services/playback_resume_policy.dart	PlaybackResumePolicy	static _ shouldReloadOnPlay(/* No info */)	0x5bd4c8	0xe4
+shengjian/utils/color_utile.dart	ColorUtile	get _ isDark(/* No info */)	0x5940c8	0x58
+shengjian/utils/color_utile.dart	ColorUtile	get _ bgColor2(/* No info */)	0x594120	0x64
+shengjian/utils/color_utile.dart	ColorUtile	get _ textColor(/* No info */)	0x595688	0x64
+shengjian/utils/color_utile.dart	ColorUtile	get _ panelBgColor(/* No info */)	0x5956ec	0x64
+shengjian/utils/color_utile.dart	ColorUtile	get _ popupBgColor(/* No info */)	0x59baa0	0x88
+shengjian/utils/color_utile.dart	ColorUtile	get _ boxShadow(/* No info */)	0x5ad3b8	0x7c
+shengjian/utils/color_utile.dart	ColorUtile	static _ getMainColor(/* No info */) async	0x5aed20	0x70
+shengjian/utils/color_utile.dart	ColorUtile	get _ bgColor(/* No info */)	0x5f3d10	0x64
+shengjian/utils/color_utile.dart	ColorUtile	get _ textPureColor(/* No info */)	0x5f5200	0x64
+shengjian/utils/color_utile.dart	ColorUtile	get _ cupertinoPanelBgColor(/* No info */)	0x77e534	0x64
+shengjian/utils/ios_runtime_meta.dart	IosRuntimeMeta	static Future<void> triggerExit() async	0x59a970	0x34
+shengjian/utils/ios_runtime_meta.dart	IosRuntimeMeta	static _ collect(/* No info */) async	0x59a9a4	0x38
+shengjian/utils/shark_encrypt.dart	XEncryptRes	get _ xOption(/* No info */)	0x3f9304	0x78
+shengjian/utils/shark_encrypt.dart	SharkEnc	static _ enc(/* No info */)	0x3f937c	0xf8
+shengjian/utils/shark_encrypt.dart	SharkEnc	static _ dec(/* No info */)	0x426320	0xd4
+shengjian/utils/toast.dart	SharkToast	static dynamic show(String)	0x391188	0x60
+shengjian/utils/toast.dart	SharkToast	static _ goWx(/* No info */)	0x59af14	0x524
+shengjian/utils/toast.dart	SharkToast	[closure] static dynamic goWx(dynamic, {Function? onClose})	0x59b438	0x74
+shengjian/utils/toast.dart	SharkToast	[closure] static void <anonymous closure>(dynamic)	0x59bd04	0xc4
+shengjian/utils/toast.dart	SharkToast	[closure] static void <anonymous closure>(dynamic)	0x59c024	0x48
+shengjian/utils/toast.dart	SharkToast	static _ loading1(/* No info */)	0x59d7f4	0xbc
+shengjian/utils/toast.dart	SharkToast	[closure] static void <anonymous closure>(dynamic)	0x59d8bc	0x78
+shengjian/utils/toast.dart	SharkToast	[closure] static Null <anonymous closure>(dynamic)	0x59d934	0x1c
+shengjian/utils/toast.dart	SharkToast	static _ dialog(/* No info */)	0x5a6f04	0x1d0
+shengjian/utils/toast.dart	SharkToast	[closure] static Future<bool> <anonymous closure>(dynamic) async	0x5a70e0	0x94
+shengjian/utils/toast.dart	SharkToast	[closure] static Null <anonymous closure>(dynamic)	0x5a786c	0x88
+shengjian/utils/toast.dart	SharkToast	[closure] static Null <anonymous closure>(dynamic)	0x5a78f4	0x88
+shengjian/utils/toast.dart	SharkToast	static _ showRefreshUserInfo(/* No info */)	0x5c4468	0xa4
+shengjian/utils/toast.dart	SharkToast	[closure] static CupertinoAlertDialog <anonymous closure>(dynamic, BuildContext)	0x5c45d0	0x148
+shengjian/utils/toast.dart	SharkToast	[closure] static void <anonymous closure>(dynamic)	0x5c4770	0x88
+shengjian/utils/toast.dart	SharkToast	[closure] static void <anonymous closure>(dynamic)	0x5c47f8	0x88
+shengjian/utils/toast.dart	SharkToast	static dynamic questBook()	0x5d5b84	0x594
+shengjian/utils/toast.dart	SharkToast	[closure] static Future<void> <anonymous closure>(dynamic) async	0x5d6158	0x1dc
+shengjian/utils/toast.dart	SharkToast	[closure] static void <anonymous closure>(dynamic, String)	0x5d9dd8	0x54
+shengjian/utils/toast.dart	SharkToast	[closure] static void <anonymous closure>(dynamic, String)	0x5d9e2c	0x54
+shengjian/utils/toast.dart	SharkToast	[closure] static void <anonymous closure>(dynamic, String)	0x5d9f64	0x50
+shengjian/views/audio/controllers/book_config_controller.dart	BookConfigController	[closure] String <anonymous closure>(dynamic, BookConfigInfo)	0x3e1110	0x34
+shengjian/views/audio/controllers/book_config_controller.dart	BookConfigController	_ refreshPreference(/* No info */) async	0x3e1144	0xcc
+shengjian/views/audio/controllers/book_config_controller.dart	BookConfigController	_ updateConfig(/* No info */) async	0x5966e0	0x4f0
+shengjian/views/audio/controllers/book_config_controller.dart	BookConfigController	_ deleteByBookId(/* No info */)	0x5ad640	0xdc
+shengjian/views/audio/controllers/book_config_controller.dart	BookConfigController	_ getConfig(/* No info */)	0x5c4d84	0x198
+shengjian/views/audio/controllers/book_config_controller.dart	BookConfigController	_ getConfigById(/* No info */)	0x5c8558	0x148
+shengjian/views/audio/controllers/book_config_controller.dart	BookConfigController	_ downloadList(/* No info */) async	0x5d2058	0x434
+shengjian/views/audio/controllers/book_config_controller.dart	BookConfigController	_ uploadList(/* No info */) async	0x5d32b4	0xa0
+shengjian/views/audio/controllers/book_config_controller.dart	BookConfigController	_ init(/* No info */) async	0x6f9010	0x13c
+shengjian/views/audio/controllers/book_config_controller.dart	BookConfigController	[closure] BookConfigInfo <anonymous closure>(dynamic, String)	0x6f914c	0x5c
+shengjian/views/audio/controllers/book_config_controller.dart	BookConfigController	_ BookConfigController(/* No info */)	0x7592a4	0x178
+shengjian/views/audio/controllers/bookshelf_controller.dart	BookshelfController	_ download(/* No info */) async	0x5a9f58	0x240
+shengjian/views/audio/controllers/bookshelf_controller.dart	BookshelfController	_ refreshPreference(/* No info */)	0x5aa198	0xc4
+shengjian/views/audio/controllers/bookshelf_controller.dart	BookshelfController	_ syncToCloud(/* No info */)	0x5aa25c	0x98
+shengjian/views/audio/controllers/bookshelf_controller.dart	BookshelfController	[closure] bool <anonymous closure>(dynamic, AudioBookModel)	0x5aa6c0	0x11c
+shengjian/views/audio/controllers/bookshelf_controller.dart	BookshelfController	_ updateInfo(/* No info */) async	0x5f4c74	0x1ac
+shengjian/views/audio/controllers/bookshelf_controller.dart	BookshelfController	_ BookshelfController(/* No info */)	0x6998cc	0x188
+shengjian/views/audio/controllers/bookshelf_controller.dart	BookshelfController	_ add(/* No info */)	0x699f38	0x1cc
+shengjian/views/audio/controllers/bookshelf_controller.dart	BookshelfController	_ delete(/* No info */)	0x69a104	0x88
+shengjian/views/audio/controllers/bookshelf_controller.dart	BookshelfController	[closure] bool <anonymous closure>(dynamic, AudioBookModel)	0x69a18c	0x9c
+shengjian/views/audio/controllers/bookshelf_controller.dart	BookshelfController	[closure] void onReorder(dynamic, int, int)	0x6ac19c	0x40
+shengjian/views/audio/controllers/bookshelf_controller.dart	BookshelfController	_ onReorder(/* No info */)	0x6ac1dc	0x98
+shengjian/views/audio/controllers/bookshelf_controller.dart	BookshelfController	_ clearBookShelf(/* No info */) async	0x6ac59c	0x10c
+shengjian/views/audio/controllers/bookshelf_controller.dart	BookshelfController	_ init(/* No info */)	0x6f8eb4	0xfc
+shengjian/views/audio/controllers/bookshelf_controller.dart	BookshelfController	[closure] AudioBookModel <anonymous closure>(dynamic, String)	0x6f8fb0	0x60
+shengjian/views/audio/controllers/player_source_controller.dart	AudioSourceExtra	_ into(/* No info */)	0x5be010	0x1ec
+shengjian/views/audio/controllers/player_source_controller.dart	AudioSourceExtra	static _ from(/* No info */)	0x5c8298	0x2c0
+shengjian/views/audio/controllers/player_source_controller.dart	CachedAudioDetailBook	_ getGroupList(/* No info */) async	0x894384	0x22c
+shengjian/views/audio/controllers/player_source_controller.dart	CachedAudioDetailBook	_ getSourceListApi(/* No info */) async	0x8948e4	0x60
+shengjian/views/audio/controllers/player_source_controller.dart	CachedAudioDetailBook	_ init(/* No info */) async	0x8966a8	0x88
+shengjian/views/audio/controllers/player_source_controller.dart	CurrentPlayingSnapshot	[closure] Map<String, dynamic> <anonymous closure>(dynamic, AudioSourceModel)	0x42215c	0x30
+shengjian/views/audio/controllers/player_source_controller.dart	CurrentPlayingSnapshot	Map<String, dynamic> toJson(CurrentPlayingSnapshot)	0x4221f4	0x1d4
+shengjian/views/audio/controllers/player_source_controller.dart	CurrentPlayingSnapshot	Map<String, dynamic> toJson(CurrentPlayingSnapshot)	0x4223e0	0x48
+shengjian/views/audio/controllers/player_source_controller.dart	CurrentPlayingSnapshot	factory _ CurrentPlayingSnapshot.fromJson(/* No info */)	0x6f7304	0x318
+shengjian/views/audio/controllers/player_source_controller.dart	CurrentPlayingSnapshot	[closure] static AudioSourceModel <anonymous closure>(dynamic, dynamic)	0x6f761c	0x4c
+shengjian/views/audio/controllers/player_source_controller.dart	PlayerSourceController	_ initBook(/* No info */) async	0x5ae104	0x750
+shengjian/views/audio/controllers/player_source_controller.dart	PlayerSourceController	_ cacheCurrentPlayingSnapshot(/* No info */) async	0x5ae854	0x17c
+shengjian/views/audio/controllers/player_source_controller.dart	PlayerSourceController	get _ bookDetail(/* No info */)	0x5b8c28	0x34
+shengjian/views/audio/controllers/player_source_controller.dart	PlayerSourceController	_ PlayerSourceController(/* No info */)	0x5d4850	0x1bc
+shengjian/views/audio/controllers/player_source_controller.dart	PlayerSourceController	_ restoreActiveBook(/* No info */)	0x6f661c	0xec
+shengjian/views/audio/controllers/player_source_controller.dart	PlayerSourceController	[closure] Null <anonymous closure>(dynamic)	0x6f6708	0x50
+shengjian/views/audio/controllers/player_source_controller.dart	PlayerSourceController	[closure] Future<Null> <anonymous closure>(dynamic) async	0x6f6758	0xcc
+shengjian/views/audio/controllers/player_source_controller.dart	PlayerSourceController	_ _refreshActiveBookFromRemote(/* No info */) async	0x6f6824	0x380
+shengjian/views/audio/controllers/player_source_controller.dart	PlayerSourceController	_ _restoreCurrentPlayingSnapshot(/* No info */) async	0x6f6f3c	0x2f8
+shengjian/views/audio/controllers/player_source_controller.dart	PlayerSourceController	_ _readCurrentPlayingSnapshot(/* No info */)	0x6f7240	0xc4
+shengjian/views/audio/controllers/shared_controller.dart	SharedController	_ cleanActiveBook(/* No info */) async	0x3e1f18	0x98
+shengjian/views/audio/controllers/shared_controller.dart	SharedController	_ removeToken(/* No info */) async	0x3f47cc	0x74
+shengjian/views/audio/controllers/shared_controller.dart	SharedController	_ setToken(/* No info */) async	0x5aa7dc	0x80
+shengjian/views/audio/controllers/shared_controller.dart	SharedController	_ setActiveBookId(/* No info */) async	0x5c4f1c	0xb4
+shengjian/views/audio/controllers/shared_controller.dart	SharedController	_ initShared(/* No info */) async	0x676bd8	0x68
+shengjian/views/audio/controllers/shared_controller.dart	SharedController	_ getLocalActiveBookInfo(/* No info */)	0x6f78a0	0xc0
+shengjian/views/audio/controllers/shared_controller.dart	SharedController	_ getToken(/* No info */)	0x6f8e5c	0x58
+shengjian/views/audio/models/account_bind_info_model.dart	::	static _ _$AccountBindInfoToJson(/* No info */)	0x599cc8	0xc4
+shengjian/views/audio/models/account_bind_info_model.dart	::	static _ _$AccountBindInfoFromJson(/* No info */)	0x893b18	0x2e8
+shengjian/views/audio/models/account_bind_info_model.dart	AccountBindInfo	Map<String, dynamic> toJson(AccountBindInfo)	0x599c98	0x48
+shengjian/views/audio/models/audio_book_model.dart	::	static _ _$AudioBookModelToJson(/* No info */)	0x421bd8	0x584
+shengjian/views/audio/models/audio_book_model.dart	::	static _ _$AudioBookModelFromJson(/* No info */)	0x4228a4	0x6fc
+shengjian/views/audio/models/audio_book_model.dart	::	[closure] static AudioSourceModel <anonymous closure>(dynamic, dynamic)	0x422fac	0x4c
+shengjian/views/audio/models/audio_book_model.dart	AudioBookModel	Map<String, dynamic> toJson(AudioBookModel)	0x421ba8	0x48
+shengjian/views/audio/models/audio_book_model.dart	AudioBookModel	List<AudioSourceModel>? sourceList(AudioBookModel)	0x4225ec	0x38
+shengjian/views/audio/models/audio_book_model.dart	AudioBookModel	factory _ AudioBookModel.fromJson(/* No info */)	0x422774	0x130
+shengjian/views/audio/models/audio_source_model.dart	::	static _ _$AudioSourceModelToJson(/* No info */)	0x422410	0x1dc
+shengjian/views/audio/models/audio_source_model.dart	::	static _ _$AudioSourceModelFromJson(/* No info */)	0x422ff8	0x22c
+shengjian/views/audio/models/audio_source_model.dart	AudioSourceModel	Map<String, dynamic> toJson(AudioSourceModel)	0x4221a4	0x48
+shengjian/views/audio/models/book_config_info_model.dart	::	static _ _$BookConfigInfoToJson(/* No info */)	0x3e1258	0x1d0
+shengjian/views/audio/models/book_config_info_model.dart	::	static _ transferOldConfig(/* No info */)	0x5d26f4	0x258
+shengjian/views/audio/models/book_config_info_model.dart	::	static _ _$BookConfigInfoFromJson(/* No info */)	0x5d294c	0x684
+shengjian/views/audio/models/book_config_info_model.dart	BookConfigInfo	Map<String, dynamic> toJson(BookConfigInfo)	0x3e1228	0x48
+shengjian/views/audio/models/book_config_info_model.dart	BookConfigInfo	get _ duration(/* No info */)	0x5c4d2c	0x58
+shengjian/views/audio/views/audio_detail/DetailContent.dart	DetailContent	_ build(/* No info */)	0x775930	0xf4
+shengjian/views/audio/views/audio_detail/DetailContent.dart	DetailContent	[closure] AnimatedContainer <anonymous closure>(dynamic, AudioDetailController)	0x775a24	0x184
+shengjian/views/audio/views/audio_detail/HorseRaceLamp.dart	HorseRaceLamp	_ createState(/* No info */)	0x759860	0x34
+shengjian/views/audio/views/audio_detail/HorseRaceLamp.dart	_HorseRaceLampState	_ build(/* No info */)	0x6cf08c	0x20c
+shengjian/views/audio/views/audio_detail/HorseRaceLamp.dart	_HorseRaceLampState	[closure] Center <anonymous closure>(dynamic, BuildContext, int)	0x6cf2b8	0x64
+shengjian/views/audio/views/audio_detail/HorseRaceLamp.dart	_HorseRaceLampState	_ dispose(/* No info */)	0x6e4b68	0x84
+shengjian/views/audio/views/audio_detail/HorseRaceLamp.dart	_HorseRaceLampState	[closure] void dispose(dynamic)	0x6e4bec	0x38
+shengjian/views/audio/views/audio_detail/HorseRaceLamp.dart	_HorseRaceLampState	dynamic dispose(dynamic)	0x6e5c7c	0x24
+shengjian/views/audio/views/audio_detail/HorseRaceLamp.dart	_HorseRaceLampState	_ initState(/* No info */)	0x6fa0ec	0x120
+shengjian/views/audio/views/audio_detail/HorseRaceLamp.dart	_HorseRaceLampState	[closure] void <anonymous closure>(dynamic, Timer)	0x6fa20c	0xec
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	DrawUpPanel	_ createState(/* No info */)	0x7598a0	0x48
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	[closure] dynamic onVerticalDragUpdate(dynamic, PointerMoveEvent)	0x52d2b8	0x3c
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	_ onVerticalDragUpdate(/* No info */)	0x52d4a0	0xa4
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	get _ panelBodyOffset(/* No info */)	0x52d544	0x6c
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	[closure] void <anonymous closure>(dynamic)	0x52d5b0	0x158
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	get _ minHeight(/* No info */)	0x52d708	0x58
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	get _ maxHeight(/* No info */)	0x52d790	0x88
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	_ build(/* No info */)	0x6cf31c	0x310
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	[closure] dynamic onVerticalDragEnd(dynamic, PointerUpEvent)	0x6cf62c	0x3c
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	_ onVerticalDragEnd(/* No info */)	0x6cf668	0xc4
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	_ popup(/* No info */)	0x6cf72c	0xc8
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	[closure] dynamic onVerticalDragStart(dynamic, PointerDownEvent)	0x6cf7f4	0x3c
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	_ onVerticalDragStart(/* No info */)	0x6cf830	0x64
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	_ initState(/* No info */)	0x6fa2f8	0x84
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	[closure] void <anonymous closure>(dynamic)	0x6fa37c	0xa4
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	[closure] void <anonymous closure>(dynamic)	0x6fa420	0x70
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	_ _DrawUpPanelState(/* No info */)	0x7598e8	0x8c
+shengjian/views/audio/views/audio_detail/PanelDrawUp.dart	_DrawUpPanelState	_ _enumToString(/* No info */)	0x74ff5c	0x64
+shengjian/views/audio/views/audio_detail/PanelHeader.dart	HeaderPanel	_ createState(/* No info */)	0x759980	0x48
+shengjian/views/audio/views/audio_detail/PanelHeader.dart	_HeaderPanelState	_ build(/* No info */)	0x6cf894	0x488
+shengjian/views/audio/views/audio_detail/PanelHeader.dart	_HeaderPanelState	_ OrderIcon(/* No info */)	0x6cfd1c	0x188
+shengjian/views/audio/views/audio_detail/PanelHeader.dart	_HeaderPanelState	[closure] Null <anonymous closure>(dynamic)	0x6cfea4	0x7c
+shengjian/views/audio/views/audio_detail/PanelHeader.dart	_HeaderPanelState	[closure] CupertinoButton <anonymous closure>(dynamic, PlayerController)	0x6cff20	0x4cc
+shengjian/views/audio/views/audio_detail/PanelHeader.dart	_HeaderPanelState	[closure] Future<void> <anonymous closure>(dynamic) async	0x6d0558	0x1cc
+shengjian/views/audio/views/audio_detail/PanelHeader.dart	_HeaderPanelState	[closure] Text <anonymous closure>(dynamic, BuildContext, AsyncSnapshot<MediaItem?>)	0x6d0724	0x120
+shengjian/views/audio/views/audio_detail/PanelHeader.dart	_HeaderPanelState	_ _HeaderPanelState(/* No info */)	0x7599c8	0x100
+shengjian/views/audio/views/audio_detail/SourceList.dart	PanelListItem	_ build(/* No info */)	0x5f3900	0x410
+shengjian/views/audio/views/audio_detail/SourceList.dart	PanelListItem	get _ color(/* No info */)	0x5f3d74	0xa4
+shengjian/views/audio/views/audio_detail/SourceList.dart	PanelListItem	get _ greyColor(/* No info */)	0x5f3e18	0x88
+shengjian/views/audio/views/audio_detail/SourceList.dart	PanelListItem	[closure] void <anonymous closure>(dynamic)	0x5f3ea0	0x68
+shengjian/views/audio/views/audio_detail/SourceList.dart	SourceList	_ build(/* No info */)	0x5f2fb0	0x390
+shengjian/views/audio/views/audio_detail/SourceList.dart	SourceList	[closure] GetBuilder<AudioDetailController> <anonymous closure>(dynamic, BuildContext, BoxConstraints)	0x5f3340	0x168
+shengjian/views/audio/views/audio_detail/SourceList.dart	SourceList	[closure] Widget <anonymous closure>(dynamic, AudioDetailController)	0x5f34a8	0x27c
+shengjian/views/audio/views/audio_detail/SourceList.dart	SourceList	[closure] PanelListItem <anonymous closure>(dynamic, BuildContext, int)	0x5f3730	0x148
+shengjian/views/audio/views/audio_detail/SourceList.dart	SourceList	[closure] dynamic <anonymous closure>(dynamic)	0x5f3884	0x7c
+shengjian/views/audio/views/audio_detail/detailHeader.dart	DetailHeader	_ build(/* No info */)	0x775ba8	0x150
+shengjian/views/audio/views/audio_detail/detailHeader.dart	DetailHeader	[closure] Row <anonymous closure>(dynamic, AudioDetailController)	0x775cf8	0x538
+shengjian/views/audio/views/audio_detail/detailHeader.dart	DetailHeader	_ remarkCate(/* No info */)	0x776230	0xc0
+shengjian/views/audio/views/audio_detail/detailScore.dart	AudioDetailScore	_ build(/* No info */)	0x7762f0	0xf0
+shengjian/views/audio/views/audio_detail/detailScore.dart	AudioDetailScore	[closure] Row <anonymous closure>(dynamic, AudioDetailController)	0x7763e0	0x250
+shengjian/views/audio/views/audio_detail/detailScore.dart	AudioDetailColumnText	_ build(/* No info */)	0x5f3f08	0x110
+shengjian/views/audio/views/audio_detail/main.dart	AudioDetail	_ createState(/* No info */)	0x759ad4	0x48
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	_ build(/* No info */)	0x698d34	0xf0
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	[closure] CupertinoPageScaffold <anonymous closure>(dynamic, AudioDetailController)	0x698e24	0x1e8
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	_ showListByType(/* No info */)	0x699024	0x178
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	[closure] Future<Null> <anonymous closure>(dynamic, int) async	0x6991a8	0x16c
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	[closure] Anthology <anonymous closure>(dynamic, AudioDetailController)	0x699404	0xc0
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	[closure] Future<void> <anonymous closure>(dynamic, dynamic) async	0x699524	0x138
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	[closure] void <anonymous closure>(dynamic)	0x69965c	0x74
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	_ opacityNavBar(/* No info */)	0x6996fc	0x1d0
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	[closure] CupertinoButton <anonymous closure>(dynamic, BookshelfController)	0x699a6c	0x2bc
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	[closure] void <anonymous closure>(dynamic)	0x699e68	0xd0
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	[closure] bool <anonymous closure>(dynamic, AudioBookModel)	0x69a228	0xd4
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	[closure] Future<void> <anonymous closure>(dynamic, bool) async	0x69a774	0x8c
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	_ dispose(/* No info */)	0x6dc9cc	0x30
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	[closure] void dispose(dynamic)	0x6dc9fc	0x3c
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	dynamic dispose(dynamic)	0x6e5138	0x24
+shengjian/views/audio/views/audio_detail/main.dart	_AudioDetailState	_ _AudioDetailState(/* No info */)	0x759b1c	0xc8
+shengjian/views/audio/views/audio_detail/binding/player_binding.dart	PlayerBinding	_ dependencies(/* No info */)	0x893734	0x70
+shengjian/views/audio/views/audio_detail/binding/player_binding.dart	PlayerBinding	[closure] AudioDetailController <anonymous closure>(dynamic)	0x8937a4	0x88
+shengjian/views/audio/views/audio_detail/controller/audio_detail_controller.dart	AudioDetailBook	_ getSourceList(/* No info */) async	0x59896c	0xfc
+shengjian/views/audio/views/audio_detail/controller/audio_detail_controller.dart	AudioDetailBook	_ init(/* No info */) async	0x896730	0x80
+shengjian/views/audio/views/audio_detail/controller/audio_detail_controller.dart	OtherBook	_ OtherBook(/* No info */)	0x5c4fd0	0xf8
+shengjian/views/audio/views/audio_detail/controller/audio_detail_controller.dart	OtherBook	_ getGroupList(/* No info */) async	0x8946a4	0x240
+shengjian/views/audio/views/audio_detail/controller/audio_detail_controller.dart	OtherBook	_ getSourceListApi(/* No info */) async	0x89659c	0x10c
+shengjian/views/audio/views/audio_detail/controller/audio_detail_controller.dart	TyBook	_ TyBook(/* No info */)	0x5c5154	0xe8
+shengjian/views/audio/views/audio_detail/controller/audio_detail_controller.dart	TyBook	_ getGroupList(/* No info */) async	0x8945b0	0xf4
+shengjian/views/audio/views/audio_detail/controller/audio_detail_controller.dart	TyBook	_ getSourceListApi(/* No info */) async	0x894944	0x110
+shengjian/views/audio/views/audio_detail/controller/audio_detail_controller.dart	AudioDetailController	_ initByAudioDetailBook(/* No info */) async	0x5988b4	0xb8
+shengjian/views/audio/views/audio_detail/controller/audio_detail_controller.dart	AudioDetailController	_ init(/* No info */) async	0x5d4cac	0x154
+shengjian/views/audio/views/audio_detail/controller/audio_detail_controller.dart	AudioDetailController	_ getMainColor(/* No info */) async	0x5d4e00	0xbc
+shengjian/views/audio/views/audio_detail/controller/audio_detail_controller.dart	AudioDetailController	get _ bookDetail(/* No info */)	0x5d4ebc	0x34
+shengjian/views/audio/views/audio_detail/controller/audio_detail_controller.dart	AudioDetailController	_ updateSourceList(/* No info */) async	0x5d4ef0	0x9c
+shengjian/views/audio/views/audio_detail/controller/audio_detail_controller.dart	AudioDetailController	get _ groupList(/* No info */)	0x6994d0	0x54
+shengjian/views/audio/views/main/main.dart	AudioScreen	_ createState(/* No info */)	0x759bf0	0x48
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	_ didChangeMetrics(/* No info */)	0x449b10	0x30
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	_ calcWidth(/* No info */)	0x449b60	0x158
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	get _ containerWidth(/* No info */)	0x449cb8	0x54
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	_ build(/* No info */)	0x6aacb4	0x848
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	[closure] SingleChildRenderObjectWidget <anonymous closure>(dynamic, BookshelfController)	0x6ab514	0x258
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	_ _buildEmptyBookshelf(/* No info */)	0x6ab890	0x184
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	[closure] Padding <anonymous closure>(dynamic, BuildContext, int)	0x6abb6c	0xe8
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	_ _buildAudioCard(/* No info */)	0x6abc54	0xc4
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	[closure] Null <anonymous closure>(dynamic)	0x6abd24	0x50
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	[closure] Future<void> <anonymous closure>(dynamic)	0x6abd74	0x4c
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	_ _openBook(/* No info */) async	0x6abdc0	0x35c
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	[closure] void <anonymous closure>(dynamic)	0x6ac11c	0x80
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	[closure] Container <anonymous closure>(dynamic, AudioBookModel)	0x6ac274	0x1a8
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	[closure] void <anonymous closure>(dynamic)	0x6ac41c	0xe4
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	[closure] Future<Null> <anonymous closure>(dynamic) async	0x6ac500	0x9c
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	[closure] void <anonymous closure>(dynamic)	0x6ac810	0xe8
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	[closure] void <anonymous closure>(dynamic)	0x6ac8f8	0x74
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	[closure] void <anonymous closure>(dynamic)	0x6ac96c	0x80
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	dynamic dispose(dynamic)	0x6e54c0	0x24
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	_ initState(/* No info */)	0x6effd4	0x1dc
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	_ initColumnCount(/* No info */) async	0x6f01b0	0xb4
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	_ _showAlertDialog(/* No info */)	0x6f0264	0x188
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	[closure] void <anonymous closure>(dynamic, Duration)	0x6f03ec	0x26c
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	[closure] Future<void> <anonymous closure>(dynamic, Duration) async	0x6f0658	0x5c
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	_ _initOverlayPlayer(/* No info */)	0x6f06b4	0xc8
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	[closure] PlayerOverLay <anonymous closure>(dynamic, BuildContext)	0x6f077c	0x48
+shengjian/views/audio/views/main/main.dart	_AudioScreenState	_ _AudioScreenState(/* No info */)	0x759c38	0x110
+shengjian/views/audio/views/main/bindings/audio_main_binding.dart	AudioMainBinding	_ dependencies(/* No info */) async	0x89382c	0x1b8
+shengjian/views/audio/views/player/DoubleSpeed.dart	CustionInput	_ build(/* No info */)	0x77663c	0x40c
+shengjian/views/audio/views/player/DoubleSpeed.dart	CustionInput	[closure] Future<Null> <anonymous closure>(dynamic) async	0x776a48	0x1e8
+shengjian/views/audio/views/player/DoubleSpeed.dart	CustionInput	[closure] CupertinoSlider <anonymous closure>(dynamic, PlayerController)	0x776c30	0x84
+shengjian/views/audio/views/player/DoubleSpeed.dart	CustionInput	[closure] void <anonymous closure>(dynamic, double)	0x776cb4	0xe4
+shengjian/views/audio/views/player/DoubleSpeed.dart	CustionInput	[closure] Future<Null> <anonymous closure>(dynamic) async	0x776d98	0x1e8
+shengjian/views/audio/views/player/DoubleSpeed.dart	CustionInput	[closure] Text <anonymous closure>(dynamic, PlayerController)	0x776f80	0xb8
+shengjian/views/audio/views/player/DoubleSpeed.dart	DoubleSpeed	_ build(/* No info */)	0x595068	0x620
+shengjian/views/audio/views/player/DoubleSpeed.dart	DoubleSpeed	_ children(/* No info */)	0x595d98	0xc4
+shengjian/views/audio/views/player/DoubleSpeed.dart	DoubleSpeed	[closure] Container <anonymous closure>(dynamic, double)	0x595e5c	0x240
+shengjian/views/audio/views/player/DoubleSpeed.dart	DoubleSpeed	[closure] void <anonymous closure>(dynamic)	0x59609c	0x98
+shengjian/views/audio/views/player/DoubleSpeed.dart	DoubleSpeed	[closure] void <anonymous closure>(dynamic)	0x597044	0x5c
+shengjian/views/audio/views/player/DoubleSpeed.dart	DoubleSpeed	[closure] void <anonymous closure>(dynamic)	0x5970a0	0xb8
+shengjian/views/audio/views/player/DoubleSpeed.dart	DoubleSpeed	[closure] CustionInput <anonymous closure>(dynamic, BuildContext)	0x597380	0xc
+shengjian/views/audio/views/player/DoubleSpeed.dart	DoubleSpeed	[closure] Text <anonymous closure>(dynamic, PlayerController)	0x59738c	0x12c
+shengjian/views/audio/views/player/DoubleSpeed.dart	DoubleSpeed	_ DoubleSpeed(/* No info */)	0x598178	0xd4
+shengjian/views/audio/views/player/Player.dart	PlayerControllerGroup	_ build(/* No info */)	0x777038	0x3d8
+shengjian/views/audio/views/player/Player.dart	PlayerControllerGroup	_ buildPlayButton(/* No info */)	0x777410	0xa8
+shengjian/views/audio/views/player/Player.dart	PlayerControllerGroup	[closure] StreamBuilder<PlaybackState> <anonymous closure>(dynamic, PlayerSourceController)	0x7774b8	0x118
+shengjian/views/audio/views/player/Player.dart	PlayerControllerGroup	[closure] StatelessWidget <anonymous closure>(dynamic, BuildContext, AsyncSnapshot<PlaybackState>)	0x777644	0x3c0
+shengjian/views/audio/views/player/Player.dart	PlayerControllerGroup	[closure] void <anonymous closure>(dynamic)	0x777a04	0xc0
+shengjian/views/audio/views/player/Player.dart	PlayerControllerGroup	[closure] void <anonymous closure>(dynamic)	0x777ac4	0xc0
+shengjian/views/audio/views/player/Player.dart	PlayerControllerGroup	[closure] void <anonymous closure>(dynamic)	0x777b84	0xe0
+shengjian/views/audio/views/player/Player.dart	PlayerControllerGroup	[closure] Future<void> <anonymous closure>(dynamic) async	0x777d24	0xe4
+shengjian/views/audio/views/player/Player.dart	PlayerControllerGroup	[closure] void <anonymous closure>(dynamic)	0x777e08	0xbc
+shengjian/views/audio/views/player/Player.dart	PlayerControllerGroup	[closure] void <anonymous closure>(dynamic)	0x778194	0xe0
+shengjian/views/audio/views/player/Player.dart	IconShake	_ createState(/* No info */)	0x759e9c	0x30
+shengjian/views/audio/views/player/Player.dart	AudioPlayerScreen	_ createState(/* No info */)	0x759d54	0x48
+shengjian/views/audio/views/player/Player.dart	MenuPlayerButtons	_ build(/* No info */)	0x5974b8	0x23c
+shengjian/views/audio/views/player/Player.dart	MenuPlayerButtons	[closure] Null <anonymous closure>(dynamic)	0x597fe4	0x90
+shengjian/views/audio/views/player/Player.dart	MenuPlayerButtons	[closure] SkipBeginAndEnd <anonymous closure>(dynamic, BuildContext)	0x598074	0xc
+shengjian/views/audio/views/player/Player.dart	MenuPlayerButtons	[closure] Null <anonymous closure>(dynamic)	0x5980a0	0x90
+shengjian/views/audio/views/player/Player.dart	MenuPlayerButtons	[closure] DoubleSpeed <anonymous closure>(dynamic, BuildContext)	0x598130	0x48
+shengjian/views/audio/views/player/Player.dart	MenuPlayerButtons	[closure] Future<Null> <anonymous closure>(dynamic) async	0x598258	0x260
+shengjian/views/audio/views/player/Player.dart	MenuPlayerButtons	[closure] ColumnIcon <anonymous closure>(dynamic)	0x598a94	0x90
+shengjian/views/audio/views/player/Player.dart	MenuPlayerButtons	[closure] Null <anonymous closure>(dynamic)	0x598bb4	0x90
+shengjian/views/audio/views/player/Player.dart	MenuPlayerButtons	[closure] ClockWidget <anonymous closure>(dynamic, BuildContext)	0x598c44	0xc
+shengjian/views/audio/views/player/Player.dart	MenuPlayerButtons	[closure] void <anonymous closure>(dynamic)	0x598c90	0x50
+shengjian/views/audio/views/player/Player.dart	_IconShakeState	_ build(/* No info */)	0x69da7c	0x7c
+shengjian/views/audio/views/player/Player.dart	_IconShakeState	[closure] Transform <anonymous closure>(dynamic, BuildContext, Widget?)	0x69daf8	0x144
+shengjian/views/audio/views/player/Player.dart	_IconShakeState	_ dispose(/* No info */)	0x6dcb38	0x64
+shengjian/views/audio/views/player/Player.dart	_IconShakeState	[closure] void dispose(dynamic)	0x6dcb9c	0x38
+shengjian/views/audio/views/player/Player.dart	_IconShakeState	dynamic dispose(dynamic)	0x6e5180	0x24
+shengjian/views/audio/views/player/Player.dart	_IconShakeState	_ initState(/* No info */)	0x6ecefc	0x14c
+shengjian/views/audio/views/player/Player.dart	_IconShakeState	[closure] void <anonymous closure>(dynamic, AnimationStatus)	0x6ed048	0xb8
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	[closure] void <anonymous closure>(dynamic)	0x69a2fc	0x70
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	_ bar(/* No info */)	0x69a36c	0x1fc
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	[closure] Text <anonymous closure>(dynamic, PlayerSourceController)	0x69a568	0x88
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	[closure] void <anonymous closure>(dynamic)	0x69a5f0	0x184
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	_ build(/* No info */)	0x69a800	0xb0
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	[closure] Scaffold <anonymous closure>(dynamic, PlayerController)	0x69a8f4	0xe0
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	[closure] Widget <anonymous closure>(dynamic, BuildContext, Orientation)	0x69ad20	0x74
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	_ buildHorizontalPlayer(/* No info */)	0x69ad94	0x2c4
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	_ buildPlayControllerWidget(/* No info */)	0x69b058	0x10c
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	_ buildProgressBar(/* No info */)	0x69b164	0x7c
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	get _ _positionDataStream(/* No info */)	0x69b1ec	0x10c
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	[closure] PositionData <anonymous closure>(dynamic, Duration, Duration, Duration?)	0x69c598	0x58
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	[closure] SeekBar <anonymous closure>(dynamic, BuildContext, AsyncSnapshot<PositionData>)	0x69c670	0x100
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	_ buildPlayTip(/* No info */)	0x69c808	0x290
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	[closure] Widget <anonymous closure>(dynamic, UserController)	0x69ca98	0x10c
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	[closure] Widget <anonymous closure>(dynamic, ValidPlayCountController)	0x69cba4	0x138
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	_ getTitleWidget(/* No info */)	0x69ccdc	0xc4
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	[closure] Text <anonymous closure>(dynamic, BuildContext, AsyncSnapshot<MediaItem?>)	0x69ce0c	0x6c
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	_ buildCover(/* No info */)	0x69ce78	0x294
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	_ buildAdWidget(/* No info */)	0x69d10c	0x214
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	[closure] Widget <anonymous closure>(dynamic, AdsController)	0x69d320	0x44
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	[closure] void closeWidget(dynamic)	0x69d6e4	0x60
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	[closure] void <anonymous closure>(dynamic)	0x69d744	0x20
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	[closure] Center <anonymous closure>(dynamic, PlayerController)	0x69d764	0x22c
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	_ buildVerticalPlayer(/* No info */)	0x69d990	0xec
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	dynamic dispose(dynamic)	0x6e515c	0x24
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	_ initState(/* No info */)	0x6ece9c	0x30
+shengjian/views/audio/views/player/Player.dart	_AudioPlayerScreenState	_ _AudioPlayerScreenState(/* No info */)	0x759d9c	0xf4
+shengjian/views/audio/views/player/SkipBeginAndEnd.dart	SkipTimeSlider	_ createState(/* No info */)	0x759f98	0x2c
+shengjian/views/audio/views/player/SkipBeginAndEnd.dart	SkipBeginAndEnd	_ createState(/* No info */)	0x759ed8	0xb4
+shengjian/views/audio/views/player/SkipBeginAndEnd.dart	SkipTime_SliderState	_ build(/* No info */)	0x6d0dec	0x3c0
+shengjian/views/audio/views/player/SkipBeginAndEnd.dart	SkipTime_SliderState	[closure] Future<Null> <anonymous closure>(dynamic) async	0x6d11ac	0x160
+shengjian/views/audio/views/player/SkipBeginAndEnd.dart	SkipTime_SliderState	[closure] void <anonymous closure>(dynamic, double)	0x6d130c	0xe4
+shengjian/views/audio/views/player/SkipBeginAndEnd.dart	SkipTime_SliderState	[closure] void <anonymous closure>(dynamic, double)	0x6d13f0	0xe4
+shengjian/views/audio/views/player/SkipBeginAndEnd.dart	SkipTime_SliderState	[closure] Future<Null> <anonymous closure>(dynamic) async	0x6d14d4	0x15c
+shengjian/views/audio/views/player/SkipBeginAndEnd.dart	SkipTime_SliderState	_ initState(/* No info */)	0x6fa490	0x90
+shengjian/views/audio/views/player/SkipBeginAndEnd.dart	_SkipBeginAndEndState	_ build(/* No info */)	0x6d0844	0x378
+shengjian/views/audio/views/player/SkipBeginAndEnd.dart	_SkipBeginAndEndState	get _ bookConfig(/* No info */)	0x6d0bbc	0x6c
+shengjian/views/audio/views/player/SkipBeginAndEnd.dart	_SkipBeginAndEndState	[closure] Null <anonymous closure>(dynamic, double)	0x6d0c54	0xcc
+shengjian/views/audio/views/player/SkipBeginAndEnd.dart	_SkipBeginAndEndState	[closure] Null <anonymous closure>(dynamic, double)	0x6d0d20	0xcc
+shengjian/views/audio/views/player/clock.dart	ClockSelect	_ copyWith(/* No info */)	0x6d20e8	0x4c
+shengjian/views/audio/views/player/clock.dart	ClockWidget	_ createState(/* No info */)	0x759fd0	0xa4
+shengjian/views/audio/views/player/clock.dart	_ClockWidgetState	_ build(/* No info */)	0x6d1630	0x21c
+shengjian/views/audio/views/player/clock.dart	_ClockWidgetState	_ TimeList(/* No info */)	0x6d184c	0xa4
+shengjian/views/audio/views/player/clock.dart	_ClockWidgetState	[closure] Container <anonymous closure>(dynamic, ClockSelect)	0x6d18f0	0x138
+shengjian/views/audio/views/player/clock.dart	_ClockWidgetState	[closure] void <anonymous closure>(dynamic)	0x6d1a28	0x1d0
+shengjian/views/audio/views/player/clock.dart	_ClockWidgetState	_ CustomTime(/* No info */)	0x6d2178	0x27c
+shengjian/views/audio/views/player/clock.dart	_ClockWidgetState	[closure] void <anonymous closure>(dynamic, Duration)	0x6d2400	0x84
+shengjian/views/audio/views/player/clock.dart	_ClockWidgetState	[closure] void <anonymous closure>(dynamic)	0x6d2484	0x50
+shengjian/views/audio/views/player/clock.dart	_ClockWidgetState	[closure] void <anonymous closure>(dynamic)	0x6d24d4	0x17c
+shengjian/views/audio/views/player/clock.dart	_ClockWidgetState	_ formatDuration(/* No info */)	0x6d2650	0x250
+shengjian/views/audio/views/player/clock.dart	_ClockWidgetState	[closure] Row <anonymous closure>(dynamic)	0x6d28a0	0x25c
+shengjian/views/audio/views/player/clock.dart	_ClockWidgetState	_ getRenderText(/* No info */)	0x6d2afc	0x264
+shengjian/views/audio/views/player/clock.dart	_ClockWidgetState	_ initState(/* No info */)	0x6fa520	0x6f4
+shengjian/views/audio/views/player/clock.dart	_ClockWidgetState	[closure] bool <anonymous closure>(dynamic, ClockSelect)	0x6fad50	0x58
+shengjian/views/audio/views/player/clock.dart	_ClockWidgetState	_ _enumToString(/* No info */)	0x74ffc0	0x64
+shengjian/views/audio/views/player/common.dart	HiddenThumbComponentShape	_ getPreferredSize(/* No info */)	0x854404	0x8
+shengjian/views/audio/views/player/common.dart	SeekBar	_ createState(/* No info */)	0x75a080	0x2c
+shengjian/views/audio/views/player/common.dart	SeekBarState	_ didChangeDependencies(/* No info */)	0x674f98	0x8c
+shengjian/views/audio/views/player/common.dart	SeekBarState	_ build(/* No info */)	0x6d2d60	0x598
+shengjian/views/audio/views/player/common.dart	SeekBarState	_ buildTimeTextWidget(/* No info */)	0x6d331c	0xc4
+shengjian/views/audio/views/player/common.dart	SeekBarState	[closure] void <anonymous closure>(dynamic, double)	0x6d33e0	0x144
+shengjian/views/audio/views/player/common.dart	SeekBarState	[closure] void <anonymous closure>(dynamic, double)	0x6d3524	0xa4
+shengjian/views/audio/views/player/common.dart	SeekBarState	[closure] void <anonymous closure>(dynamic)	0x6d35c8	0x50
+shengjian/views/audio/views/player/common.dart	SeekBarState	[closure] void <anonymous closure>(dynamic, double)	0x6d3618	0xa4
+shengjian/views/audio/views/player/play_list.dart	ListPlayer	_ createState(/* No info */)	0x75a0b8	0x48
+shengjian/views/audio/views/player/play_list.dart	_ListPlayer	_ build(/* No info */)	0x6d36bc	0x1c8
+shengjian/views/audio/views/player/play_list.dart	_ListPlayer	_ buildCloseButton(/* No info */)	0x6d3884	0x124
+shengjian/views/audio/views/player/play_list.dart	_ListPlayer	[closure] void <anonymous closure>(dynamic)	0x6d39a8	0x68
+shengjian/views/audio/views/player/play_list.dart	_ListPlayer	_ buildList(/* No info */)	0x6d3a10	0x16c
+shengjian/views/audio/views/player/play_list.dart	_ListPlayer	[closure] Anthology <anonymous closure>(dynamic, AudioDetailController)	0x6d3b7c	0xe8
+shengjian/views/audio/views/player/play_list.dart	_ListPlayer	[closure] Future<void> <anonymous closure>(dynamic, dynamic) async	0x6d3c64	0x138
+shengjian/views/audio/views/player/play_list.dart	_ListPlayer	[closure] void <anonymous closure>(dynamic)	0x6d3d9c	0x74
+shengjian/views/audio/views/player/play_list.dart	_ListPlayer	[closure] Future<Null> <anonymous closure>(dynamic, int) async	0x6d3e10	0x11c
+shengjian/views/audio/views/player/play_list.dart	_ListPlayer	_ buildTabBar(/* No info */)	0x6d3f2c	0x474
+shengjian/views/audio/views/player/play_list.dart	_ListPlayer	[closure] void <anonymous closure>(dynamic)	0x6d43a0	0x60
+shengjian/views/audio/views/player/play_list.dart	_ListPlayer	[closure] void <anonymous closure>(dynamic)	0x6d4400	0x24
+shengjian/views/audio/views/player/play_list.dart	_ListPlayer	[closure] void <anonymous closure>(dynamic)	0x6d4424	0x60
+shengjian/views/audio/views/player/play_list.dart	_ListPlayer	_ _ListPlayer(/* No info */)	0x75a100	0x168
+shengjian/views/audio/views/player/controller/Clock_controller.dart	ClockController	_ ClockController(/* No info */)	0x3f4278	0xf0
+shengjian/views/audio/views/player/controller/Clock_controller.dart	ClockController	_ start(/* No info */)	0x6d1eec	0xb8
+shengjian/views/audio/views/player/controller/Clock_controller.dart	ClockController	[closure] void <anonymous closure>(dynamic, Timer)	0x6d1fa4	0xe4
+shengjian/views/audio/views/player/controller/Clock_controller.dart	ClockController	_ stop(/* No info */)	0x6d2088	0x60
+shengjian/views/audio/views/player/controller/player_controller.dart	GoToPlayParams	_ init(/* No info */) async	0x5c5248	0x78
+shengjian/views/audio/views/player/controller/player_controller.dart	GoToPlayParams	_ fetchAudioBookModel(/* No info */) async	0x5c52c0	0x188
+shengjian/views/audio/views/player/controller/player_controller.dart	GoToPlayParams	_ GoToPlayParams(/* No info */)	0x699314	0xf0
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ destroy(/* No info */) async	0x3e2d18	0x6c
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ PlayerController(/* No info */)	0x3f2220	0x308
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ setSpeed(/* No info */) async	0x5964bc	0x224
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	get _ remainTime(/* No info */)	0x598b24	0x90
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ initPlayer(/* No info */) async	0x5ae9dc	0x25c
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ _getMainColor(/* No info */) async	0x5aec38	0xe8
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	get _ bookDetail(/* No info */)	0x5b8c5c	0x3c
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ play(/* No info */) async	0x5b8c98	0x294
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] dynamic play(dynamic)	0x5b8f2c	0x38
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ _saveProgress(/* No info */) async	0x5b8f64	0x380
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ _checkQueueSourceNeedLoad(/* No info */) async	0x5bd5ac	0x100
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ _loadQueueSourceIfNeeded(/* No info */) async	0x5bd6ac	0x640
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ _audioSourceModel2MediaItem(/* No info */)	0x5bdda4	0x26c
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] bool <anonymous closure>(dynamic, MediaItem)	0x5be304	0xa8
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ _buildMediaQueue(/* No info */)	0x5be6f4	0x130
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ _initPlayerStream(/* No info */) async	0x5be824	0x1dc
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] Future<void> <anonymous closure>(dynamic, PlaybackAction) async	0x5bf84c	0x3b8
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ checkClockEnd(/* No info */) async	0x5bfc04	0x12c
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ pause(/* No info */) async	0x5bfd30	0x134
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] dynamic pause(dynamic)	0x5bfe64	0x38
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] void <anonymous closure>(dynamic, Duration)	0x5c17e0	0x4c
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] Future<void> <anonymous closure>(dynamic, Duration) async	0x5c2498	0x538
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ seekToNext(/* No info */) async	0x5c29d0	0x3b8
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ _maybePreloadNext(/* No info */)	0x5c306c	0x1ac
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] Future<Null> <anonymous closure>(dynamic) async	0x5c3368	0xa8
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] Future<void> <anonymous closure>(dynamic, MediaItem?) async	0x5c3730	0x354
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ checkPlayReached(/* No info */) async	0x5c3a84	0x118
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ _showAdDialog(/* No info */)	0x5c3c00	0x648
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] Null <anonymous closure>(dynamic)	0x5c4248	0x24
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] Future<Null> <anonymous closure>(dynamic) async	0x5c426c	0x100
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] Future<Null> <anonymous closure>(dynamic) async	0x5c436c	0xfc
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] Future<Null> <anonymous closure>(dynamic) async	0x5c4880	0xf4
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] Null <anonymous closure>(dynamic)	0x5c4974	0x80
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] Future<void> <anonymous closure>(dynamic) async	0x5c49f4	0x94
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] void <anonymous closure>(dynamic)	0x5c4adc	0x48
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ destroyPlayerStream(/* No info */) async	0x5c71f4	0x140
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	get _ currentAudioSourceExtra(/* No info */)	0x5c8210	0x88
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ onInit(/* No info */) async	0x6019b4	0x154
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] MyAudioHandler <anonymous closure>(dynamic)	0x6173bc	0x40
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] void <anonymous closure>(dynamic, void)	0x617c5c	0x60
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] void <anonymous closure>(dynamic, AudioInterruptionEvent)	0x617cbc	0xc8
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] Future<void> seek(dynamic, Duration)	0x69c77c	0x3c
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ seek(/* No info */)	0x69c7b8	0x50
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ setClock(/* No info */)	0x6d1bf8	0x1e4
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ _cacheClockSelect(/* No info */) async	0x6d1ddc	0x110
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	[closure] void <anonymous closure>(dynamic)	0x6d2134	0x44
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ restorePlayerFromCache(/* No info */) async	0x6f6ba4	0x16c
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	get _ cachedClockSelect(/* No info */)	0x6fac14	0x13c
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ seekToPrevious(/* No info */) async	0x777ec4	0x264
+shengjian/views/audio/views/player/controller/player_controller.dart	PlayerController	_ _enumToString(/* No info */)	0x750024	0x64
+shengjian/views/audio/views/playerOverlay/controller/overlay_controller.dart	OverlayPlayerController	_ changePlayerVisible(/* No info */)	0x3e1fb0	0x34
+shengjian/views/audio/views/playerOverlay/controller/overlay_controller.dart	OverlayPlayerController	_ OverlayPlayerController(/* No info */)	0x3e2004	0xbc
+shengjian/views/audio/views/playerOverlay/controller/overlay_controller.dart	OverlayPlayerController	_ onReady(/* No info */) async	0x618a8c	0x9c
+shengjian/views/audio/views/playerOverlay/controller/overlay_controller.dart	OverlayPlayerController	[closure] dynamic onPanEnd(dynamic, DragEndDetails)	0x778a84	0x3c
+shengjian/views/audio/views/playerOverlay/controller/overlay_controller.dart	OverlayPlayerController	_ onPanEnd(/* No info */)	0x778ac0	0x160
+shengjian/views/audio/views/playerOverlay/controller/overlay_controller.dart	OverlayPlayerController	_ setPosition(/* No info */)	0x778c20	0x4c
+shengjian/views/audio/views/playerOverlay/controller/overlay_controller.dart	OverlayPlayerController	[closure] dynamic onPanUpdate(dynamic, DragUpdateDetails)	0x778c6c	0x3c
+shengjian/views/audio/views/playerOverlay/controller/overlay_controller.dart	OverlayPlayerController	_ onPanUpdate(/* No info */)	0x778ca8	0x58
+shengjian/views/audio/views/playerOverlay/controller/overlay_controller.dart	OverlayPlayerController	[closure] dynamic onPanStart(dynamic, DragStartDetails)	0x778d00	0x3c
+shengjian/views/audio/views/playerOverlay/controller/overlay_controller.dart	OverlayPlayerController	_ onPanStart(/* No info */)	0x778d3c	0x34
+shengjian/views/audio/views/playerOverlay/view/player_overlay.dart	PlayerOverLay	_ PlayerOverLay(/* No info */)	0x6f07c4	0x150
+shengjian/views/audio/views/playerOverlay/view/player_overlay.dart	PlayerOverLay	_ build(/* No info */)	0x778334	0xa8
+shengjian/views/audio/views/playerOverlay/view/player_overlay.dart	PlayerOverLay	[closure] Widget <anonymous closure>(dynamic, OverlayPlayerController)	0x7783dc	0x600
+shengjian/views/audio/views/playerOverlay/view/player_overlay.dart	PlayerOverLay	get _ _size(/* No info */)	0x7789dc	0xa8
+shengjian/views/audio/views/playerOverlay/view/player_overlay.dart	PlayerOverLay	[closure] CupertinoButton <anonymous closure>(dynamic, BuildContext, AsyncSnapshot<PlaybackState>)	0x778d70	0x120
+shengjian/views/audio/views/playerOverlay/view/player_overlay.dart	PlayerOverLay	[closure] void <anonymous closure>(dynamic)	0x778e90	0x88
+shengjian/views/audio/views/playerOverlay/view/player_overlay.dart	PlayerOverLay	[closure] CupertinoButton <anonymous closure>(dynamic, BuildContext, AsyncSnapshot<MediaItem?>)	0x778f18	0x3e4
+shengjian/views/audio/views/playerOverlay/view/player_overlay.dart	PlayerOverLay	[closure] Future<void> <anonymous closure>(dynamic) async	0x7792fc	0x2e4
+shengjian/views/audio/views/playerOverlay/view/player_overlay.dart	PlayerOverLay	[closure] bool <anonymous closure>(dynamic, AudioBookModel)	0x7795e0	0xd8
+shengjian/views/audio/views/search/search_list.dart	SearchList	_ createState(/* No info */)	0x75a2a4	0x48
+shengjian/views/audio/views/search/search_list.dart	SearchScreen	_ createState(/* No info */)	0x75a274	0x24
+shengjian/views/audio/views/search/search_list.dart	_SearchListState	[closure] AdsAudioBookModel <anonymous closure>(dynamic, AudioBookModel)	0x6193e0	0x20
+shengjian/views/audio/views/search/search_list.dart	_SearchListState	[closure] Future<void> <anonymous closure>(dynamic, String) async	0x619400	0x1e8
+shengjian/views/audio/views/search/search_list.dart	_SearchListState	_ build(/* No info */)	0x6d4758	0x48c
+shengjian/views/audio/views/search/search_list.dart	_SearchListState	[closure] StatelessWidget <anonymous closure>(dynamic, BuildContext, int)	0x6d4bf0	0xa0
+shengjian/views/audio/views/search/search_list.dart	_SearchListState	dynamic dispose(dynamic)	0x6e5ca0	0x24
+shengjian/views/audio/views/search/search_list.dart	_SearchListState	_ _SearchListState(/* No info */)	0x75a2ec	0xd8
+shengjian/views/audio/views/search/search_list.dart	_SearchScreenState	_ build(/* No info */)	0x6d474c	0xc
+shengjian/views/audio/views/updatePopup/UpdatePopup.dart	UpdatePopup	_ checkVersion(/* No info */) async	0x6d5cac	0x3b0
+shengjian/views/audio/views/updatePopup/UpdatePopup.dart	UpdatePopup	_ _create(/* No info */) async	0x6d605c	0x118
+shengjian/views/audio/views/updatePopup/UpdatePopup.dart	UpdatePopup	[closure] Container <anonymous closure>(dynamic, BuildContext)	0x6d6174	0x604
+shengjian/views/audio/views/updatePopup/UpdatePopup.dart	UpdatePopup	[closure] void <anonymous closure>(dynamic)	0x6d6778	0x64
+shengjian/views/audio/views/updatePopup/UpdatePopup.dart	UpdatePopup	[closure] Future<void> <anonymous closure>(dynamic) async	0x6d68e0	0x11c
+shengjian/views/audio/views/updatePopup/UpdatePopup.dart	UpdatePopup	[closure] void <anonymous closure>(dynamic)	0x6d69fc	0x54
+shengjian/views/audio/views/updatePopup/UpdatePopup.dart	UpdatePopup	_ setNoTipVersion(/* No info */)	0x6d6a50	0x9c
+shengjian/views/audio/views/updatePopup/UpdatePopup.dart	UpdatePopup	_ needTip(/* No info */)	0x6d6aec	0xd8
+shengjian/views/audio/views/updatePopup/UpdatePopup.dart	UpdatePopup	_ init(/* No info */) async	0x6f8c10	0x68
+shengjian/views/audio/views/updatePopup/UpdatePopup.dart	UpdatePopup	_ UpdatePopup(/* No info */)	0x6f8c78	0xb0
+shengjian/views/audio/widgets/Anthology.dart	Anthology	_ build(/* No info */)	0x5f4018	0x104
+shengjian/views/audio/widgets/Anthology.dart	Anthology	[closure] CupertinoButton <anonymous closure>(dynamic, BuildContext, int)	0x5f424c	0x210
+shengjian/views/audio/widgets/Anthology.dart	Anthology	_ getActiveTextColor(/* No info */)	0x5f445c	0x7c
+shengjian/views/audio/widgets/Anthology.dart	Anthology	_ getActiveBgColor(/* No info */)	0x5f44d8	0x54
+shengjian/views/audio/widgets/Anthology.dart	Anthology	[closure] void <anonymous closure>(dynamic)	0x5f452c	0x70
+shengjian/views/audio/widgets/AudioCard.dart	AudioCard	_ build(/* No info */)	0x5f459c	0x630
+shengjian/views/audio/widgets/AudioCard.dart	AudioCard	[closure] Null <anonymous closure>(dynamic, Object)	0x5f4be4	0x90
+shengjian/views/login/LoginView.dart	NoticeWidget	_ build(/* No info */)	0x779834	0x1a4
+shengjian/views/login/LoginView.dart	NoticeWidget	[closure] Container <anonymous closure>(dynamic, AppConfigController)	0x7799d8	0x1dc
+shengjian/views/login/LoginView.dart	RegisterWidget	_ build(/* No info */)	0x7796b8	0x64
+shengjian/views/login/LoginView.dart	RegisterWidget	[closure] Widget <anonymous closure>(dynamic, AppConfigController)	0x77971c	0xbc
+shengjian/views/login/LoginView.dart	RegisterWidget	[closure] void <anonymous closure>(dynamic)	0x7797d8	0x5c
+shengjian/views/login/LoginView.dart	LoginView	_ build(/* No info */)	0x59d950	0x4d0
+shengjian/views/login/LoginView.dart	LoginView	[closure] Future<void> <anonymous closure>(dynamic) async	0x5a3eb0	0x740
+shengjian/views/login/LoginView.dart	LoginView	[closure] Future<void> <anonymous closure>(dynamic) async	0x5aadec	0x4e8
+shengjian/views/login/LoginView.dart	LoginView	[closure] void <anonymous closure>(dynamic)	0x5ab4f4	0x50
+shengjian/views/login/LoginView.dart	LoginView	[closure] Future<void> <anonymous closure>(dynamic) async	0x5ab544	0x8c
+shengjian/views/login/LoginView.dart	LoginView	[closure] Null <anonymous closure>(dynamic, String)	0x5ab6cc	0x98
+shengjian/views/login/LoginView.dart	LoginView	[closure] void <anonymous closure>(dynamic)	0x5ab764	0xdc
+shengjian/views/login/LoginView.dart	LoginView	[closure] Null <anonymous closure>(dynamic, String)	0x5ab840	0x44
+shengjian/views/login/LoginView.dart	LoginView	[closure] Null <anonymous closure>(dynamic, String)	0x5ab884	0x44
+shengjian/views/login/RegisterBinding.dart	RegisterBinding	_ dependencies(/* No info */)	0x868764	0x74
+shengjian/views/login/RegisterController.dart	RegisterController	_ nextTip(/* No info */)	0x77a080	0x70
+shengjian/views/login/RegisterController.dart	RegisterController	_ checkRePassword(/* No info */)	0x77a0f0	0xa0
+shengjian/views/login/RegisterController.dart	RegisterController	_ checkPassword(/* No info */)	0x77a190	0x88
+shengjian/views/login/RegisterController.dart	RegisterController	_ checkUserName(/* No info */)	0x77a218	0xf8
+shengjian/views/login/RegisterController.dart	RegisterController	_ sendRegister(/* No info */) async	0x77abb0	0xa0
+shengjian/views/login/RegisterController.dart	RegisterController	_ RegisterController(/* No info */)	0x8687d8	0x16c
+shengjian/views/login/RegisterView.dart	::	static _ openWxVerifyCode(/* No info */) async	0x5ab5d0	0xfc
+shengjian/views/login/RegisterView.dart	RegisterOptionWidget	_ build(/* No info */)	0x77a574	0x3ec
+shengjian/views/login/RegisterView.dart	RegisterOptionWidget	[closure] Future<void> <anonymous closure>(dynamic) async	0x77a960	0x250
+shengjian/views/login/RegisterView.dart	RegisterOptionWidget	[closure] Future<void> <anonymous closure>(dynamic) async	0x77c998	0xe8
+shengjian/views/login/RegisterView.dart	RegisterOptionWidget	[closure] Null <anonymous closure>(dynamic, String)	0x77ca80	0x108
+shengjian/views/login/RegisterView.dart	RegisterMainInfoWidget	_ build(/* No info */)	0x779bb4	0x400
+shengjian/views/login/RegisterView.dart	RegisterMainInfoWidget	[closure] void <anonymous closure>(dynamic)	0x779fc0	0xc0
+shengjian/views/login/RegisterView.dart	RegisterMainInfoWidget	[closure] String <anonymous closure>(dynamic, String)	0x77a310	0xcc
+shengjian/views/login/RegisterView.dart	RegisterMainInfoWidget	[closure] String <anonymous closure>(dynamic, String)	0x77a3dc	0xcc
+shengjian/views/login/RegisterView.dart	RegisterMainInfoWidget	[closure] Null <anonymous closure>(dynamic, String)	0x77a4a8	0xcc
+shengjian/views/login/RegisterView.dart	RegisterView	_ build(/* No info */)	0x5ab8c8	0x1bc
+shengjian/views/login/RegisterView.dart	RegisterView	[closure] GetWidget<RegisterController> <anonymous closure>(dynamic)	0x5aba84	0x68
+shengjian/views/login/RegisterView.dart	RegisterView	[closure] void <anonymous closure>(dynamic)	0x5abb20	0x58
+shengjian/views/login/UserController.dart	_XmBindResult	get _ toastMessage(/* No info */)	0x5d4124	0x94
+shengjian/views/login/UserController.dart	AppConfigController	_ init(/* No info */) async	0x5a8c38	0x74
+shengjian/views/login/UserController.dart	AppConfigController	_ AppConfigController(/* No info */)	0x75975c	0xe0
+shengjian/views/login/UserController.dart	FlowerController	_ syncFlowerCountDown(/* No info */) async	0x599220	0xbc
+shengjian/views/login/UserController.dart	FlowerController	_ startCountDown(/* No info */)	0x5992dc	0x1b4
+shengjian/views/login/UserController.dart	FlowerController	_ resetCountDown(/* No info */)	0x599624	0x64
+shengjian/views/login/UserController.dart	FlowerController	[closure] Null <anonymous closure>(dynamic, Timer)	0x599688	0xf8
+shengjian/views/login/UserController.dart	FlowerController	_ stopTimer(/* No info */)	0x5998d8	0x60
+shengjian/views/login/UserController.dart	FlowerController	_ FlowerController(/* No info */)	0x77e5ec	0x100
+shengjian/views/login/UserController.dart	FlowerController	get _ flowerTextColor(/* No info */)	0x77edfc	0x74
+shengjian/views/login/UserController.dart	FlowerController	get _ flowerText(/* No info */)	0x77ee70	0x10c
+shengjian/views/login/UserController.dart	FlowerController	_ receiveFlower(/* No info */) async	0x77efc4	0x1cc
+shengjian/views/login/UserController.dart	UserController	_ loginOut(/* No info */) async	0x3cab68	0x124
+shengjian/views/login/UserController.dart	UserController	_ _disposeUserRefresh(/* No info */)	0x3e0a08	0x5c
+shengjian/views/login/UserController.dart	UserController	[closure] SplashPage <anonymous closure>(dynamic)	0x3f4840	0x18
+shengjian/views/login/UserController.dart	UserController	get _ token(/* No info */)	0x426bb0	0x8c
+shengjian/views/login/UserController.dart	UserController	_ pickGift(/* No info */) async	0x598ce0	0x2a4
+shengjian/views/login/UserController.dart	UserController	_ initUserDetail(/* No info */) async	0x598f84	0x29c
+shengjian/views/login/UserController.dart	UserController	_ getDoublePickCount(/* No info */) async	0x59aa48	0x84
+shengjian/views/login/UserController.dart	UserController	get _ userLevel(/* No info */)	0x59d0cc	0x1a4
+shengjian/views/login/UserController.dart	UserController	_ hasLogin(/* No info */)	0x59d270	0x40
+shengjian/views/login/UserController.dart	UserController	_ login(/* No info */) async	0x5a4e80	0x218
+shengjian/views/login/UserController.dart	UserController	_ _initLifeCycleRefresh(/* No info */)	0x5a5574	0x118
+shengjian/views/login/UserController.dart	UserController	[closure] Future<void> <anonymous closure>(dynamic) async	0x5a58f4	0x5c
+shengjian/views/login/UserController.dart	UserController	[closure] Future<void> <anonymous closure>(dynamic) async	0x5a5950	0x90
+shengjian/views/login/UserController.dart	UserController	_ checkXmCkKeepAlive(/* No info */) async	0x5a59e0	0x204
+shengjian/views/login/UserController.dart	UserController	_ _syncCloudCkStateIfNeeded(/* No info */) async	0x5a5e44	0x1a0
+shengjian/views/login/UserController.dart	UserController	_ _isSameVipExpireTime(/* No info */)	0x5a62d8	0x78
+shengjian/views/login/UserController.dart	UserController	_ _vipExpireDaysToTimestamp(/* No info */)	0x5a6350	0xe4
+shengjian/views/login/UserController.dart	UserController	_ _showXmCkExpiredDialog(/* No info */) async	0x5a6498	0x2e8
+shengjian/views/login/UserController.dart	UserController	_ _unbindExpiredXmCk(/* No info */) async	0x5a6780	0xf0
+shengjian/views/login/UserController.dart	UserController	_ _updateExpiredXmCk(/* No info */) async	0x5a6a44	0x364
+shengjian/views/login/UserController.dart	UserController	_ _offerVipCloudSync(/* No info */) async	0x5a6da8	0x15c
+shengjian/views/login/UserController.dart	UserController	[closure] Null <anonymous closure>(dynamic)	0x5a797c	0x4c
+shengjian/views/login/UserController.dart	UserController	[closure] Future<Null> <anonymous closure>(dynamic) async	0x5a79c8	0xd4
+shengjian/views/login/UserController.dart	UserController	[closure] Future<Null> <anonymous closure>(dynamic) async	0x5a7a9c	0xfc
+shengjian/views/login/UserController.dart	UserController	[closure] LoginView <anonymous closure>(dynamic)	0x5a7da0	0x20
+shengjian/views/login/UserController.dart	UserController	[closure] Future<void> syncToCloud(dynamic) async	0x5a7dcc	0xd4
+shengjian/views/login/UserController.dart	UserController	_ _syncXmAccountToCloud(/* No info */) async	0x5a7ea0	0xd0
+shengjian/views/login/UserController.dart	UserController	_ _getXmUserStateForBind(/* No info */) async	0x5a7f70	0x9c
+shengjian/views/login/UserController.dart	UserController	_ _openXMViewIfEnabled(/* No info */) async	0x5a8b20	0xa0
+shengjian/views/login/UserController.dart	UserController	_ _refreshXmLoginEnabled(/* No info */) async	0x5a8bc0	0x78
+shengjian/views/login/UserController.dart	UserController	[closure] XMView <anonymous closure>(dynamic)	0x5a97b8	0xc
+shengjian/views/login/UserController.dart	UserController	_ _weakBindXMView(/* No info */) async	0x5a97c4	0x3dc
+shengjian/views/login/UserController.dart	UserController	[closure] void <anonymous closure>(dynamic)	0x5a9bfc	0x68
+shengjian/views/login/UserController.dart	UserController	[closure] void <anonymous closure>(dynamic)	0x5a9c64	0x68
+shengjian/views/login/UserController.dart	UserController	_ downloadInfo(/* No info */) async	0x5a9efc	0x5c
+shengjian/views/login/UserController.dart	UserController	_ loginCheck(/* No info */) async	0x5aaaac	0x74
+shengjian/views/login/UserController.dart	UserController	_ syncListenTime(/* No info */) async	0x5c182c	0x170
+shengjian/views/login/UserController.dart	UserController	_ weakBindXMView(/* No info */) async	0x5c4a88	0x54
+shengjian/views/login/UserController.dart	UserController	_ isReachedMaxPlayCount(/* No info */)	0x5c4b24	0xd0
+shengjian/views/login/UserController.dart	UserController	_ validCount(/* No info */)	0x5c4bf4	0x138
+shengjian/views/login/UserController.dart	UserController	_ unbindFromCloud(/* No info */) async	0x5d39dc	0xa8
+shengjian/views/login/UserController.dart	UserController	_ bindToCloud(/* No info */) async	0x5d3a84	0x144
+shengjian/views/login/UserController.dart	UserController	[closure] void <anonymous closure>(dynamic)	0x5d3bc8	0x58
+shengjian/views/login/UserController.dart	UserController	[closure] Future<void> <anonymous closure>(dynamic) async	0x5d3c20	0x2ec
+shengjian/views/login/UserController.dart	UserController	[closure] dynamic otherAccountChange(dynamic, bool)	0x5d3fbc	0x3c
+shengjian/views/login/UserController.dart	UserController	_ otherAccountChange(/* No info */) async	0x5d3ff8	0x12c
+shengjian/views/login/UserController.dart	UserController	_ init(/* No info */) async	0x6f8d34	0x128
+shengjian/views/login/UserController.dart	UserController	_ UserController(/* No info */)	0x759428	0x334
+shengjian/views/login/UserController.dart	UserController	get _ totalListenTime(/* No info */)	0x77e598	0x54
+shengjian/views/login/UserController.dart	UserController	[closure] Future<void> refreshUserDetail(dynamic)	0x77e924	0x38
+shengjian/views/login/UserController.dart	UserController	_ refreshUserDetail(/* No info */) async	0x77e95c	0xa0
+shengjian/views/login/UserController.dart	UserController	_ changeAdState(/* No info */) async	0x77f7d4	0x234
+shengjian/views/login/UserController.dart	UserController	get _ color(/* No info */)	0x5d4300	0xf4
+shengjian/views/login/UserController.dart	UserController	_ _enumToString(/* No info */)	0x750088	0x64
+shengjian/views/login/other_plant_controller.dart	OtherPlatformController	_ unbindFromLocal(/* No info */) async	0x3e16f0	0x14c
+shengjian/views/login/other_plant_controller.dart	OtherPlatformController	_ bindToLocal(/* No info */) async	0x599ac0	0x118
+shengjian/views/login/other_plant_controller.dart	OtherPlatformController	_ updateLocal(/* No info */) async	0x599bd8	0xa8
+shengjian/views/login/other_plant_controller.dart	OtherPlatformController	_ markKeepAliveCheckedToday(/* No info */) async	0x5a5be4	0x84
+shengjian/views/login/other_plant_controller.dart	OtherPlatformController	_ _todayKey(/* No info */)	0x5a5c68	0x1dc
+shengjian/views/login/other_plant_controller.dart	OtherPlatformController	_ getUserType(/* No info */) async	0x5a8018	0x6c
+shengjian/views/login/other_plant_controller.dart	OtherPlatformController	_ getCurrentUserState(/* No info */) async	0x5a8384	0x6c
+shengjian/views/login/other_plant_controller.dart	OtherPlatformController	_ keepAliveCurrentUser(/* No info */) async	0x5a9ccc	0x178
+shengjian/views/login/other_plant_controller.dart	OtherPlatformController	get _ needKeepAliveToday(/* No info */)	0x5a9e44	0xb8
+shengjian/views/login/other_plant_controller.dart	OtherPlatformController	_ OtherPlatformController(/* No info */)	0x5c8f70	0xe8
+shengjian/views/login/other_plant_controller.dart	OtherPlatformController	_ init(/* No info */) async	0x8939e4	0x90
+shengjian/views/login/other_plant_controller.dart	OtherPlatformController	_ getLocalCk(/* No info */)	0x893a74	0xa4
+shengjian/views/login/other_plant_controller.dart	OtherPlatformController	_ _enumToString(/* No info */)	0x7500ec	0x64
+shengjian/views/login/xm_view.dart	XMView	_ createState(/* No info */)	0x75a3fc	0x48
+shengjian/views/login/xm_view.dart	_XMViewState	_ build(/* No info */)	0x6d4c90	0x3e8
+shengjian/views/login/xm_view.dart	_XMViewState	[closure] Future<void> <anonymous closure>(dynamic, bool, Object?) async	0x6d5324	0x7c
+shengjian/views/login/xm_view.dart	_XMViewState	_ _closeWithCurrentResult(/* No info */) async	0x6d53a0	0x80
+shengjian/views/login/xm_view.dart	_XMViewState	[closure] Future<void> _closeWithCurrentResult(dynamic)	0x6d5420	0x38
+shengjian/views/login/xm_view.dart	_XMViewState	dynamic dispose(dynamic)	0x6e5cc4	0x24
+shengjian/views/login/xm_view.dart	_XMViewState	_ initState(/* No info */)	0x6fada8	0x120
+shengjian/views/login/xm_view.dart	_XMViewState	_ _clearCookiesAndLoad(/* No info */) async	0x6faec8	0xc4
+shengjian/views/login/xm_view.dart	_XMViewState	[closure] void <anonymous closure>(dynamic, JavaScriptMessage)	0x7043bc	0xf8
+shengjian/views/login/xm_view.dart	_XMViewState	[closure] Future<void> <anonymous closure>(dynamic, String) async	0x7044b4	0x110
+shengjian/views/login/xm_view.dart	_XMViewState	_ _completeLoginFromBusinessPage(/* No info */) async	0x7045c4	0x344
+shengjian/views/login/xm_view.dart	_XMViewState	_ _showLoginSuccessDialog(/* No info */)	0x704908	0x70
+shengjian/views/login/xm_view.dart	_XMViewState	[closure] PopScope<dynamic> <anonymous closure>(dynamic, BuildContext)	0x704bf8	0x168
+shengjian/views/login/xm_view.dart	_XMViewState	[closure] void <anonymous closure>(dynamic)	0x704d60	0x70
+shengjian/views/login/xm_view.dart	_XMViewState	[closure] void <anonymous closure>(dynamic)	0x704dd0	0x70
+shengjian/views/login/xm_view.dart	_XMViewState	_ getCk(/* No info */) async	0x704e40	0x25c
+shengjian/views/login/xm_view.dart	_XMViewState	[closure] void <anonymous closure>(dynamic)	0x70558c	0x20
+shengjian/views/login/xm_view.dart	_XMViewState	[closure] void <anonymous closure>(dynamic)	0x7055ac	0x20
+shengjian/views/login/xm_view.dart	_XMViewState	_ _isXmBusinessPage(/* No info */)	0x7055cc	0xe4
+shengjian/views/login/xm_view.dart	_XMViewState	_ _XMViewState(/* No info */)	0x75a444	0x1a0
+shengjian/views/login/xm_view.dart	_XMViewState	_ _enumToString(/* No info */)	0x750150	0x64
+shengjian/views/my/flower_exchange.dart	FlowerExchange	_ createState(/* No info */)	0x75a634	0x48
+shengjian/views/my/flower_exchange.dart	_FlowerExchangeState	_ build(/* No info */)	0x6acbd4	0xa64
+shengjian/views/my/flower_exchange.dart	_FlowerExchangeState	get _ exchangeBtnText(/* No info */)	0x6ad658	0x12c
+shengjian/views/my/flower_exchange.dart	_FlowerExchangeState	[closure] dynamic exchange(dynamic)	0x6ad894	0x38
+shengjian/views/my/flower_exchange.dart	_FlowerExchangeState	_ exchange(/* No info */) async	0x6ad8cc	0xe0
+shengjian/views/my/flower_exchange.dart	_FlowerExchangeState	[closure] void <anonymous closure>(dynamic, int)	0x6adbac	0x84
+shengjian/views/my/flower_exchange.dart	_FlowerExchangeState	[closure] void <anonymous closure>(dynamic)	0x6adc30	0x3c
+shengjian/views/my/flower_exchange.dart	_FlowerExchangeState	[closure] void <anonymous closure>(dynamic, RewardEnum?)	0x6adc6c	0x9c
+shengjian/views/my/flower_exchange.dart	_FlowerExchangeState	[closure] void <anonymous closure>(dynamic)	0x6add08	0x50
+shengjian/views/my/flower_exchange.dart	_FlowerExchangeState	[closure] DropdownMenuItem<RewardEnum> <anonymous closure>(dynamic, RewardEnum)	0x6add58	0x110
+shengjian/views/my/flower_exchange.dart	_FlowerExchangeState	_ _FlowerExchangeState(/* No info */)	0x75a67c	0xc8
+shengjian/views/my/flower_exchange.dart	_FlowerExchangeState	_ _enumToString(/* No info */)	0x7501b4	0x64
+shengjian/views/my/my.dart	UserAccount	_ build(/* No info */)	0x77cfdc	0x64
+shengjian/views/my/my.dart	UserAccount	[closure] Widget <anonymous closure>(dynamic)	0x77d040	0x122c
+shengjian/views/my/my.dart	UserAccount	_ showExchangeIcon(/* No info */)	0x77e26c	0x168
+shengjian/views/my/my.dart	UserAccount	get _ formateFreeAd(/* No info */)	0x77e3d4	0x160
+shengjian/views/my/my.dart	UserAccount	get _ unLoginWidget(/* No info */)	0x77e6f8	0x90
+shengjian/views/my/my.dart	UserAccount	[closure] void <anonymous closure>(dynamic)	0x77e788	0x80
+shengjian/views/my/my.dart	UserAccount	get _ initFailWidget(/* No info */)	0x77e808	0x11c
+shengjian/views/my/my.dart	UserAccount	[closure] void <anonymous closure>(dynamic)	0x77e9fc	0x5c
+shengjian/views/my/my.dart	UserAccount	[closure] Color <anonymous closure>(dynamic, Set<WidgetState>)	0x77ea64	0x70
+shengjian/views/my/my.dart	UserAccount	[closure] Widget <anonymous closure>(dynamic, FlowerController)	0x77ead4	0x31c
+shengjian/views/my/my.dart	UserAccount	[closure] void <anonymous closure>(dynamic)	0x77ef7c	0x48
+shengjian/views/my/my.dart	PickGiftWidget	_ build(/* No info */)	0x77cb88	0x1d0
+shengjian/views/my/my.dart	PickGiftWidget	[closure] void <anonymous closure>(dynamic)	0x77cd58	0xbc
+shengjian/views/my/my.dart	PickGiftWidget	[closure] Text <anonymous closure>(dynamic, UserController)	0x77ce14	0x1c8
+shengjian/views/my/my.dart	MyScreen	_ createState(/* No info */)	0x75a75c	0x48
+shengjian/views/my/my.dart	_MyScreenState	_ build(/* No info */)	0x6d5458	0x790
+shengjian/views/my/my.dart	_MyScreenState	[closure] Future<void> <anonymous closure>(dynamic) async	0x6d5be8	0xc4
+shengjian/views/my/my.dart	_MyScreenState	[closure] Future<void> <anonymous closure>(dynamic) async	0x6d6da8	0xfc
+shengjian/views/my/my.dart	_MyScreenState	[closure] Webview <anonymous closure>(dynamic)	0x6d6ea4	0x98
+shengjian/views/my/my.dart	_MyScreenState	[closure] Future<void>? <anonymous closure>(dynamic)	0x6d6f68	0x60
+shengjian/views/my/my.dart	_MyScreenState	[closure] Future<void>? <anonymous closure>(dynamic)	0x6d6fc8	0x80
+shengjian/views/my/my.dart	_MyScreenState	[closure] void <anonymous closure>(dynamic)	0x6d7048	0x80
+shengjian/views/my/my.dart	_MyScreenState	dynamic dispose(dynamic)	0x6e5ce8	0x24
+shengjian/views/my/my.dart	_MyScreenState	_ initState(/* No info */)	0x705748	0x50
+shengjian/views/my/my.dart	_MyScreenState	_ initPackInfo(/* No info */) async	0x705798	0x64
+shengjian/views/my/my.dart	_MyScreenState	_ _MyScreenState(/* No info */)	0x75a7a4	0xcc
+shengjian/views/my/play_history.dart	PlayHistory	_ build(/* No info */)	0x5abb78	0x160
+shengjian/views/my/play_history.dart	PlayHistory	[closure] Padding <anonymous closure>(dynamic, PlayerHistoryController)	0x5abce4	0x158
+shengjian/views/my/play_history.dart	PlayHistory	[closure] Container <anonymous closure>(dynamic, BookConfigInfo)	0x5abe3c	0x7f0
+shengjian/views/my/play_history.dart	PlayHistory	[closure] void <anonymous closure>(dynamic)	0x5aca1c	0x94
+shengjian/views/my/play_history.dart	PlayHistory	[closure] Widget <anonymous closure>(dynamic)	0x5c86fc	0x164
+shengjian/views/my/play_history.dart	PlayHistory	[closure] void <anonymous closure>(dynamic, bool?)	0x5c8860	0x8c
+shengjian/views/my/play_history.dart	PlayHistory	[closure] Icon <anonymous closure>(dynamic, BuildContext, String, Object)	0x5c8950	0x68
+shengjian/views/my/play_history.dart	PlayHistory	[closure] bool <anonymous closure>(dynamic, BookConfigInfo)	0x5c89b8	0x20
+shengjian/views/my/play_history.dart	PlayHistory	[closure] void <anonymous closure>(dynamic)	0x5c89d8	0x54
+shengjian/views/my/play_history.dart	PlayHistory	[closure] Text <anonymous closure>(dynamic)	0x5c8a2c	0x68
+shengjian/views/my/bindings/paly_history_binding.dart	PlayHistoryBinding	_ dependencies(/* No info */)	0x894108	0x90
+shengjian/views/my/bindings/paly_history_binding.dart	PlayHistoryBinding	[closure] PlayerHistoryController <anonymous closure>(dynamic)	0x89421c	0x40
+shengjian/views/my/bindings/paly_history_binding.dart	PlayHistoryBinding	[closure] SharedController <anonymous closure>(dynamic)	0x89425c	0x78
+shengjian/views/my/setup/AdSetup.dart	AdSetupView	_ build(/* No info */)	0x5c8a94	0xc
+shengjian/views/my/setup/Setup.dart	AdSetupGroup	_ build(/* No info */)	0x77f360	0x298
+shengjian/views/my/setup/Setup.dart	AdSetupGroup	[closure] CupertinoSwitch <anonymous closure>(dynamic)	0x77f5f8	0x114
+shengjian/views/my/setup/Setup.dart	AdSetupGroup	[closure] void <anonymous closure>(dynamic, bool)	0x77f70c	0xc8
+shengjian/views/my/setup/Setup.dart	AdSetupGroup	[closure] CupertinoSwitch <anonymous closure>(dynamic)	0x77fc14	0x114
+shengjian/views/my/setup/Setup.dart	AdSetupGroup	[closure] void <anonymous closure>(dynamic, bool)	0x77fd28	0xc8
+shengjian/views/my/setup/Setup.dart	AdSetupGroup	[closure] CupertinoSwitch <anonymous closure>(dynamic)	0x77fdf0	0x114
+shengjian/views/my/setup/Setup.dart	AdSetupGroup	[closure] void <anonymous closure>(dynamic, bool)	0x77ff04	0xc8
+shengjian/views/my/setup/Setup.dart	Setup	_ build(/* No info */)	0x59388c	0x49c
+shengjian/views/my/setup/Setup.dart	Setup	[closure] Future<void> <anonymous closure>(dynamic) async	0x594514	0x18c
+shengjian/views/my/setup/Setup.dart	Setup	[closure] Text <anonymous closure>(dynamic)	0x5949d4	0xb4
+shengjian/views/my/setup/Setup.dart	Setup	[closure] CupertinoSwitch <anonymous closure>(dynamic)	0x594a88	0x110
+shengjian/views/my/setup/Setup.dart	Setup	[closure] CupertinoSwitch <anonymous closure>(dynamic)	0x594cc8	0x110
+shengjian/views/my/setup/Setup.dart	Setup	[closure] CupertinoSwitch <anonymous closure>(dynamic)	0x594e98	0x110
+shengjian/views/my/setup/SetupController.dart	SetupBinding	_ dependencies(/* No info */)	0x8942d4	0x70
+shengjian/views/my/setup/SetupController.dart	SetupBinding	[closure] SetupController <anonymous closure>(dynamic)	0x894344	0x40
+shengjian/views/my/setup/SetupController.dart	SetupController	_ checkIgnoreBatteryOptimizations(/* No info */) async	0x594190	0x7c
+shengjian/views/my/setup/SetupController.dart	SetupController	[closure] dynamic changeShowHotRank(dynamic, bool)	0x594bc4	0x3c
+shengjian/views/my/setup/SetupController.dart	SetupController	_ changeShowHotRank(/* No info */)	0x594c00	0x8c
+shengjian/views/my/setup/SetupController.dart	SetupController	[closure] dynamic setNeedUpdate(dynamic, bool)	0x594dd8	0x3c
+shengjian/views/my/setup/SetupController.dart	SetupController	_ setNeedUpdate(/* No info */)	0x594e14	0x84
+shengjian/views/my/setup/SetupController.dart	SetupController	[closure] dynamic setPlayInterrupted(dynamic, bool)	0x594fa8	0x3c
+shengjian/views/my/setup/SetupController.dart	SetupController	_ setPlayInterrupted(/* No info */)	0x594fe4	0x84
+shengjian/views/my/setup/SetupController.dart	SetupController	_ onInit(/* No info */) async	0x617d84	0xe8
+shengjian/views/my/setup/SetupController.dart	SetupController	_ intSplashType(/* No info */)	0x617e6c	0x8c
+shengjian/views/my/setup/SetupController.dart	SetupController	_ getShowHotRank(/* No info */)	0x617ef8	0x70
+shengjian/views/my/setup/SetupController.dart	SetupController	_ getNeedUpdateState(/* No info */)	0x617ff8	0x80
+shengjian/views/my/setup/SetupController.dart	SetupController	_ getPlayInterruptedState(/* No info */)	0x618078	0x70
+shengjian/views/my/setup/SetupController.dart	SetupController	_ SetupController(/* No info */)	0x6ce6d0	0x164
+shengjian/views/my/setup/SetupController.dart	SetupController	_ trackSplash(/* No info */) async	0x6f956c	0xac
+shengjian/views/my/setup/SetupController.dart	SetupController	_ canShowSplashType(/* No info */)	0x6fa020	0xcc
+shengjian/views/my/user_center/user_center_view.dart	UserCenterView	_ build(/* No info */)	0x5c8aa0	0x4d0
+shengjian/views/my/user_center/user_center_view.dart	UserCenterView	[closure] Widget <anonymous closure>(dynamic)	0x5d1de8	0x110
+shengjian/views/my/user_center/user_center_view.dart	UserCenterView	[closure] Future<void> <anonymous closure>(dynamic) async	0x5d1ef8	0xb4
+shengjian/views/my/user_center/user_center_view.dart	UserCenterView	[closure] Future<void> <anonymous closure>(dynamic) async	0x5d1fac	0xac
+shengjian/views/my/user_center/user_center_view.dart	UserCenterView	[closure] Future<void> <anonymous closure>(dynamic) async	0x5d31f0	0xc4
+shengjian/views/my/user_center/user_center_view.dart	UserCenterView	[closure] Widget <anonymous closure>(dynamic)	0x5d34b4	0x118
+shengjian/views/my/user_center/user_center_view.dart	UserCenterView	[closure] void <anonymous closure>(dynamic, bool)	0x5d35cc	0x2f4
+shengjian/views/my/user_center/user_center_view.dart	UserCenterView	[closure] Null <anonymous closure>(dynamic)	0x5d38c0	0x38
+shengjian/views/my/user_center/user_center_view.dart	UserCenterView	[closure] Future<Null> <anonymous closure>(dynamic) async	0x5d38f8	0xe4
+shengjian/views/my/user_center/user_center_view.dart	UserCenterView	[closure] CupertinoSwitch <anonymous closure>(dynamic, OtherPlatformController)	0x5d3f0c	0xb0
+shengjian/views/my/user_center/user_center_view.dart	UserCenterView	[closure] Null <anonymous closure>(dynamic)	0x5d41b8	0x38
+shengjian/views/my/user_center/user_center_view.dart	UserCenterView	[closure] CupertinoListTile <anonymous closure>(dynamic, OtherPlatformController)	0x5d41f0	0x110
+shengjian/views/rank/Rank.dart	RankListWidget	_ build(/* No info */)	0x5f4e20	0x3e0
+shengjian/views/rank/Rank.dart	RankListWidget	[closure] GestureDetector <anonymous closure>(dynamic, BuildContext, int)	0x5f5264	0x338
+shengjian/views/rank/Rank.dart	RankListWidget	[closure] void <anonymous closure>(dynamic)	0x5f559c	0xa4
+shengjian/views/rank/Rank.dart	Rank	_ build(/* No info */)	0x5d43f4	0x144
+shengjian/views/rank/Rank.dart	Rank	[closure] GetBuilder<RankController> <anonymous closure>(dynamic, RankEnum)	0x5d4558	0xbc
+shengjian/views/rank/Rank.dart	Rank	[closure] RankListWidget <anonymous closure>(dynamic, RankController)	0x5d4a54	0x148
+shengjian/views/rank/Rank.dart	Rank	[closure] Null <anonymous closure>(dynamic, AudioBookModel)	0x5d4ba8	0x58
+shengjian/views/rank/Rank.dart	Rank	[closure] Null <anonymous closure>(dynamic)	0x5d4fdc	0x68
+shengjian/views/rank/Rank.dart	Rank	_ Rank(/* No info */)	0x6ceb00	0xa4
+shengjian/views/rank/RankController.dart	RankController	_ RankController(/* No info */)	0x5d4614	0x23c
+shengjian/views/rank/RankController.dart	RankController	_ goBookDetail(/* No info */) async	0x5d4c00	0xac
+shengjian/views/rank/RankController.dart	RankController	_ goMoreView(/* No info */)	0x5d5044	0xb8
+shengjian/views/rank/RankController.dart	RankController	[closure] RankDetailView <anonymous closure>(dynamic)	0x5d5108	0x48
+shengjian/views/rank/RankController.dart	RankController	[closure] void <anonymous closure>(dynamic)	0x5d5220	0x98
+shengjian/views/rank/RankController.dart	RankController	_ onReady(/* No info */) async	0x618b28	0x78
+shengjian/views/rank/RankDetail.dart	RankDetailView	_ RankDetailView(/* No info */)	0x5d5150	0xa4
+shengjian/views/rank/RankDetail.dart	RankDetailView	_ build(/* No info */)	0x5d54a8	0x214
+shengjian/views/rank/RankDetail.dart	RankDetailView	[closure] ListView <anonymous closure>(dynamic, RankDetailController)	0x5d56bc	0x94
+shengjian/views/rank/RankDetail.dart	RankDetailView	[closure] BookItemWidget <anonymous closure>(dynamic, BuildContext, int)	0x5d5aa8	0xa0
+shengjian/views/rank/RankDetail.dart	RankDetailView	[closure] void <anonymous closure>(dynamic)	0x5d5b54	0x30
+shengjian/views/rank/RankDetailController.dart	RankDetailController	_ RankDetailController(/* No info */)	0x5d52b8	0x1c4
+shengjian/views/rank/RankDetailController.dart	RankDetailController	_ onReady(/* No info */) async	0x619264	0x17c
+shengjian/widgets/Button.dart	SharkButton	_ build(/* No info */)	0x5f5640	0xe8
+shengjian/widgets/ColumnIcon.dart	ColumnIcon	_ build(/* No info */)	0x5f5728	0x194
+shengjian/widgets/ColumnIcon.dart	ColumnIcon	[closure] void <anonymous closure>(dynamic)	0x5f58bc	0x68
+shengjian/widgets/book_item.dart	BookItemWidget	_ build(/* No info */)	0x5f5924	0x3c
+shengjian/widgets/book_item.dart	BookItemWidget	_ createItemWidget(/* No info */)	0x5f5960	0x7ec
+shengjian/widgets/book_item.dart	BookItemWidget	[closure] void <anonymous closure>(dynamic)	0x5f614c	0xb8
+shengjian/widgets/cacheImage.dart	CacheImage	_ build(/* No info */)	0x5f6204	0xe4
+shengjian/widgets/cacheImage.dart	CacheImage	[closure] Container <anonymous closure>(dynamic, BuildContext, String, Object)	0x5f62e8	0x128
+shengjian/widgets/cacheImage.dart	CacheImage	[closure] Container <anonymous closure>(dynamic, BuildContext, String)	0x5f6410	0x154
+shengjian/widgets/loading_dialog.dart	LoadingDialog	_ build(/* No info */)	0x5f6564	0x350
+shengjian/widgets/text_filed.dart	SharkTextField	_ SharkTextField(/* No info */)	0x59de20	0x3d4
+shengjian/widgets/text_filed.dart	SharkTextField	const get _ textInputAction(/* No info */)	0x807108	0x10
+shengjian/widgets/text_filed.dart	SharkTextField	const get _ prefix(/* No info */)	0x807218	0x10
+shengjian/widgets/text_filed.dart	SharkTextField	const get _ placeholder(/* No info */)	0x8073a4	0x10
+shengjian/widgets/webview.dart	Webview	_ createState(/* No info */)	0x75a87c	0x2c
+shengjian/widgets/webview.dart	_WebviewState	_ build(/* No info */)	0x6d70c8	0x22c
+shengjian/widgets/webview.dart	_WebviewState	[closure] Future<void> <anonymous closure>(dynamic) async	0x6d72f4	0xfc
+shengjian/widgets/webview.dart	_WebviewState	_ initState(/* No info */)	0x7057fc	0xcc

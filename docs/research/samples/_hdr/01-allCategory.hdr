@@ -1,0 +1,23 @@
+HTTP/1.1 200 OK
+Date: Sat, 28 Nov 2026 16:21:43 GMT
+Content-Type: text/plain; charset=UTF-8
+Set-Cookie: HWWAFSESID=c8b63c78ed4b1a6da0; path=/
+Set-Cookie: HWWAFSESTIME=1795882903117; path=/
+Vary: Accept-Encoding
+x-idc-gw: sh-bs@adse$1#xdcs-collector$1#mobile$10#mermaid$1
+x-a1-front-switch: on
+access-control-expose-headers: x-a1-front-switch
+x-a1-xdcs-collector-switch: on
+p2spios_switch: on
+PCDN_SWITCH: on
+p2sp_switch: on
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Credentials: true
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Headers: Authorization,Content-Type,x-clamper-server-ip,X-Requested-With,xm-sign
+Server: CW
+Content-Length: 2000
+X-NWS-LOG-UUID: 1711511832427814650
+Connection: keep-alive
+X-Cache-Lookup: Cache Miss
+

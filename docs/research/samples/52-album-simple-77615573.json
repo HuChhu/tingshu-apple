@@ -1,0 +1,58 @@
+{
+ "ret": 200,
+ "msg": "成功",
+ "data": {
+  "albumId": 77615573,
+  "isSelfAlbum": false,
+  "currentUid": 0,
+  "albumPageMainInfo": {
+   "anchorUid": 100702003,
+   "albumStatus": 1,
+   "showApplyFinishBtn": false,
+   "showEditBtn": false,
+   "showTrackManagerBtn": false,
+   "showInformBtn": true,
+   "cover": "//imagev2.xmcdn.com/storages/0de8-audiofreehighqps/B1/AA/GKwRIDoKzBOAAAOxWwMWP1LQ.jpeg",
+   "albumTitle": "【高甜剧场】在暴雪时分｜墨宝非宝｜吴磊&赵今麦主演影视剧原著｜边江工作室制作多人有声剧",
+   "updateDate": "2024-12-30",
+   "createDate": "2023-08-17",
+   "playCount": 15120525,
+   "isPaid": true,
+   "priceOp": {
+    "priceType": 1,
+    "albumPrice": "0.20",
+    "albumDiscountedPrice": "0.20",
+    "remainAlbumTotalPrice": "9.4",
+    "hasVipDiscount": false,
+    "promotionPrice": "9.40"
+   },
+   "isFinished": 2,
+   "isSubscribe": false,
+   "richIntro": "<p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica,Arial,sans-serif;hyphens:auto;text-align:justify;\" data-flag=\"normal\"><b><span data-flag=\"tag\" style=\"line-height:30px;font-weight:normal;\"><a href=\"iting://open?msg_type=146&album_id=70882242&opType=2\" style=\"color:#4990E2;text-decoration:none;\"><img data-key=\"0\" src=\"http://imagev2.xmcdn.com/storages/bdf9-audiofreehighqps/08/29/GMCoOSUJfWNzAADqdwKchsD0.jpg!op_type=4&device_type=ios&upload_type=attachment&name=mobile_large\" alt=\"\" data-origin=\"http://imagev2.xmcdn.com/storages/bdf9-audiofreehighqps/08/29/GMCoOSUJfWNzAADqdwKchsD0.jpg?op_type=0\" data-large=\"http://imagev2.xmcdn.com/storages/bdf9-audiofreehighqps/08/29/GMCoOSUJfWNzAADqdwKchsD0.jpg!op_type=4&device_type=ios&upload_type=attachment&name=mobile_large\" data-large-width=\"750\" data-large-height=\"220\" data-preview=\"http://imagev2.xmcdn.com/storages/bdf9-audiofreehighqps/08/29/GMCoOSUJfWNzAADqdwKchsD0.jpg!op_type=4&device_type=ios&upload_type=attachment&name=mobile_large\" data-preview-width=\"140\" data-preview-height=\"41\" /></a><br /></span></b></p><p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica, Arial, sans-serif;hyphens:auto;text-align:justify;\" data-flag=\"normal\"><b><span data-flag=\"tag\" style=\"font-size:16px;line-height:30px;font-family:Helvetica, Arial, sans-serif;color:#333333;font-weight:normal;\"><img data-key=\"1\" src=\"http://imagev2.xmcdn.com/storages/93f3-audiofreehighqps/E9/3E/GMCoOSIJFUJNACe21AJ17ZTW.jpg!op_type=4&device_type=ios&upload_type=attachment&name=mobile_large\" alt=\"\" data-origin=\"http://imagev2.xmcdn.com/storages/93f3-audiofreehighqps/E9/3E/GMCoOSIJFUJNACe21AJ17ZTW.jpg?op_type=0\" data-large=\"http://imagev2.xmcdn.com/storages/93f3-audiofreehighqps/E9/3E/GMCoOSIJFUJNACe21AJ17ZTW.jpg!op_type=4&device_type=ios&upload_type=attachment&name=mobile_large\" data-large-width=\"750\" data-large-height=\"5095\" data-preview=\"http://imagev2.xmcdn.com/storages/93f3-audiofreehighqps/E9/3E/GMCoOSIJFUJNACe21AJ17ZTW.jpg!op_type=4&device_type=ios&upload_type=attachment&name=mobile_large\" data-preview-width=\"140\" data-preview-height=\"951\" />...</span></b></p><span style=\"display:none\" data-preview=\"true\"></span>",
+   "shortIntro": "内容简介《在暴雪时分》讲述了斯诺克天才选手林亦扬，在暴雪时分遇到了职业九球选手殷果，并对她一见钟...",
+   "detailRichIntro": "<p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica,Arial,sans-serif;hyphens:auto;text-align:justify;\" data-flag=\"normal\"><b><span data-flag=\"tag\" style=\"line-height:30px;font-weight:normal;\"><a rel=\"nofollow\" href=\"iting://open?msg_type=146&album_id=70882242&opType=2\" style=\"color:#4990E2;text-decoration:none;\"><img data-key=\"0\" src=\"https://imagev2.xmcdn.com/storages/bdf9-audiofreehighqps/08/29/GMCoOSUJfWNzAADqdwKchsD0.jpg!op_type=4&device_type=ios&upload_type=attachment&name=mobile_large\" alt=\"\" data-origin=\"https://imagev2.xmcdn.com/storages/bdf9-audiofreehighqps/08/29/GMCoOSUJfWNzAADqdwKchsD0.jpg?op_type=0\" data-large=\"https://imagev2.xmcdn.com/storages/bdf9-audiofreehighqps/08/29/GMCoOSUJfWNzAADqdwKchsD0.jpg!op_type=4&device_type=ios&upload_type=attachment&name=mobile_large\" data-large-width=\"750\" data-large-height=\"220\" data-preview=\"https://imagev2.xmcdn.com/storages/bdf9-audiofreehighqps/08/29/GMCoOSUJfWNzAADqdwKchsD0.jpg!op_type=4&device_type=ios&upload_type=attachment&name=mobile_large\" data-preview-width=\"140\" data-preview-height=\"41\" /></a><br /></span></b></p><p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica, Arial, sans-serif;hyphens:auto;text-align:justify;\" data-flag=\"normal\"><b><span data-flag=\"tag\" style=\"font-size:16px;line-height:30px;font-family:Helvetica, Arial, sans-serif;color:#333333;font-weight:normal;\"><img data-key=\"1\" src=\"https://imagev2.xmcdn.com/storages/93f3-audiofreehighqps/E9/3E/GMCoOSIJFUJNACe21AJ17ZTW.jpg!op_type=4&device_type=ios&upload_type=attachment&name=mobile_large\" alt=\"\" data-origin=\"https://imagev2.xmcdn.com/storages/93f3-audiofreehighqps/E9/3E/GMCoOSIJFUJNACe21AJ17ZTW.jpg?op_type=0\" data-large=\"https://imagev2.xmcdn.com/storages/93f3-audiofreehighqps/E9/3E/GMCoOSIJFUJNACe21AJ17ZTW.jpg!op_type=4&device_type=ios&upload_type=attachment&name=mobile_large\" data-large-width=\"750\" data-large-height=\"5095\" data-preview=\"https://imagev2.xmcdn.com/storages/93f3-audiofreehighqps/E9/3E/GMCoOSIJFUJNACe21AJ17ZTW.jpg!op_type=4&device_type=ios&upload_type=attachment&name=mobile_large\" data-preview-width=\"140\" data-preview-height=\"951\" /></span></b></p><p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica,Arial,sans-serif;hyphens:auto;text-align:justify;\" data-flag=\"normal\"><span data-flag=\"tag\" style=\"font-size:16px;padding:5px;margin:10px 0px;color:#fff;background:#FC5832;display:inline-block;\">内容简介</span></p><p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica, Arial, sans-serif;hyphens:auto;text-align:justify;\" data-flag=\"normal\"><span><span>《在暴雪时分》讲述了斯诺克天才选手林亦扬，在暴雪时分遇到了职业九球选手殷果，并对她一见钟情的故事。<br /></span></span></p><p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica,Arial,sans-serif;hyphens:auto;text-align:justify;\" data-flag=\"normal\"><span data-flag=\"tag\" style=\"font-size:16px;padding:5px;margin:10px 0px;color:#fff;background:#FC5832;display:inline-block;\">作者简介</span></p><p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica,Arial,sans-serif;hyphens:auto;text-align:justify;\">墨宝非宝，晋江文学城作家。多部作品出版并被改编为影视作品。代表作有《一生一世，美人骨》《很想很想你》《至此终年》《蜜汁炖鱿鱼》等。</p><p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica,Arial,sans-serif;hyphens:auto;text-align:justify;\" data-flag=\"normal\"><span data-flag=\"tag\" style=\"font-size:16px;padding:5px;margin:10px 0px;color:#fff;background:#FC5832;display:inline-block;\">购买须知</span></p><p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica,Arial,sans-serif;hyphens:auto;text-align:justify;\" data-flag=\"normal\">1、本作品为付费有声书，购买成功后，即可收听。</p><p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica,Arial,sans-serif;hyphens:auto;text-align:justify;\" data-flag=\"normal\">2、版权归原作者所有，严禁翻录成任何形式，严禁在任何第三方平台传播，违者将追究其法律责任。</p><p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica,Arial,sans-serif;hyphens:auto;text-align:justify;\" data-flag=\"normal\">3、如在充值／购买环节遇到问题，您可通过页面右上方按钮，将页面分享至微信内使用微信支付完成购买。</p><p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica,Arial,sans-serif;hyphens:auto;text-align:justify;\" data-flag=\"normal\">4、在购买过程中，如果您有任何问题，可以按以下步骤咨询在线客服：</p><p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica,Arial,sans-serif;hyphens:auto;text-align:justify;\" data-flag=\"normal\">第一步：您可在喜马拉雅APP【账号-联系客服】中咨询在线客服；</p><p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica,Arial,sans-serif;hyphens:auto;text-align:justify;\" data-flag=\"normal\">第二步：如果您无法联系上APP内在线客服，可关注【喜马拉雅APP】公众号，通过下方菜单栏里【我的-在线客服】咨询在线客服；</p><p style=\"color:#333333;font-weight:normal;font-size:16px;line-height:30px;font-family:Helvetica,Arial,sans-serif;hyphens:auto;text-align:justify;\" data-flag=\"normal\">第三步：如果在线客服都未取得联系，也可拨打客服电话：400-838-5616</p>",
+   "isPublic": true,
+   "hasBuy": false,
+   "vipType": 2,
+   "canCopyText": true,
+   "subscribeCount": 77077,
+   "sellingPoint": {},
+   "customTitle": "吴磊&赵今麦主演同名影视剧原著，墨宝非宝暖心言情",
+   "recommendReason": "天才斯诺克球手林亦扬X九球少女殷果，边江工作室制，史泽鲲×万舒心演播+半坛醋旁白",
+   "subscriptInfo": {
+    "albumSubscriptValue": 2,
+    "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+   },
+   "albumSubscript": 2,
+   "tags": [],
+   "categoryId": 3,
+   "ximiVipFreeType": 0,
+   "joinXimi": false,
+   "freeExpiredTime": 0,
+   "categoryTitle": "有声书",
+   "anchorName": "边江工作室",
+   "visibleStatus": 0
+  },
+  "isTemporaryVIP": false
+ }
+}

@@ -1,0 +1,169 @@
+{
+ "ret": 200,
+ "data": {
+  "categories": [
+   {
+    "id": 2,
+    "name": "music",
+    "title": "音乐",
+    "categoryType": 0,
+    "orderNum": 4,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 3,
+    "name": "book",
+    "title": "有声书",
+    "categoryType": 0,
+    "orderNum": 1,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 4,
+    "name": "entertainment",
+    "title": "娱乐",
+    "categoryType": 0,
+    "orderNum": 11,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 5,
+    "name": "train",
+    "title": "外语",
+    "categoryType": 0,
+    "orderNum": 13,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 6,
+    "name": "kid",
+    "title": "儿童",
+    "categoryType": 0,
+    "orderNum": 2,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 8,
+    "name": "finance",
+    "title": "商业财经",
+    "categoryType": 0,
+    "orderNum": 17,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 9,
+    "name": "culture",
+    "title": "历史",
+    "categoryType": 0,
+    "orderNum": 5,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 12,
+    "name": "comic",
+    "title": "相声评书",
+    "categoryType": 0,
+    "orderNum": 3,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 13,
+    "name": "chair",
+    "title": "个人成长",
+    "categoryType": 0,
+    "orderNum": 15,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 15,
+    "name": "radioplay",
+    "title": "广播剧",
+    "categoryType": 0,
+    "orderNum": 24,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 1001,
+    "name": "audio-book",
+    "title": "有声图书",
+    "categoryType": 0,
+    "orderNum": 1001,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 1002,
+    "name": "humanities-sinology",
+    "title": "人文国学",
+    "categoryType": 0,
+    "orderNum": 1002,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 1005,
+    "name": "hotspot",
+    "title": "热点",
+    "categoryType": 0,
+    "orderNum": 1005,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 1006,
+    "name": "life",
+    "title": "生活",
+    "categoryType": 0,
+    "orderNum": 1006,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 1054,
+    "name": "新红色频道",
+    "title": "新红色频道",
+    "categoryType": 0,
+    "orderNum": 1054,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 1061,
+    "name": "悬疑",
+    "title": "悬疑",
+    "categoryType": 0,
+    "orderNum": 1060,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 1062,
+    "name": "健康",
+    "title": "健康",
+    "categoryType": 0,
+    "orderNum": 1062,
+    "parentId": 0,
+    "isDisplay": true
+   },
+   {
+    "id": 1065,
+    "name": "汽车",
+    "title": "汽车",
+    "categoryType": 0,
+    "orderNum": 1065,
+    "parentId": 0,
+    "isDisplay": true
+   }
+  ]
+ }
+}

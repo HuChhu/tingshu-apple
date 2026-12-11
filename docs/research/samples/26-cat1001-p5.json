@@ -1,0 +1,83 @@
+{
+ "ret": 200,
+ "data": {
+  "currentUid": 0,
+  "total": 3000,
+  "pageNum": 5,
+  "pageSize": 100,
+  "albums": [
+   {
+    "albumId": 23165828,
+    "albumPlayCount": 13107512,
+    "albumTrackCount": 34,
+    "albumCoverPath": "storages/2199-audiofreehighqps/75/54/CKwRIaIFXn-9AAfAdAD1BJK4.jpg",
+    "albumTitle": "毛泽东最后七年风雨路| 红墙女作家顾保孜著",
+    "albumUserNickName": "悦库时光",
+    "anchorId": 63446029,
+    "anchorGrade": 13,
+    "mvpGrade": 9,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/63446029",
+    "albumUrl": "/album/23165828",
+    "intro": "回顾共和国风雨岁月，再现毛泽东暮年人生",
+    "vipType": 0,
+    "logoType": -1,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 75187069,
+    "albumPlayCount": 6809829,
+    "albumTrackCount": 355,
+    "albumCoverPath": "storages/d46f-audiofreehighqps/52/1A/GMCoOSYH9rQlAATCHAIHUcWG.jpg",
+    "albumTitle": "【鸡毛飞上天】张译&殷桃“白玉兰”奖作品",
+    "albumUserNickName": "天空有声",
+    "anchorId": 67220455,
+    "anchorGrade": 12,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/67220455",
+    "albumUrl": "/album/75187069",
+    "intro": "飞天奖最佳编剧奖！",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 68905852,
+    "albumPlayCount": 4269220,
+    "albumTrackCount": 459,
+    "albumCoverPath": "storages/a257-audiofreehighqps/E2/A2/GMCoOSYGiC-7AAPtcQFvkUcs.jpeg",
+    "albumTitle": "江户川乱步谜案集【多人有声剧】",
+    "albumUserNickName": "失控剧场",
+    "anchorId": 58895211,
+    "anchorGrade": 15,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/58895211",
+    "albumUrl": "/album/68905852",
+    "intro": "体验大师级的杀人现场！",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   }
+  ]
+ }
+}

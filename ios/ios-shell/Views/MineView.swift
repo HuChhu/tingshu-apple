@@ -1,0 +1,781 @@
+import SwiftUI
+import UIKit
+import Foundation
+
+/// 「我的」= 唯一的设置入口页：只放一屏能扫完的目录，不平铺任何表单。
+/// 高频入口直接露（听书统计 / 书源管理 / 关注的主播 / 备份与恢复 / 重置推荐口味 / 运行日志 / 版本）；
+/// 低频表单收成四个二级页（播放设置 / 外观与玻璃 / 音效 / 缓存与自动缓存），纯信息收进「关于」页。
+/// 原「我的 → 设置」二级页整段并入后删除：同一件事原来两套入口，现在只剩一套。
+struct MineView: View {
+    // 初值不要在主线程扫盘：Root 每秒因播放位置重建 MineView，会每秒遍历缓存/日志目录
+    @State private var cacheBytes: Int64 = 0
+    @State private var logBytes: Int64 = 0
+    /// 正在后台扫盘；每轮重扫 seq +1，只有最新一轮的结果写回
+    @State private var diskStatsLoading = false
+    @State private var diskStatsSeq = 0
+    /// 「听书统计」那一行要显示的今日时长
+    @State private var listeningStats = LocalStore.loadListeningStats()
+    /// 「重置推荐口味」的二次确认弹窗（不可逆操作：点一下先问，不再用长按按钮）
+    @State private var showTasteResetConfirm = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                directorySections
+            }
+            // 【FK】页面级底部占位：List 所在的这一层
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .modifier(MiniBarSpacerModifier())
+            .navigationTitle("我的")
+            // Y2：Tab 根不透明底
+            .background(DS.Palette.surfaceDim.ignoresSafeArea())
+            .onAppear {
+                reloadDiskStats()
+                listeningStats = LocalStore.loadListeningStats()
+            }
+            // 下拉刷新：强制重扫一次（不等还在飞的那一轮）
+            .refreshable {
+                reloadDiskStats(force: true)
+            }
+            // 清空缓存 / 删掉某张专辑的缓存后，目录页的尾值跟着重读
+            .onReceive(NotificationCenter.default.publisher(for: .audioCacheCleared)) { _ in
+                reloadDiskStats(force: true)
+            }
+            .confirmationDialog("重置推荐口味？", isPresented: $showTasteResetConfirm, titleVisibility: .visible) {
+                Button("重置", role: .destructive) { TagStore.resetTaste() }
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text("「不感兴趣」的书和你选的题材偏好会全部清空，首页推荐回到默认。收藏、播放进度和下载不受影响。重置后无法撤销。")
+            }
+        }
+    }
+
+    // MARK: - 目录（11 行，一屏扫完）
+
+    /// 内容与服务（方案 §3.6：首屏最多 5 个入口；收藏/历史已在书架，这里不重复）
+    @ViewBuilder
+    private var directorySections: some View {
+        Section {
+            // [2026-12-02 真机反馈 排版] 原来 section 标题和行标题都叫「听书统计」，重复且显乱。
+            // 去掉重复标题，改成「今日 X」跟在行尾，和「缓存 77.5 MB」同一套尾值样式。
+            NavigationLink {
+                ListeningStatsPage()
+            } label: {
+                HStack(spacing: 12) {
+                    Label("听书统计", systemImage: "chart.bar.xaxis")
+                        .labelStyle(.titleAndIcon)
+                    Spacer(minLength: 8)
+                    Text("今日 " + LocalStore.humanDuration(listeningStats.todayMs)).monospacedDigit()
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(DS.Palette.onSurfaceVariant)
+                }
+            }
+            NavigationLink {
+                SourcesView()
+            } label: {
+                Label("书源管理", systemImage: "antenna.radiowaves.left.and.right")
+            }
+            // 关注的主播：用户自己攒的东西，放在内容与服务里，不和收藏/历史抢书架。
+            // 书签已并入书架（书架 → 书签页签），这里不再重复入口。
+            NavigationLink {
+                FollowedAnchorsView()
+            } label: {
+                Label("关注的主播", systemImage: "person.2")
+            }
+        } header: {
+            MineSectionHeader(title: "内容与服务")
+        }
+
+        Section {
+            NavigationLink {
+                PlaybackSettingsPage()
+            } label: {
+                Label("播放设置", systemImage: "play.circle")
+            }
+            NavigationLink {
+                AppearanceSettingsPage()
+            } label: {
+                Label("外观与玻璃", systemImage: "paintpalette")
+            }
+            NavigationLink {
+                AudioEffectSettingsPage()
+            } label: {
+                Label("音效", systemImage: "waveform")
+            }
+            NavigationLink {
+                CacheSettingsPage()
+            } label: {
+                HStack {
+                    Label("缓存与自动缓存", systemImage: "internaldrive")
+                    Spacer()
+                    Text(diskStatsLoading ? "统计中…" : AudioCache.humanSize(cacheBytes))
+                        .monospacedDigit().font(.caption).foregroundStyle(DS.Palette.onSurfaceVariant)
+                }
+            }
+        } header: {
+            MineSectionHeader(title: "设置")
+        }
+
+        Section {
+            NavigationLink {
+                BackupView()
+            } label: {
+                Label("备份与恢复", systemImage: "externaldrive")
+            }
+            // 【发现页审计 3.5】口味数据（不感兴趣 + 题材偏好）以前没有清理入口
+            Button(role: .destructive) {
+                showTasteResetConfirm = true
+            } label: {
+                Text("重置推荐口味")
+                    .foregroundStyle(DS.Palette.error)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } header: {
+            MineSectionHeader(title: "数据")
+        } footer: {
+            Text("备份导出收藏/进度/设置，导入是合并，不会覆盖本机数据；不含登录、缓存、下载。")
+                .font(.caption2)
+        }
+
+        Section {
+            NavigationLink {
+                LogViewerPage()
+            } label: {
+                HStack {
+                    Label("运行日志", systemImage: "doc.text.magnifyingglass")
+                    Spacer()
+                    Text(byteText(logBytes)).monospacedDigit().foregroundStyle(DS.Palette.onSurfaceVariant).font(.caption)
+                }
+            }
+            NavigationLink {
+                AboutPage()
+            } label: {
+                HStack {
+                    Label("关于", systemImage: "info.circle")
+                    Spacer()
+                    Text(Bundle.main.versionText).monospacedDigit().foregroundStyle(DS.Palette.onSurfaceVariant).font(.caption)
+                }
+            }
+        } header: {
+            MineSectionHeader(title: "支持")
+        } footer: {
+            Text("闪退或播放出错时导出日志；分享前请检查隐私信息。")
+                .font(.caption2)
+        }
+    }
+
+    /// 后台扫盘：缓存目录 / 日志目录都不放主线程（totalBytes 是整目录递归遍历）。
+    /// 结果只在主线程写回；seq 落后于最新一轮的丢弃。默认合并并发调用，
+    /// force = true 时即使上一轮还在飞也再起一轮（清缓存 / 下拉刷新必须拿到新数）。
+    private func reloadDiskStats(force: Bool = false) {
+        if !force && diskStatsLoading { return }
+        diskStatsSeq += 1
+        let seq = diskStatsSeq
+        diskStatsLoading = true
+        Task.detached(priority: .utility) {
+            let cache = AudioCache.totalBytes()
+            let log = CrashLog.totalBytes
+            await MainActor.run {
+                guard seq == diskStatsSeq else { return }
+                cacheBytes = cache
+                logBytes = log
+                diskStatsLoading = false
+            }
+        }
+    }
+
+    private func byteText(_ n: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: n, countStyle: .file)
+    }
+}
+
+/// 统一的段头：自带 surfaceDim 底。
+/// plain 列表的段头会吸顶，透明底会让滚到它下面的行从字底下透出来，所以每一段都自己垫一层。
+/// 「我的」和它的二级页只用这一种段头，不再和系统默认段头混着用。
+private struct MineSectionHeader: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, PanelRow.leading)
+            .background(DS.Palette.surfaceDim)
+            .listRowInsets(EdgeInsets())
+    }
+}
+
+// MARK: - ① 播放设置
+
+/// 快进快退 / 倍速 / 跳过 / 恢复播放后退。
+/// 每个控件写的都是同一份 PlayPrefs，改完立刻存，没有保存按钮。
+struct PlaybackSettingsPage: View {
+    /// 播放偏好会被别的页面改（播放面板的倍速/跳过/睡眠定时、备份恢复）：
+    /// 进页重读一次，别拿本页的旧副本把新值写回去
+    @State private var prefs = LocalStore.loadPlayPrefs()
+
+    var body: some View {
+        List {
+            Section {
+                Picker("快进快退秒数", selection: Binding(
+                    get: { prefs.seekSeconds },
+                    set: { prefs.seekSeconds = $0; LocalStore.savePlayPrefs(prefs) }
+                )) {
+                    ForEach([5, 10, 15, 30], id: \.self) { Text("\($0) 秒").monospacedDigit().tag($0) }
+                }
+            } header: {
+                MineSectionHeader(title: "快进快退")
+            }
+
+            Section {
+                HStack {
+                    Text("默认倍速")
+                    Spacer()
+                    Text(String(format: "%.2fx", prefs.defaultSpeed))
+                        .foregroundStyle(DS.Palette.onSurfaceVariant).monospacedDigit()
+                }
+                Slider(value: Binding(
+                    get: { prefs.defaultSpeed },
+                    set: { prefs.defaultSpeed = $0; LocalStore.savePlayPrefs(prefs) }
+                ), in: 0.5...3.0, step: 0.05)
+                Toggle("所有专辑用同一倍速", isOn: Binding(
+                    get: { prefs.useGlobalSpeed },
+                    set: { prefs.useGlobalSpeed = $0; LocalStore.savePlayPrefs(prefs) }
+                ))
+            } header: {
+                MineSectionHeader(title: "倍速")
+            }
+
+            Section {
+                Stepper("片头 \(prefs.defaultSkipIntroSec) 秒",
+                        value: Binding(get: { prefs.defaultSkipIntroSec },
+                                       set: { prefs.defaultSkipIntroSec = $0; LocalStore.savePlayPrefs(prefs) }),
+                        in: 0...300, step: 5)
+                Stepper("片尾 \(prefs.defaultSkipOutroSec) 秒",
+                        value: Binding(get: { prefs.defaultSkipOutroSec },
+                                       set: { prefs.defaultSkipOutroSec = $0; LocalStore.savePlayPrefs(prefs) }),
+                        in: 0...300, step: 5)
+                Toggle("按专辑独立设置", isOn: Binding(
+                    get: { !prefs.useGlobalSkip },
+                    set: { prefs.useGlobalSkip = !$0; LocalStore.savePlayPrefs(prefs) }
+                ))
+            } header: {
+                MineSectionHeader(title: "跳过")
+            }
+
+            Section {
+                Picker("恢复播放后退", selection: Binding(
+                    get: { prefs.resumeRewindSeconds },
+                    set: { prefs.resumeRewindSeconds = $0; LocalStore.savePlayPrefs(prefs) }
+                )) {
+                    Text("关闭").tag(0)
+                    // 默认值是 15（LocalStore），Picker 必须包含它，否则选中态空白、无法回选
+                    ForEach([3, 5, 10, 15], id: \.self) { Text("后退 \($0) 秒").monospacedDigit().tag($0) }
+                }
+            } header: {
+                MineSectionHeader(title: "恢复播放")
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(DS.Palette.surfaceDim.ignoresSafeArea())
+        .modifier(MiniBarSpacerModifier())
+        .navigationTitle("播放设置")
+        .onAppear { prefs = LocalStore.loadPlayPrefs() }
+    }
+}
+
+// MARK: - ② 外观与玻璃
+
+/// 实验玻璃开关 + 四套配色。选中即生效，不需要保存按钮。
+struct AppearanceSettingsPage: View {
+    /// 【P1】实验性真液态玻璃（Metal layerEffect）。默认关：每帧多次纹理采样，滚动会掉帧。
+    @AppStorage("ting.glass.experimental.v1") private var glassExperimental = false
+    @ObservedObject private var themeStore = ThemeStore.shared
+
+    var body: some View {
+        List {
+            Section {
+                Toggle(isOn: $glassExperimental) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("真液态玻璃（实验）")
+                        Text("底部迷你条与 dock 做实时折射。画面更好看，但滚动时更吃 GPU；卡顿就关掉。")
+                            .font(.caption)
+                            .foregroundStyle(DS.Palette.onSurfaceVariant)
+                    }
+                }
+            } header: {
+                MineSectionHeader(title: "玻璃")
+            }
+
+            Section {
+                ForEach(AppTheme.allCases) { t in
+                    Button {
+                        themeStore.key_ = t.rawValue
+                    } label: {
+                        HStack(spacing: 14) {
+                            // 色块预览：直接用该主题的自适应色
+                            Circle()
+                                .fill(t.color)
+                                .frame(width: 28, height: 28)
+                                // 色环是"分隔功能"不是廉价边框：保留 0.5pt，但颜色走令牌
+                                .overlay(Circle().strokeBorder(DS.Palette.outline, lineWidth: 0.5))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(t.name).foregroundStyle(DS.Palette.onSurface)
+                                Text(t.subtitle).font(.caption).foregroundStyle(DS.Palette.onSurfaceVariant)
+                            }
+                            Spacer()
+                            if themeStore.theme == t {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(Theme.accent)
+                            }
+                        }
+                    }
+                    .accessibilityLabel(t.name)
+                }
+            } header: {
+                MineSectionHeader(title: "配色")
+            } footer: {
+                Text("播放页是深色界面，配色会自动换成浅色版本，保证图标清晰。")
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(DS.Palette.surfaceDim.ignoresSafeArea())
+        .modifier(MiniBarSpacerModifier())
+        .navigationTitle("外观与玻璃")
+    }
+}
+
+// MARK: - ③ 音效
+
+/// 当前音效 / 内置音效 / 音效质量。
+/// [回归E R1] DSP 整套做好了却没有任何 UI 入口，用户永远只能听原声；这里给一个最朴素的入口。
+struct AudioEffectSettingsPage: View {
+    var body: some View {
+        List {
+            Section {
+                // [审查3 R1] 正在用喜马音效时，下面的 preset 会返回 .original，
+                // 只显示 Picker 会让用户以为"没开音效"，在 Picker 上动一下还会把它清掉。
+                // 这里先给一行真实状态。
+                if let xid = AudioEffects.shared.currentXmlyId {
+                    HStack {
+                        Text("当前音效")
+                        Spacer()
+                        Text(XmlyEffects.preset(id: xid)?.name ?? ("喜马音效 " + xid))
+                            .foregroundStyle(DS.Palette.onSurfaceVariant)
+                    }
+                }
+                Picker("内置音效", selection: Binding(
+                    get: { Player.shared.audioEffectPreset },
+                    set: { Player.shared.setAudioEffectPreset($0) }
+                )) {
+                    ForEach(AudioEffectPreset.allCases) { p in
+                        Text(p.title).tag(p)
+                    }
+                }
+                // 引擎早就有 IRQuality（4096/2048 taps）和持久化，但一直没有入口 —— 这里补上
+                Picker("音效质量", selection: Binding(
+                    get: { AudioEffects.shared.irQuality },
+                    set: { AudioEffects.shared.setIRQuality($0) }
+                )) {
+                    Text("标准").tag(AudioEffects.IRQuality.standard)
+                    Text("高").tag(AudioEffects.IRQuality.high)
+                }
+            } header: {
+                MineSectionHeader(title: "音效")
+            } footer: {
+                Text("原声 = 不做任何处理。切到其它预设会实时生效，只影响听感，不改音频文件。\n音效质量只影响带官方 IR 的音效（08/13/14）：「高」用满 4096 taps，混响尾巴更完整，CPU 大约翻倍；老机型建议「标准」。")
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(DS.Palette.surfaceDim.ignoresSafeArea())
+        .modifier(MiniBarSpacerModifier())
+        .navigationTitle("音效")
+    }
+}
+
+// MARK: - ④ 缓存与自动缓存
+
+/// 已用空间 / 清除所有音频缓存 / 按专辑明细 / 自动缓存 5 行。
+struct CacheSettingsPage: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    // 初值不要在主线程扫盘：totalBytes 是整目录递归遍历
+    @State private var cacheBytes: Int64 = 0
+    /// 正在后台扫盘；每轮重扫 seq +1，只有最新一轮的结果写回
+    @State private var diskStatsLoading = false
+    @State private var diskStatsSeq = 0
+    /// 按专辑的缓存明细：目录名是哈希，用 knownBookUrls() 反查成书名
+    @State private var cacheEntries: [LocalStore.CacheEntry] = []
+    @State private var autoCacheNext = AudioCache.loadSettings().autoCacheNext
+    @State private var maxPerBook = AudioCache.loadSettings().maxEpisodesPerBook
+    @State private var maxTotalMB = AudioCache.loadSettings().maxTotalMB
+    @State private var wifiOnly = AudioCache.loadSettings().wifiOnly
+    @State private var frequency = AudioCache.loadSettings().frequency
+    /// 「清除所有音频缓存」的二次确认弹窗（不可逆操作：点一下先问，不再用长按按钮）
+    @State private var showClearConfirm = false
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent("已用空间", value: diskStatsLoading ? "统计中…" : AudioCache.humanSize(cacheBytes))
+                // 【2026-12-10】不可逆（缓存删了就没了）：点一下先弹二次确认
+                Button(role: .destructive) {
+                    showClearConfirm = true
+                } label: {
+                    Text("清除所有音频缓存")
+                        .foregroundStyle(DS.Palette.error)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                // 扫盘结果回来之前不知道有没有缓存：不能按 0 判定，
+                // 否则用户会看到「当前没有缓存音频」闪一下再跳成真实数字
+                .disabled(diskStatsLoading || cacheBytes == 0)
+                if diskStatsLoading {
+                    Text("正在统计缓存占用…").font(.caption).foregroundStyle(DS.Palette.onSurfaceVariant)
+                } else if cacheBytes == 0 {
+                    Text("当前没有缓存音频。播放时开启「自动缓存」会把接下来几集存到本机。")
+                        .font(.caption).foregroundStyle(DS.Palette.onSurfaceVariant)
+                }
+            } header: {
+                MineSectionHeader(title: "缓存")
+            } footer: {
+                Text("清除后不影响收藏与播放进度，下次播放会重新下载。")
+                    .font(.caption2)
+            }
+
+            if !cacheEntries.isEmpty {
+                Section {
+                    ForEach(cacheEntries) { e in
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(e.title).font(.body).lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                                Text("\(e.files) 个文件").font(.caption2).monospacedDigit().foregroundStyle(DS.Palette.onSurfaceVariant)
+                            }
+                            Spacer()
+                            Text(AudioCache.humanSize(e.bytes))
+                                .font(.caption).foregroundStyle(DS.Palette.onSurfaceVariant).monospacedDigit()
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button(role: .destructive) {
+                                AudioCache.removeDir(named: e.id)
+                                reload(force: true)
+                                // 目录页的「缓存 77.5 MB」尾值和书架/专辑页的缓存角标跟着刷新
+                                NotificationCenter.default.post(name: .audioCacheCleared, object: nil)
+                            } label: { Label("删除", systemImage: "trash") }
+                        }
+                    }
+                } header: {
+                    MineSectionHeader(title: "按专辑")
+                }
+            }
+
+            Section {
+                Toggle("播放时缓存后续章节", isOn: $autoCacheNext)
+                    .onChange(of: autoCacheNext) { _, v in
+                        var s = AudioCache.loadSettings(); s.autoCacheNext = v; AudioCache.saveSettings(s)
+                    }
+                Stepper("每本书最多 \(maxPerBook) 集", value: $maxPerBook, in: 1...50)
+                    .onChange(of: maxPerBook) { _, v in
+                        var s = AudioCache.loadSettings(); s.maxEpisodesPerBook = v; AudioCache.saveSettings(s)
+                    }
+                Stepper("缓存总上限 \(maxTotalMB) MB", value: $maxTotalMB, in: 100...2000, step: 100)
+                    .onChange(of: maxTotalMB) { _, v in
+                        var s = AudioCache.loadSettings(); s.maxTotalMB = v; AudioCache.saveSettings(s)
+                    }
+                Toggle("只在 WiFi 下缓存", isOn: $wifiOnly)
+                    .onChange(of: wifiOnly) { _, v in
+                        var s = AudioCache.loadSettings(); s.wifiOnly = v; AudioCache.saveSettings(s)
+                    }
+                Picker("缓存频率", selection: $frequency) {
+                    Text("省电").tag(0)
+                    Text("标准").tag(1)
+                    Text("激进").tag(2)
+                }
+                .onChange(of: frequency) { _, v in
+                    var s = AudioCache.loadSettings(); s.frequency = v; AudioCache.saveSettings(s)
+                }
+            } header: {
+                MineSectionHeader(title: "自动缓存")
+            } footer: {
+                Text("新建缓存按这里设置清理，已有缓存下次播放时再按新值收敛。")
+                    .font(.caption2)
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(DS.Palette.surfaceDim.ignoresSafeArea())
+        .modifier(MiniBarSpacerModifier())
+        .navigationTitle("缓存与自动缓存")
+        .onAppear {
+            reload()
+            // 缓存设置会被别的页面改（备份恢复）：进页重读一次，别拿本页的旧副本把新值写回去
+            let s = AudioCache.loadSettings()
+            autoCacheNext = s.autoCacheNext
+            maxPerBook = s.maxEpisodesPerBook
+            maxTotalMB = s.maxTotalMB
+            wifiOnly = s.wifiOnly
+            frequency = s.frequency
+        }
+        // 下拉刷新：强制重扫一次（不等还在飞的那一轮）
+        .refreshable { reload(force: true) }
+        .confirmationDialog("清除所有音频缓存？", isPresented: $showClearConfirm, titleVisibility: .visible) {
+            Button("清除缓存", role: .destructive) {
+                AudioCache.clearAll()
+                // force：清完必须拿到清完之后的数，不能被还在飞的那一轮旧结果盖回去
+                reload(force: true)
+                // 目录页的「缓存 77.5 MB」尾值和书架/专辑页的缓存角标跟着刷新
+                NotificationCenter.default.post(name: .audioCacheCleared, object: nil)
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("已下载的音频会全部删除，无法恢复。收藏、播放进度和下载记录不受影响，下次播放会重新下载。")
+        }
+    }
+
+    /// 后台扫盘：缓存目录与按专辑明细都不放主线程（totalBytes / listDirs 是整目录递归遍历）。
+    /// 结果只在主线程写回；seq 落后于最新一轮的丢弃。默认合并并发调用，
+    /// force = true 时即使上一轮还在飞也再起一轮（清缓存 / 删专辑 / 下拉刷新必须拿到新数）。
+    private func reload(force: Bool = false) {
+        if !force && diskStatsLoading { return }
+        diskStatsSeq += 1
+        let seq = diskStatsSeq
+        diskStatsLoading = true
+        Task.detached(priority: .utility) {
+            let cache = AudioCache.totalBytes()
+            // 按专辑明细：把磁盘目录还原成「书名」—— 目录名是 hash，用收藏/最近/进度里记过的 bookUrl 反查
+            var byName: [String: (bookUrl: String, title: String)] = [:]
+            for k in LocalStore.knownBookUrls() {
+                byName[AudioCache.stableName(k.bookUrl)] = (k.bookUrl, k.title)
+            }
+            var entries: [LocalStore.CacheEntry] = []
+            for d in AudioCache.listDirs() {
+                let hit = byName[d.dirName]
+                // 反查不到书名的目录也要列出来（否则用户看着总占用和列表对不上）
+                if hit == nil {
+                    CrashLog.write("CACHE", "orphan dir=\(d.dirName) bytes=\(d.bytes)")
+                }
+                entries.append(LocalStore.CacheEntry(
+                    id: d.dirName,
+                    bookUrl: hit?.bookUrl ?? "",
+                    title: hit?.title ?? "其他专辑",
+                    bytes: d.bytes,
+                    files: d.fileCount))
+            }
+            await MainActor.run {
+                guard seq == diskStatsSeq else { return }
+                cacheBytes = cache
+                cacheEntries = entries.sorted { $0.bytes > $1.bytes }
+                diskStatsLoading = false
+            }
+        }
+    }
+}
+
+// MARK: - 关于（纯信息）
+
+/// 关于 / 设备 / 合规校验纪律：只读信息，不放任何表单。
+struct AboutPage: View {
+    var body: some View {
+        List {
+            Section {
+                LabeledContent("版本", value: Bundle.main.versionText)
+                LabeledContent("引擎", value: "Kotlin Multiplatform")
+                NavigationLink {
+                    LicensesView()
+                } label: {
+                    Label("开源许可", systemImage: "doc.text")
+                }
+                // 【2026-12-09】崩溃日志入口：以前用户闪退后我们拿不到任何现场。
+                // 现在信号崩溃（Swift 运行时）和 NSException 都会落盘，这一页能看、能整份分享。
+                NavigationLink {
+                    CrashReportPage()
+                } label: {
+                    Label("崩溃日志", systemImage: "exclamationmark.triangle")
+                }
+            } header: {
+                MineSectionHeader(title: "关于")
+            }
+
+            Section {
+                LabeledContent("机型", value: DeviceInfo.modelName)
+                LabeledContent("系统", value: DeviceInfo.systemVersion)
+                LabeledContent("屏幕", value: DeviceInfo.screenText)
+                LabeledContent("App 最低要求", value: DeviceInfo.minOS)
+            } header: {
+                MineSectionHeader(title: "设备")
+            }
+
+            Section {
+                LabeledContent("请求限速", value: "1 次 / 秒")
+                LabeledContent("网页搜索预算", value: "3 次，冷却 30 秒")
+                Text("触发风控时引擎降级返回提示，不硬冲、不重试。")
+                    .font(.caption).foregroundStyle(DS.Palette.onSurfaceVariant)
+            } header: {
+                MineSectionHeader(title: "合规校验纪律")
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(DS.Palette.surfaceDim.ignoresSafeArea())
+        .modifier(MiniBarSpacerModifier())
+        .navigationTitle("关于")
+    }
+}
+
+/// 日志查看 / 分享
+struct LogViewerPage: View {
+    @State private var text = ""
+    @State private var showShare = false
+
+    var body: some View {
+        Group {
+            if text.isEmpty {
+                // 统一空态：全 App 只用 SurfaceEmptyState（规则 3），不再各页手写 ContentUnavailableView
+                SurfaceEmptyState(icon: "doc.text", title: "还没有日志",
+                                  detail: "这个 App 还没写入过日志")
+            } else {
+                ScrollView {
+                    Text(text)
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                }
+                // 【V6 高1】占位挂在滚动容器自己（ScrollView）上；空态那一支不滚动，不需要
+                .modifier(MiniBarSpacerModifier())
+            }
+        }
+        .navigationTitle("运行日志")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button {
+                        showShare = true
+                    } label: { Label("分享", systemImage: "square.and.arrow.up") }
+                    Button(role: .destructive) {
+                        CrashLog.clear()
+                        // 引擎缓冲里可能还压着上一批请求：不清掉的话，下次打开日志页会把
+                        // 「清空前」的引擎行又倒出来，看着像没清干净。
+                        _ = SharedBridge.drainNetLog()
+                        text = ""
+                    } label: { Label("清空", systemImage: "trash") }
+                } label: { Image(systemName: "ellipsis.circle") }
+                .accessibilityLabel("更多操作")   // 【无障碍 2026-12-09】纯图标 Menu，否则只念「按钮」
+            }
+        }
+        .sheet(isPresented: $showShare) {
+            ShareSheet(items: [text])
+        }
+        .onAppear {
+            drainEngineLog()
+            text = CrashLog.merged()
+        }
+    }
+
+    /// 引擎请求回传：先把引擎那边积攒的一批拉下来落盘，再合并读出整份日志。
+    /// 顺序不能反 —— 反了这一批就得等下次打开日志页才看得到。
+    private func drainEngineLog() {
+        let lines = SharedBridge.drainNetLog()
+        guard !lines.isEmpty else { return }
+        for line in lines.split(separator: "\n") where !line.isEmpty {
+            CrashLog.write("NET", String(line))
+        }
+        // NET 在高频标签里（逐条 fsync 会把「一次几十条」的批量拉取变成主线程卡顿），
+        // 批量写完这里统一刷一次盘。
+        CrashLog.flush()
+    }
+}
+
+/// 系统分享面板包装
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+
+/// 听书统计：累计/今日时长 + 最近 7 天柱状图。
+/// 数据只来自播放器真实的媒体时间前进（见 Player.recordListeningTick），不做估算。
+struct ListeningStatsPage: View {
+    @State private var stats = LocalStore.loadListeningStats()
+
+    private var days: [(day: String, ms: Int64)] { LocalStore.last7Days(stats) }
+
+    private var maxMs: Int64 { max(1, days.map { $0.ms }.max() ?? 0) }
+
+    var body: some View {
+        List {
+            Section {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("累计收听").font(.caption).foregroundStyle(DS.Palette.onSurfaceVariant)
+                        Text(LocalStore.humanDuration(stats.totalMs)).monospacedDigit()
+                            .font(DS.Font.headline)
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 6) {
+                        Text("今天").font(.caption).foregroundStyle(DS.Palette.onSurfaceVariant)
+                        Text(LocalStore.humanDuration(stats.todayMs)).monospacedDigit()
+                            .font(DS.Font.title)
+                            .foregroundStyle(Theme.accent)
+                    }
+                }
+                .padding(.vertical, DS.Space.xs)
+            }
+
+            Section("最近 7 天") {
+                HStack(alignment: .bottom, spacing: 10) {
+                    ForEach(days, id: \.day) { item in
+                        VStack(spacing: 6) {
+                            // 柱高按当天最大值归一；0 也留 2pt，不然那一天看起来像缺数据
+                            RoundedRectangle(cornerRadius: DS.Radius.xs)
+                                .fill(item.ms > 0 ? DS.Palette.primary.opacity(0.75) : DS.Palette.skeletonFill)
+                                .frame(height: max(2, 90 * CGFloat(item.ms) / CGFloat(maxMs)))
+                            Text(shortDay(item.day))
+                                .font(.caption2)
+                                .foregroundStyle(DS.Palette.onSurfaceVariant)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(height: 130, alignment: .bottom)
+                .padding(.vertical, DS.Space.gapBar)
+            }
+
+            if let last = stats.lastPlayedAt {
+                Section {
+                    LabeledContent("最近一次播放",
+                                   value: last.formatted(date: .abbreviated, time: .shortened))
+                }
+            }
+
+            Section {
+                Button(role: .destructive) {
+                    LocalStore.clearListeningStats()
+                    stats = LocalStore.loadListeningStats()
+                } label: {
+                    Text("清空听书统计")
+                }
+                Text("统计只记真实播放时长：暂停、缓冲、被系统挂起的时间都不计入。")
+                    .font(.caption2).foregroundStyle(DS.Palette.onSurfaceVariant)
+            }
+        }
+                // 【V6 高1】从「我的」push 出来的页面：父页 inset 不会带过来，dock 是 overlay 直接盖在内容上，
+        // 所以每页自己要挂一次底部占位（否则最后几行被盖住且点不到）。
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(DS.Palette.surfaceDim.ignoresSafeArea())
+        .modifier(MiniBarSpacerModifier())
+        .navigationTitle("听书统计")
+        .onAppear { stats = LocalStore.loadListeningStats() }
+    }
+
+    /// yyyy-MM-dd → M/d
+    private func shortDay(_ key: String) -> String {
+        let parts = key.split(separator: "-")
+        guard parts.count == 3 else { return key }
+        return "\(Int(parts[1]) ?? 0)/\(Int(parts[2]) ?? 0)"
+    }
+}

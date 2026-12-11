@@ -1,0 +1,9 @@
+{
+  "version_code": 29,
+  "version_name": "1.29",
+  "update_log": "1.支持搜索历史阅览记录\n2.修复v1.28偶发播放失败\n3.修复部分已知BUG\n提示：因数据结构变动较大，旧版本升级后如出现播放或显示异常，需清空APP数据再打开。",
+  "apk_url": "",
+  "netdisk_url": "https://link3.cc/wamoyu",
+  "is_force": false,
+  "need_update": false
+}

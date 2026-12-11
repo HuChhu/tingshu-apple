@@ -1,0 +1,66 @@
+{
+ "ret": 200,
+ "msg": "success",
+ "data": {
+  "page": 1,
+  "total": 1641338,
+  "pageSize": 50,
+  "albums": [
+   {
+    "albumId": 77855794,
+    "title": "第九特区丨头陀渊演播丨搞笑热血都市丨伪戒丨VIP免费多人有声剧",
+    "coverPath": "//imagev2.xmcdn.com/storages/3896-audiofreehighqps/12/3D/GKwRIRwIxztKAAWRMwJTyIC8.jpeg!op_type=0&magick=webp&unlimited=0",
+    "anchorName": "头陀渊讲故事",
+    "uid": 10778196,
+    "isPaid": true,
+    "isFinished": 2,
+    "link": "/album/77855794",
+    "playCount": 4727047702,
+    "trackCount": 2813,
+    "vipType": 2,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 77980595,
+    "title": "【免费】都市狂枭｜兵王&特工｜又名：都市之最强狂兵版",
+    "coverPath": "//imagev2.xmcdn.com/storages/db49-audiofreehighqps/3A/DA/GMCoOSAI_DWCAAOjaQJqV4x2.jpeg!op_type=0&magick=webp&unlimited=0",
+    "anchorName": "幻樱空",
+    "uid": 20606950,
+    "isPaid": false,
+    "isFinished": 1,
+    "link": "/album/77980595",
+    "playCount": 837278680,
+    "trackCount": 6157,
+    "vipType": 0,
+    "subscriptInfo": {
+     "albumSubscriptValue": -1,
+     "url": ""
+    },
+    "albumSubscript": -1
+   },
+   {
+    "albumId": 12642314,
+    "title": "猎罪者（阴间神探 | 日月收魂人奇门绝学四方探案 | 我在阳间破案）有声的紫襟",
+    "coverPath": "//imagev2.xmcdn.com/group63/M01/17/EA/wKgMcl0oVn-BJnb6AANC9-wAMgQ581.jpg!op_type=0&magick=webp&unlimited=0",
+    "anchorName": "有声的紫襟",
+    "uid": 1266964,
+    "isPaid": false,
+    "isFinished": 2,
+    "link": "/album/12642314",
+    "playCount": 1206505935,
+    "trackCount": 833,
+    "vipType": 0,
+    "subscriptInfo": {
+     "albumSubscriptValue": -1,
+     "url": ""
+    },
+    "albumSubscript": -1
+   }
+  ],
+  "pageConfig": {}
+ }
+}

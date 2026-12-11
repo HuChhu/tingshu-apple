@@ -1,0 +1,83 @@
+{
+ "ret": 200,
+ "data": {
+  "currentUid": 0,
+  "total": 3000,
+  "pageNum": 50,
+  "pageSize": 20,
+  "albums": [
+   {
+    "albumId": 56877571,
+    "albumPlayCount": 65857190,
+    "albumTrackCount": 672,
+    "albumCoverPath": "storages/9074-audiofreehighqps/1B/F8/GKwRIW4F1IN4AANp2wEUMi-p.jpg",
+    "albumTitle": "无限追凶|蓦等等领衔|凶案密码团队|平行世界|追凶神探姐妹篇|刑侦探案",
+    "albumUserNickName": "蓦等等_白玉京",
+    "anchorId": 31050661,
+    "anchorGrade": 14,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/31050661",
+    "albumUrl": "/album/56877571",
+    "intro": "辛白《追凶神探》姐妹篇，真实案件，硬核探案",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 30916268,
+    "albumPlayCount": 144369216,
+    "albumTrackCount": 1520,
+    "albumCoverPath": "group69/M07/7A/7F/wKgMeV3OF-jQhG7YAAG8XXpssGc255.jpg",
+    "albumTitle": "俗人回档|都市重生多人小说剧/全勇/暮玖/阑珊梦/泡芙/斜杠",
+    "albumUserNickName": "全勇",
+    "anchorId": 14528933,
+    "anchorGrade": 15,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/14528933",
+    "albumUrl": "/album/30916268",
+    "intro": "意外重生，他快意恩仇痛快活一回",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   },
+   {
+    "albumId": 80748592,
+    "albumPlayCount": 95305176,
+    "albumTrackCount": 2156,
+    "albumCoverPath": "storages/5e6b-audiofreehighqps/5A/FE/GKwRIJIKXWQoAAJRZwLsNemw.jpg",
+    "albumTitle": "【大女主神作】长安好｜重生大格局能文能武女扮男装古言｜非10｜重生复仇家国大义",
+    "albumUserNickName": "糖宝S",
+    "anchorId": 102615611,
+    "anchorGrade": 13,
+    "mvpGrade": 10,
+    "isDeleted": false,
+    "isPaid": true,
+    "isFinished": 2,
+    "anchorUrl": "/zhubo/102615611",
+    "albumUrl": "/album/80748592",
+    "intro": "不服咱就干，打脸不隔夜！",
+    "vipType": 0,
+    "logoType": 4,
+    "subscriptInfo": {
+     "albumSubscriptValue": 2,
+     "url": "http://imagev2.xmcdn.com/storages/fbb1-audiofreehighqps/60/6D/GMCoOSIJzdFAAAAyewK5blj5.png"
+    },
+    "albumSubscript": 2
+   }
+  ]
+ }
+}

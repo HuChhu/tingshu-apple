@@ -1,0 +1,24 @@
+name: ios-whitelist
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: C1 swift import whitelist
+        run: |
+          cd ios
+          chmod +x check-whitelist.sh
+          ./check-whitelist.sh
+      - name: C3 actual touchpoint count (<=7)
+        run: |
+          # [2026-12-03] 上限 6 -> 7：新增 XmlyEffects.swift（喜马 23 音效的**纯数据表**，
+          # 只有 import Foundation，不触任何系统 API）。它放在 Actual 只是为了和 AudioEffects 同组，
+          # 不构成新的系统触点；真正的触点仍是 6 个。
+          N=$(ls ios/ios-shell/Engine/Actual/*.swift 2>/dev/null | wc -l)
+          echo "Actual 文件数 = $N"
+          [ "$N" -le 7 ] || { echo "::error::C3 违反 actual 触点 >7"; exit 1; }
+      - name: background audio key present
+        run: |
+          grep -q "UIBackgroundModes" ios/ios-shell/Info.plist || { echo "::error::Info.plist 缺 UIBackgroundModes"; exit 1; }
+          grep -q "audio" ios/ios-shell/Info.plist || { echo "::error::UIBackgroundModes 缺 audio"; exit 1; }

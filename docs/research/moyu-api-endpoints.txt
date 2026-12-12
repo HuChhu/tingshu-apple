@@ -1,0 +1,10 @@
+http://47.103.62.118/api/app/source/audio/?source_type=alan&book_id=94326793&chapter_id=9432679300010002&section=2&entityType=1&pt=0&physical_section=2&tme_id=1163376502&audio_meta=2f5x0uyc16Lg27HCiOBNKL3nN5C8%2BGRV0C%2F0%2B4QYQZb3O%2BWkdJmJYkruaJ%2FWfrG9XXD79Km5hHVraOAIAh2IvdA0p4%2F88%2BMCw5S2gfXbCdKh3sS3N8NTiX7yAWkrd8m2SP94B4kKcDIEC2C5nWwTEb5fA3JV3J0%2FM4bzg2Dn8%2BHMetR2NS8n8ajrd4mAfm6fvrBS%2FClgbAG8kDwwbe1KP75Sp7LwtiQD&sign2=f436585a42f744724f66ca10d9499397d07dfd8f02e3edfc08219e2a4da3dcca&time=1795921745719
+http://47.103.62.118/api/app/check-update/
+http://47.103.62.118/api/app/plugin/?bundleId=sources.core
+http://47.103.62.118/api/app/plugin/40/download/
+http://47.103.62.118/api/app/ad/params/?ad_type=jlgg
+http://47.103.62.118/api/app/usage-log-v2/
+http://47.103.62.118/api/app/card/download-info/
+http://47.103.62.118/api/app/card/vip-status/
+http://47.103.62.118/api/app/notice/v2/?type=system
+http://47.103.62.118/api/app/auth/device-status/

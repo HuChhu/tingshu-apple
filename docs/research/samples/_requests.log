@@ -1,0 +1,61 @@
+2026-11-29T00:22:19+0800	01-allCategory	200	n/a	2000B	text/plain	https://www.ximalaya.com/revision/category/v2/allCategory	
+2026-11-29T00:25:12+0800	02-home	(n/a, 脚本格式串修复前重跑)					https://www.ximalaya.com/	
+2026-11-29T00:25:12+0800	02-home	200	267ms	24556B	text/html; charset=utf-8	https://www.ximalaya.com/	
+2026-11-29T00:25:30+0800	03-web-bundle-1e1a58	200	186ms	884517B	application/javascript; charset=utf-8	https://s1.xmcdn.com/yx/ximalaya-web-static/last/dist/scripts/1e1a58.js	
+2026-11-29T00:25:31+0800	04-web-bundle-0270b840e	200	195ms	894117B	application/javascript; charset=utf-8	https://s1.xmcdn.com/yx/ximalaya-web-static/last/dist/scripts/0270b840e.js	
+2026-11-29T00:26:25+0800	05-cat3-metadata	200	270ms	194260B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/metadata/info?categoryId=3	
+2026-11-29T00:26:26+0800	06-cat3-sort1-p1	200	152ms	13894B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=1&pageSize=20&sort=1	
+2026-11-29T00:26:27+0800	07-cat3-sort2-p1	200	344ms	14999B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=1&pageSize=20&sort=2	
+2026-11-29T00:26:29+0800	08-cat3-sort3-p1	200	282ms	13462B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=1&pageSize=20&sort=3	
+2026-11-29T00:26:30+0800	09-cat3-sort4-p1	200	181ms	13894B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=1&pageSize=20&sort=4	
+2026-11-29T00:26:31+0800	10-cat3-sort5-p1	200	155ms	13894B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=1&pageSize=20&sort=5	
+2026-11-29T00:27:37+0800	11-cat3-ps50	200	353ms	34254B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=1&pageSize=50&sort=1	
+2026-11-29T00:27:38+0800	12-cat3-ps100	200	347ms	68275B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=1&pageSize=100&sort=1	
+2026-11-29T00:27:39+0800	13-cat3-p150	200	412ms	13499B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=150&pageSize=20&sort=1	
+2026-11-29T00:27:40+0800	14-cat3-p151	200	240ms	13499B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=151&pageSize=20&sort=1	
+2026-11-29T00:27:41+0800	15-cat3-p1000	200	242ms	13499B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=1000&pageSize=20&sort=1	
+2026-11-29T00:27:43+0800	16-cat3-meta5162	200	206ms	83B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=1&pageSize=20&sort=1&metadataValues=5162	
+2026-11-29T00:27:56+0800	17-cat3-ps200	200	319ms	68275B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=1&pageSize=200&sort=1	
+2026-11-29T00:27:57+0800	18-cat3-p51-ps100	200	215ms	85B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=51&pageSize=100&sort=1	
+2026-11-29T00:27:59+0800	19-cat3-meta1280	200	204ms	83B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=1&pageSize=20&sort=1&metadataValues=1280	
+2026-11-29T00:28:17+0800	20-cat3-p5	200	492ms	68141B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=5&pageSize=100&sort=1	
+2026-11-29T00:28:18+0800	21-cat3-p50	200	213ms	85B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=3&pageNum=50&pageSize=100&sort=1	
+2026-11-29T00:28:20+0800	22-cat9-p1	200	540ms	64734B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=9&pageNum=1&pageSize=100&sort=1	
+2026-11-29T00:28:21+0800	23-cat9-p5	200	401ms	62471B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=9&pageNum=5&pageSize=100&sort=1	
+2026-11-29T00:28:22+0800	24-cat9-p50	200	230ms	85B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=9&pageNum=50&pageSize=100&sort=1	
+2026-11-29T00:28:23+0800	25-cat1001-p1	200	462ms	69856B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=1001&pageNum=1&pageSize=100&sort=1	
+2026-11-29T00:28:24+0800	26-cat1001-p5	200	399ms	67041B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=1001&pageNum=5&pageSize=100&sort=1	
+2026-11-29T00:28:25+0800	27-cat1001-p50	200	201ms	85B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=1001&pageNum=50&pageSize=100&sort=1	
+2026-11-29T00:28:40+0800	28-cat9-p50-ps20	200	342ms	13206B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=9&pageNum=50&pageSize=20&sort=1	
+2026-11-29T00:28:41+0800	29-cat1001-p50-ps20	200	293ms	13226B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/v2/albums?categoryId=1001&pageNum=50&pageSize=20&sort=1	
+2026-11-29T00:30:27+0800	30-rank-v4-rankTabs	200	380ms	10570B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/rank/v4/rankTabs?sceneId=1	
+2026-11-29T00:30:28+0800	31-rank-v3-cluster	200	142ms	20068B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/rank/v3/cluster	
+2026-11-29T00:30:29+0800	32-leaderboard-cat3	404	110ms	1166B	text/html; charset=UTF-8	https://www.ximalaya.com/revision/leaderboard?categoryId=3	
+2026-11-29T00:30:31+0800	33-explore-v2-getRecommend	200	283ms	124592B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/explore/v2/getRecommend	
+2026-11-29T00:30:32+0800	34-explore-getCategories	404	125ms	1163B	text/html; charset=UTF-8	https://www.ximalaya.com/revision/explore/getCategories	
+2026-11-29T00:30:33+0800	35-explore-getDailyListen	200	118ms	64B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/explore/getDailyListen	
+2026-11-29T00:30:34+0800	36-explore-getRecommendLine	200	124ms	3903B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/explore/getRecommendLine	
+2026-11-29T00:30:35+0800	37-metadata-group-all	200	116ms	1939B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/metadata/v2/group/all	
+2026-11-29T00:30:36+0800	38-metadata-channel-hot	200	127ms	5378B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/metadata/v2/channel/hot	
+2026-11-29T00:30:38+0800	39-metadata-channel-albums	200	196ms	14959B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/metadata/v2/channel/albums?sort=2&pageNum=1&pageSize=20	
+2026-11-29T00:31:33+0800	40-rank-v4-100006-p1	200	203ms	95B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/rank/v4/element?rankingId=100006&pageNum=1	
+2026-11-29T00:31:34+0800	41-rank-v4-100168-p1	200	206ms	95B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/rank/v4/element?rankingId=100168&pageNum=1	
+2026-11-29T00:31:35+0800	42-rank-v4-100096-p1	200	217ms	95B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/rank/v4/element?rankingId=100096&pageNum=1	
+2026-11-29T00:31:36+0800	43-rank-v4-100168-p2	200	205ms	95B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/rank/v4/element?rankingId=100168&pageNum=2	
+2026-11-29T00:32:27+0800	44-getRankCluster	200	218ms	1206B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/getRankCluster	
+2026-11-29T00:32:28+0800	45-rank-v1-album-getAllCategory	200	167ms	1777B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/rank/v1/album/getAllCategory	
+2026-11-29T00:32:29+0800	46-rank-v3-element	200	219ms	58762B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/rank/v3/element?rankId=48&rankType=2	
+2026-11-29T00:32:30+0800	47-seo-hotWordAlbums	400	146ms	1194B	text/html; charset=UTF-8	https://www.ximalaya.com/revision/seo/hotWordAlbums	
+2026-11-29T00:32:32+0800	48-search-default-result	200	295ms	102452B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/search/default/result	
+2026-11-29T00:32:33+0800	49-search-hotWord	200	146ms	259B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/search/hotWord?size=10	
+2026-11-29T00:33:16+0800	50-rank-v3-element-rt1	200	230ms	58737B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/rank/v3/element?rankId=48&rankType=1	
+2026-11-29T00:33:17+0800	51-suggest-zaobaoxueshifen	200	157ms	613B	text/html;charset=utf-8	https://search.ximalaya.com/suggest?kw=%E5%9C%A8%E6%9A%B4%E9%9B%AA%E6%97%B6%E5%88%86	
+2026-11-29T00:33:40+0800	52-album-simple-77615573	200	173ms	9890B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/album/v1/simple?albumId=77615573	
+2026-11-29T00:33:41+0800	53-cdn-fdfs-suggest-small	404	205ms	497B	application/xml	http://fdfs.xmcdn.com/storages/0de8-audiofreehighqps/B1/AA/GKwRIDoKzBOAAAOxWwMWP1LQ_mobile_small.jpeg	
+2026-11-29T00:33:42+0800	54-cdn-imagev2-240	200	385ms	364851B	image/jpeg	https://imagev2.xmcdn.com/storages/3896-audiofreehighqps/12/3D/GKwRIRwIxztKAAWRMwJTyIC8.jpeg?op_type=3&columns=240&rows=240	
+2026-11-29T00:33:43+0800	55-cdn-imagev2-bare	200	212ms	364851B	image/jpeg	https://imagev2.xmcdn.com/storages/3896-audiofreehighqps/12/3D/GKwRIRwIxztKAAWRMwJTyIC8.jpeg	
+2026-11-29T00:34:17+0800	56-cdn-imagev2-suggest	200	249ms	242011B	image/jpeg	https://imagev2.xmcdn.com/storages/0de8-audiofreehighqps/B1/AA/GKwRIDoKzBOAAAOxWwMWP1LQ.jpeg	
+2026-11-29T00:34:18+0800	57-cdn-imagev2-suggest-240	200	335ms	242011B	image/jpeg	https://imagev2.xmcdn.com/storages/0de8-audiofreehighqps/B1/AA/GKwRIDoKzBOAAAOxWwMWP1LQ.jpeg?op_type=3&columns=240&rows=240	
+2026-11-29T00:35:03+0800	58-queryCategoryPageAlbums-book	200	270ms	27577B	text/plain; charset=UTF-8	https://www.ximalaya.com/revision/category/queryCategoryPageAlbums?category=youshengshu&calc=1&page=1&percount=20	
+2026-11-29T00:35:42+0800	59-cdn-bang-240	200	368ms	13493B	image/jpeg	https://imagev2.xmcdn.com/storages/0de8-audiofreehighqps/B1/AA/GKwRIDoKzBOAAAOxWwMWP1LQ.jpeg!op_type=3&columns=240&rows=240	
+2026-11-29T00:35:43+0800	60-cdn-bang-webp	200	111ms	146268B	image/webp	https://imagev2.xmcdn.com/storages/3896-audiofreehighqps/12/3D/GKwRIRwIxztKAAWRMwJTyIC8.jpeg!op_type=0&magick=webp&unlimited=0	

@@ -1,0 +1,50 @@
+飞鸟听书 2.2612（cn.longniu.pages）内存 DEX 索引
+========================================================================
+目标 APK: /root/.dsh/attachments/v1/files/93/93138ed6d097411cd3ca028ef42c13576b399f060290b9e3cd49b659cddca70e/2.2612.apk
+APK 包名 cn.longniu.pages / versionName 2.2612 / versionCode 22612 / minSdk 24 / targetSdk 30
+内存 DEX 目录: /tmp/feiniao-dex（31 个文件，均为 035 DEX 头或内存碎片）
+
+判定：31 个 DEX 中没有任何 Lcn/ms/pages、cn.ms.pages、ActivityLaunch 类；真实业务类不在这些 DEX 中。
+      唯一与主 App 业务相关的是 /tmp/feiniao-plugin/classes.dex（从 33.19out.jar 解出，cn/ms/wai，110 类）以及 Jiagu 壳本体。
+      dex_18/dex_20/dex_23 的前 12,801,752 字节与 /tmp/feiniao/classes.dex 完全一致。
+
+idx | file | size | sha256 | ver | header file_size | class_defs | string_ids | method_ids | top package | role
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+00 | dex_0_798481e000.bin | 9924608 | 16266971dc118cdaf324e30dcc2c85f3fc80b4d45ffb7d9dfa13a56504590673 | 035 | 9922564 | 9310 | 60404 | 65498 | com/bytedance | ByteDance/Pangle 广告 SDK（Lynx/TASM 为主）
+01 | dex_1_798d049000.bin | 11153408 | a9955ccccae8160b069647fe46b5425e8a9dbeb286222a65941bdf31bb1d03d6 | 035 | 11149764 | 9458 | 64381 | 65436 | com/bytedance | ByteDance APM / BDInstall / Crash SDK
+02 | dex_2_799b280000.bin | 1384448 | 0538c647a529bd373b0e8db2cab0606445ee0471010b84aebb55649962897a36 | 035 | 1382436 | 1674 | 7027 | 11038 | okhttp3/internal | OkHttp / ReactiveX 运行时支撑
+03 | dex_3_79a64ca000.bin | 4280320 | e85d4233b665db7d23a9d247d1b2e12c0489e251cbc8da2868c4daba1527821e | 035 | 4277880 | 3768 | 28074 | 38336 | com/tk | Kwai Tachikoma 广告组件
+04 | dex_4_7bb00ac000.bin | 9121792 | 6f349453766293701f2cf3e84ed1d12f7e7ee43e4e47773ca710d99ae133fbe6 | 035 | 1069516 | 1285 | 6262 | 10870 | com/google | Kwai 广告；0x106000 处内嵌第二段 Aegon Chrome DEX（7512 类）
+05 | dex_5_7bb4836000.bin | 12533760 | 3d6d26e2ff30c5b0281618c9b1bd53a4147fbba401a7257e28874287ca083fdc | 035 | 12532840 | 8978 | 69084 | 65536 | Lcom/bytedance | ByteDance 直播 / Pangle 广告
+06 | dex_6_7bbf511000.bin | 3289088 | fa4ee31052c8c8f212adf51e19cd664fefb61a068e251a494e75f2a5864a7fc4 | 035 | 3285448 | 3964 | 27184 | 29785 | com/google | Kwai WebView / Gson 支撑
+07 | dex_7_7bc8b7e000.bin | 11018240 | 82bb9717fbd896d3a6fbbddbacbb282be45f0fa97bd53c5ea99868c1a28bea58 | 035 | 11015220 | 9922 | 70733 | 65532 | com/bytedance | ByteDance 直播 / Pangle 广告
+08 | dex_8_7bda4ed000.bin | 11182080 | d7b80a3463e6700c924eb0b8a89ee5bcbfaff7af3608b3b802a365b8b89ff83e | 035 | 11178644 | 10018 | 65113 | 65534 | com/bytedance | ByteDance 直播 / Pangle 广告
+09 | dex_9_7bdc7ab000.bin | 4358144 | 2bd18c501faaed616118250213aab6a08741d1dffd819f758b35960010f9472f | 035 | 4357636 | 4223 | 31737 | 34537 | java/util | AndroidX Media3 / QQ SDK 混合
+10 | dex_10_7be04e5000.bin | 11399168 | c53f5b41a969eace359a7163a619590195dc4ccd302bf82140f7a76f9a23fdbb | 035 | 11398068 | 9583 | 74540 | 65531 | com/bytedance | ByteDance 直播 / Pangle 广告
+11 | dex_11_7c0cb94000.bin | 1769472 | 83cb36f9ba0e062ac06da5337c5c3d1b3dc849e4ce4ec543c566f53bc1ac0023 | 035 | 1766880 | 936 | 17739 | 11527 | com/byaztp | ByteDance / Pangle 混淆层
+12 | dex_12_7c0cedb000.bin | 16023552 | b201c1afbaa031020a8abad7439f91e2e4245a75728366674cff727c46dae473 | 035 | 12807180 | 9108 | 95444 | 65536 | com/qq | Tencent GDT 广告；0xc37000 处内嵌 GDT edge DEX（3572 类）
+13 | dex_13_7c12637000.bin | 7122944 | 3d9cb07a9dc74e3706b739fec3a91828cbadd9ee163a1d8a794c1404e78da1f6 | 035 | 7119956 | 7588 | 47877 | 64688 | com/kwad | Kwai 广告 SDK
+14 | dex_14_7c15fedfc0.bin | 2170944 | 44024960fc6564ac7c5cfc1689ed33b6959a2dd90d125f65a04d744b750988f2 | 035 | 13636 | 1 | 257 | 183 | com/byaztp | ByteDance/Pangle 混淆层（byaztp / TTBaseVideoActivity）；文件内有多段小 DEX 碎片
+15 | dex_15_7c2575f000.bin | 8228864 | a162f335935cf6b7d4eb54398ead7177ab98c39ba1398bdcf8fb8cd21a2e5def | 035 | 8227780 | 8478 | 32179 | 65536 | com/byaztp | ByteDance/Pangle 混淆层（byaztp，8507 个 classlike）
+16 | dex_16_7ccbf63a00.bin | 640512 | aff1ab721ce185b60d0e4f509aebd4e7f089fb8627731af9af88d4df16c869d1 | 035 | 1344 | 3 | 30 | 4 | com/example | 测试/示例类（com.example.mini）
+17 | dex_17_7ccd5bb440.bin | 281536 | f5c751346be7ceb92c1fe06ab6a40344f84ea743943bc272708a0e66fc35a98c | 035 | 184864 | 113 | 2012 | 1848 | com/qq | Tencent GDT 广告
+18 | dex_18_7cd61c9c68.bin | 12805016 | d6211ce8fe6ab157ab6e024e950913bb7650240d987c075545afdbc5eea4718c | 035 | 12801752 | 4 | 442 | 244 | java/lang | Jiagu 壳 StubApp classes.dex；前 12,801,752 B 与 /tmp/feiniao/classes.dex 完全相同
+19 | dex_19_7cd6f0ee00.bin | 987648 | 23ee68a8730637264318e4329aac44c4c3fff69b73e09b92ed3abbb30df3bfda | 035 | 8389120 | 1258555764 | 1801675088 | 3643358480 | com/tq | 内存碎片/部分 DEX（header 异常）
+20 | dex_20_7cd9497c68.bin | 24822680 | 8e4aae1895edcda3d50daa90bf522f0c326905ea13227b85c60cef52fff73bb2 | 035 | 12801752 | 4 | 442 | 244 | java/lang | APK 内存镜像：前 12,801,752 B 为 Jiagu 壳 classes.dex，尾部为 ZIP（AndroidManifest/resources/classes.dex）；非独立 DEX
+21 | dex_21_7cdaebddb1.bin | 217679 | 911e24b64024e0b4cb433ec095e3f2e07569cafcdf7d33d223348e6b6c9a3787 | 035 | 284 | 1 | 3 | 0 | java/lang | 内存碎片（tq/gateway + sec 小段）
+22 | dex_22_7cdbe7b780.bin | 1591424 | dceb9db08f6510fc3109065b9979e5ee7ed096b44fdbca16e0a173143d0ff60d | 035 | 1280 | 3676664373 | 1801675088 | 3490475995 | com/tq | Tencent TQ Gateway（com/tq/gateway，8085 个 classlike）
+23 | dex_23_7cdd1e9c68.bin | 12805016 | d6211ce8fe6ab157ab6e024e950913bb7650240d987c075545afdbc5eea4718c | 035 | 12801752 | 4 | 442 | 244 | java/lang | Jiagu 壳 classes.dex 重复副本（与 dex_18 同 SHA-256）
+24 | dex_24_7d2ad9fa00.bin | 394752 | 449ff30f6ed0d5cd96d8a3e013cf3a932a48cc6e937dba741e20e1e884d31970 | 035 | 3544 | 5 | 71 | 27 | com/sec | 安全/内存碎片（com/sec/core）
+25 | dex_25_7d32fe9000.bin | 348160 | cbf838618e4ec6996278fb4a52987a5c74de3e583753c3ace7932874f96d76ea | 035 | 345284 | 301 | 3970 | 3370 | com/kwad | Kwai 广告 SDK
+26 | dex_26_7d4027aec3.bin | 8509 | 34382129ff0dcd3946050e0da3d2116bef4c917e7dfafa27ab4f194aafa09307 | 035 | 0 | 0 | 0 | 0 |  | 空壳/不可解析 DEX 片段（file_size=0）
+27 | dex_27_7d452fa000.bin | 581632 | 6e8e57c4e13e51e48c7943ba0fb43664be840d82b214d637aa58c6aa9e6c2093 | 035 | 580152 | 110 | 5191 | 1592 | cn/ms | 33.19out.jar 插件 classes.dex（cn/ms/wai，110 类）
+28 | dex_28_7d8ecc1000.bin | 9043968 | 9742695e06f48e16fd9013c0fa9d80ed045632877cc5e65c7c81444ac8f2d8ac | 035 | 9042684 | 7670 | 61936 | 56277 | com/ss | ByteDance UGC / ByteRTC / Live
+29 | dex_29_7d9b9d0268.bin | 19864 | af77b37294e6cd5288d2ab8fd04902b49681bfdbe8c20fe1785219a59f932c19 | 035 | 4294964901 | 1801208892 | 151587081 | 671631380 |  | 失效 header / 内存碎片
+30 | dex_30_7d9e080438.bin | 3668936 | 3b21ae0bb1968dc53ffddebb5f5d33a422352a2a76646ecb4add0ea47e413782 | 035 | 717390104 | 0 | 1076351260 | 0 | dalvik/system | 失效 header / 内存碎片（38 个 dex magic 假阳）
+
+补充：
+- dex_4 第二段 DEX @0x106000: 7,512 classes, top aegon/chrome/base。
+- dex_12 第二段 DEX @0xc37000: 3,572 classes, top com/android/gdt（GDT edge SDK）。
+- dex_18 与 dex_23 的 SHA-256 完全相同（d6211ce8...）；两者均为 Jiagu 壳 classes.dex + 3,264 B tail。
+- dex_27 为 33.19out.jar 的 classes.dex（前 580,152 B 与 /tmp/feiniao-plugin/classes.dex 一致），其余 1,480 B 为内存尾部。
+- 业务类模式统计：Lcn/ms/pages:0，cn.ms.pages:0，ActivityLaunch:0（31 个 dex 全部）。

@@ -1,0 +1,26 @@
+name: build
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: HuChhu/tingshu-apple-private
+          ref: main
+          ssh-key: ${{ secrets.SOURCE_SSH_KEY }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-macos-arm64-kotlin-2.0.21-v3
+      - run: bash scripts/ci-archive.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
